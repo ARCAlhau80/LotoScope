@@ -56,6 +56,9 @@ export type Regime =
  * @param excluidos dezenas que não entram em nenhuma aposta
  * @param k dezenas por aposta
  * @param t piso de acertos desejado
+ * @param garantiaCondicional quando true, considera que todos os fixos saem;
+ *   nesse caso reduz m e t pelos fixos. Sem essa condição, o pior caso é o
+ *   sorteio não conter nenhum fixo, então m e t não são reduzidos.
  */
 export function canonizar(
   v: number,
@@ -65,6 +68,7 @@ export function canonizar(
   excluidos: number[],
   k: number,
   t: number,
+  garantiaCondicional = false,
 ): TuplaCanonica {
   const fixosSet = new Set(fixos);
   const excluidosSet = new Set(excluidos);
@@ -74,8 +78,9 @@ export function canonizar(
 
   const vDash = u.length;
   const kDash = k - fixos.length;
-  const mDash = m - fixos.length;
-  const tDash = t - fixos.length;
+  const reducao = garantiaCondicional ? fixos.length : 0;
+  const mDash = m - reducao;
+  const tDash = t - reducao;
 
   return { v: vDash, k: kDash, m: mDash, t: tDash, universo: u, fixos, excluidos };
 }
@@ -84,10 +89,12 @@ export function canonizar(
 export function classificar(tc: TuplaCanonica): Regime {
   const { v, k, m, t } = tc;
 
-  // R0: impossível
-  if (t > Math.min(k, m) || k > v || m > v || k < 0 || m < 0 || t < 0) return 'impossivel';
+  // Parâmetros estruturais inválidos.
+  if (k > v || m > v || k < 0 || m < 0) return 'impossivel';
   // R1: os próprios fixos já garantem t
   if (t <= 0) return 'fixos_bastam';
+  // R0: piso maior que o sorteio ou que a aposta não pode ser garantido.
+  if (t > Math.min(k, m)) return 'impossivel';
   // R2: pigeonhole — qualquer aposta garante t
   if (t <= k + m - v) return 'trivial';
   // R3: t == m  →  todo m-subconjunto deve estar dentro de um bloco (Turán)

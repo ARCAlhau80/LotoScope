@@ -300,10 +300,10 @@
   "t": 8,
   "m": 15,
   "cover_blocos": null,
-  "lotto_blocos": 28,
-  "lotto_tipo": "t maior",
-  "lotto_t_efetivo": 11,
-  "lb_registro": 5,
+  "lotto_blocos": 2,
+  "lotto_tipo": "exato",
+  "lotto_t_efetivo": 8,
+  "lb_registro": 2,
   "lb_fraco": 100,
   "trivial_1_bloco": false,
   "alvos_lotto": 3268760,
@@ -312,7 +312,7 @@
   "fracao_bloco_lotto": 0.966052,
   "custo_aposta": 56.0,
   "status_default": "guloso",
-  "status_com_lotto": "lotto 28*"
+  "status_com_lotto": "lotto 2"
  },
  {
   "loteria": "lotofacil",
@@ -321,10 +321,10 @@
   "t": 9,
   "m": 15,
   "cover_blocos": null,
-  "lotto_blocos": 28,
-  "lotto_tipo": "t maior",
-  "lotto_t_efetivo": 11,
-  "lb_registro": 5,
+  "lotto_blocos": 3,
+  "lotto_tipo": "exato",
+  "lotto_t_efetivo": 9,
+  "lb_registro": 2,
   "lb_fraco": 274,
   "trivial_1_bloco": false,
   "alvos_lotto": 3268760,
@@ -333,7 +333,7 @@
   "fracao_bloco_lotto": 0.82431,
   "custo_aposta": 56.0,
   "status_default": "guloso",
-  "status_com_lotto": "lotto 28*"
+  "status_com_lotto": "lotto 3"
  },
  {
   "loteria": "lotofacil",
@@ -342,10 +342,10 @@
   "t": 10,
   "m": 15,
   "cover_blocos": null,
-  "lotto_blocos": 28,
-  "lotto_tipo": "t maior",
-  "lotto_t_efetivo": 11,
-  "lb_registro": 5,
+  "lotto_blocos": 5,
+  "lotto_tipo": "exato",
+  "lotto_t_efetivo": 10,
+  "lb_registro": 2,
   "lb_fraco": 613,
   "trivial_1_bloco": false,
   "alvos_lotto": 3268760,
@@ -354,7 +354,7 @@
   "fracao_bloco_lotto": 0.530327,
   "custo_aposta": 56.0,
   "status_default": "guloso",
-  "status_com_lotto": "lotto 28*"
+  "status_com_lotto": "lotto 5"
  },
  {
   "loteria": "lotofacil",
@@ -552,10 +552,10 @@
   "t": 9,
   "m": 15,
   "cover_blocos": null,
-  "lotto_blocos": 10,
-  "lotto_tipo": "t maior",
-  "lotto_t_efetivo": 11,
-  "lb_registro": 3,
+  "lotto_blocos": 3,
+  "lotto_tipo": "exato",
+  "lotto_t_efetivo": 9,
+  "lb_registro": 2,
   "lb_fraco": 111,
   "trivial_1_bloco": false,
   "alvos_lotto": 3268760,
@@ -564,7 +564,7 @@
   "fracao_bloco_lotto": 0.934554,
   "custo_aposta": 476.0,
   "status_default": "guloso",
-  "status_com_lotto": "lotto 10*"
+  "status_com_lotto": "lotto 3"
  },
  {
   "loteria": "lotofacil",
@@ -573,10 +573,10 @@
   "t": 10,
   "m": 15,
   "cover_blocos": null,
-  "lotto_blocos": 10,
-  "lotto_tipo": "t maior",
-  "lotto_t_efetivo": 11,
-  "lb_registro": 3,
+  "lotto_blocos": 3,
+  "lotto_tipo": "exato",
+  "lotto_t_efetivo": 10,
+  "lb_registro": 2,
   "lb_fraco": 212,
   "trivial_1_bloco": false,
   "alvos_lotto": 3268760,
@@ -585,7 +585,7 @@
   "fracao_bloco_lotto": 0.726316,
   "custo_aposta": 476.0,
   "status_default": "guloso",
-  "status_com_lotto": "lotto 10*"
+  "status_com_lotto": "lotto 3"
  },
  {
   "loteria": "lotofacil",
@@ -804,9 +804,9 @@
   "t": 10,
   "m": 15,
   "cover_blocos": null,
-  "lotto_blocos": 4,
-  "lotto_tipo": "t maior",
-  "lotto_t_efetivo": 11,
+  "lotto_blocos": 3,
+  "lotto_tipo": "exato",
+  "lotto_t_efetivo": 10,
   "lb_registro": 2,
   "lb_fraco": 123,
   "trivial_1_bloco": false,
@@ -816,7 +816,7 @@
   "fracao_bloco_lotto": 0.882494,
   "custo_aposta": 2856.0,
   "status_default": "guloso",
-  "status_com_lotto": "lotto 4*"
+  "status_com_lotto": "lotto 3"
  },
  {
   "loteria": "lotofacil",

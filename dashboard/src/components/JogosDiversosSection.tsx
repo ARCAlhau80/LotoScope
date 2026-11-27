@@ -653,10 +653,10 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
   const [modoFechamento, setModoFechamento] = useState<boolean>(false);
   const [fechamentoK, setFechamentoK] = useState<number>(fechamentoCfg.kPadrao);
   const [fechamentoT, setFechamentoT] = useState<number>(fechamentoCfg.tPadrao);
-  const [fechamentoMax, setFechamentoMax] = useState<number>(200);
+  const [fechamentoMax, setFechamentoMax] = useState<number>(0);
   const [fechamentoSeed, setFechamentoSeed] = useState<number>(7);
   const [fechamentoOtimizado, setFechamentoOtimizado] = useState<boolean>(true);
-  const [fechamentoUsarLottoDesign, setFechamentoUsarLottoDesign] = useState<boolean>(false);
+  const [fechamentoUsarLottoDesign, setFechamentoUsarLottoDesign] = useState<boolean>(true);
   const [fechamentoCoberturaCompleta, setFechamentoCoberturaCompleta] = useState<boolean>(false);
   const [fechamentoForcarLimite, setFechamentoForcarLimite] = useState<boolean>(false);
   const [fechamentoOrdenacaoApostas, setFechamentoOrdenacaoApostas] = useState<OrdenacaoApostas>('geracao');
@@ -671,6 +671,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
   const [aplicarFiltrosCategorias, setAplicarFiltrosCategorias] = useState<boolean>(false);
   const [apostasFechamento, setApostasFechamento] = useState<number[][]>([]);
   const [coberturaFechamento, setCoberturaFechamento] = useState<VerificarCoberturaResult | null>(null);
+  const [fechamentoParcial, setFechamentoParcial] = useState<boolean>(false);
   const [custoFechamento, setCustoFechamento] = useState<RelatorioCustoResult | null>(null);
   const [gerandoFechamento, setGerandoFechamento] = useState<boolean>(false);
   const [fechamentoSeeds, setFechamentoSeeds] = useState<number>(1);
@@ -1759,6 +1760,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
 
     setGerandoFechamento(true);
     setError(null);
+    setFechamentoParcial(false);
     setOtimizacaoInfo(null);
     setApostasFechamento([]);
     setCoberturaFechamento(null);
@@ -1873,11 +1875,40 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
       });
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
+        if (res.status === 422 && errData.parcial && Array.isArray(errData.apostas) && errData.apostas.length > 0) {
+          // A API recusou chamar o resultado de garantia, mas as combinações
+          // parciais são úteis ao usuário. Exibe-as mantendo o aviso explícito.
+          setApostasFechamento(errData.apostas);
+          setFechamentoParcial(true);
+          setCoberturaFechamento(errData.cobertura ?? null);
+          setFechamentoCoberturaRestante(errData.coberturaRestante ?? null);
+          setCustoFechamento(errData.custo ?? null);
+          setFechamentoSeedUsado(errData.seedUsado ?? null);
+          setFechamentoLimiteInferior(null);
+          setFechamentoPisoCondicional(null);
+          setFechamentoAviso(errData.error || 'Combinações parciais: não há garantia de 100%.');
+          setFechamentoFiltroInfo(null);
+          setBacktestFechamento(null);
+          setCpSatInfo(null);
+          setCoverConhecidoInfo(null);
+          setLottoDesignInfo(null);
+          setLottoIgnoradoInfo(null);
+          setMulticenarioInfo(null);
+          setOtimizacaoInfo(null);
+          setFechamentoTInfo({
+            garantiaCondicional: Boolean(errData.garantiaCondicional),
+            tEfetivo: Number(errData.tEfetivo ?? fechamentoT),
+            t: Number(errData.t ?? fechamentoT),
+          });
+          setError(`${errData.error || 'Cobertura parcial.'} As combinações foram exibidas; o piso para todos os sorteios não foi confirmado.`);
+          return;
+        }
         throw new Error(errData.error || `Erro ${res.status} ao gerar fechamento`);
       }
       const data = await res.json();
       if (!data.sucesso) throw new Error(data.error || 'Erro ao gerar fechamento');
 
+      setFechamentoParcial(false);
       setApostasFechamento(data.apostas ?? []);
       setCoberturaFechamento(data.cobertura ?? null);
       setCustoFechamento(data.custo ?? null);
@@ -3683,7 +3714,9 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
                 </div>
                 <div className="rounded-xl bg-white/5 p-3 text-center">
                   <div className="text-xs text-muted">
-                    {fechamentoPisoCondicional
+                    {fechamentoParcial
+                      ? 'Resultado parcial — garantia não confirmada'
+                      : fechamentoPisoCondicional
                       ? 'Piso condicional (excluídos)'
                       : lottoDesignInfo
                         ? 'Piso garantido'
@@ -3692,7 +3725,9 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
                           : 'Garantia'}
                   </div>
                   <div className="text-lg font-bold text-fg">
-                    {fechamentoPisoCondicional
+                    {fechamentoParcial
+                      ? `${coberturaFechamento?.garantiaPercentual?.toFixed(2) ?? '0.00'}%`
+                      : fechamentoPisoCondicional
                       ? `${fechamentoPisoCondicional.pisoTotal} acerto(s)`
                       : lottoDesignInfo
                         ? `${lottoDesignInfo.pisoTotal} acerto(s)`

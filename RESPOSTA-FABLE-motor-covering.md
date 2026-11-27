@@ -242,12 +242,15 @@ designgen publish → merge no JSON do registro se (verificado ∧ blocos < atua
 ```ts
 export interface TuplaCanonica { v: number; k: number; m: number; t: number; universo: number[]; fixos: number[]; excluidos: number[] }
 export type Regime = 'impossivel'|'fixos_bastam'|'trivial'|'turan'|'cover'|'lotto_direto'|'lotto_dual'|'offline_only';
-export function canonizar(loteria: string, universo: number[], fixos: number[], excluidos: number[], k: number, t: number): TuplaCanonica;
+export function canonizar(v: number, m: number, universo: number[], fixos: number[], excluidos: number[], k: number, t: number, garantiaCondicional: boolean): TuplaCanonica;
 export function classificar(tc: TuplaCanonica): Regime;      // ordem R0..R7 de D1
 export function apostaTrivial(tc: TuplaCanonica, seed: number): number[]; // fixos + k′ dezenas ordenadas
 export function limiteInferior(tc: TuplaCanonica, regime: Regime): number; // max(Schönheim, volume, refinado)
 ```
 Testes: tabela de D1 (cada linha é um caso); propriedade `|F|+|X| ≤ v` ⇒ tupla válida; `t′ ≤ k′+m′−v′` ⇒ 1 aposta passa em `verificarLottoDesign`.
+Só subtrair `|F|` de `m` e `t` quando `garantiaCondicional=true`; sem a condição,
+o pior caso é o sorteio não conter nenhum fixo. Não passar `tEfetivo` já reduzido
+e subtrair os fixos uma segunda vez.
 
 ### 4.2 `dashboard/src/lib/fechamento/selecao.ts` (novo) — substitui a lógica espalhada em `route.ts` (linhas ~837–1089)
 
@@ -262,9 +265,14 @@ Regra de `escolher`: filtra `piso ≥ t′` → menor `apostas.length` → menor
 
 1. `usarLottoDesign` default → **true**; aceitar `estrategia: 'auto'|'cover'|'lotto'` (`auto` = `escolher`).
 2. Guarda de limite prático usa `limiteInferior(tc, regime)` do regime real (corrige L8).
-3. Se a cobertura final `< 100 %` e `!permitirParcial` → **422** `{sucesso:false, error, garantiaParcial: pct}` (corrige L5).
+3. Se a cobertura final `< 100 %` e `!permitirParcial` → **422** com erro,
+   métrica e apostas parciais (`{sucesso:false, parcial:true, apostas, cobertura,
+   custo, ...}`). A UI exibe as combinações com o rótulo **“garantia não
+   confirmada”**; não descarta o payload, nem o apresenta como design garantido
+   (corrige L5).
 4. Resposta ganha `garantia: {...}` (D2.9) e `regime`; `cobertura` antigo mantido só para covers.
-5. `maxApostas` default `200` → `0` quando `estrategia='auto'` e o escolhido é verificado.
+5. `maxApostas` default `0` na API e na UI; estratégia `cover` pode manter um
+   limite explícito escolhido pelo usuário.
 
 ### 4.4 Registro — schema v2 (aditivo)
 
@@ -366,6 +374,21 @@ Aceite (`dashboard/src/lib/fechamento/canonico.test.ts`):
 | 7 | Turán `T(25,10,5)` (k=20,t=15) e `k=20,t=14` | research | 1.293→? (LB 211; R$ 54 mil/aposta) | só se houver tempo |
 
 Ordem: 1 → 2 → 3 (uma semana, sem pesquisa) e só depois 4 → 5 → 6.
+
+### Estado da execução (27/11/2026)
+
+- Publicadas e exaustivamente verificadas mais 6 chaves: `25,16,15,8→2`,
+  `25,16,15,9→3`, `25,16,15,10→5`, `25,17,15,9→3`,
+  `25,17,15,10→3`, `25,18,15,10→3`.
+- Os casos `t=14` para `k=16..19` não fecharam no orçamento de ~100 s por caso;
+  permanecem pesquisa, não foram publicados.
+- Corrigida a normalização condicional: para um fixo e LF `k=15,t=12`,
+  a tupla é `(24,14,14,11)`, não `(24,14,14,10)`. Um fixo só reduz `m,t`
+  uma vez, e somente quando a garantia é explicitamente condicional.
+- Se nenhum design Lotto completo for encontrado, a API ainda devolve HTTP 422
+  por padrão, mas inclui as apostas parciais no payload. A UI agora as mostra
+  como **garantia não confirmada**. A percentagem de t-subconjuntos é métrica
+  de covering e, sozinha, não prova falha nem sucesso do piso Lotto.
 
 ---
 

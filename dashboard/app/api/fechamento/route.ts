@@ -867,7 +867,8 @@ export async function POST(request: NextRequest) {
       fixos,
       excluidos,
       k,
-      tEfetivo,
+      t,
+      garantiaCondicional,
     );
     const regime: Regime = classificar(tc);
     if (regime === 'impossivel') {
@@ -918,7 +919,7 @@ export async function POST(request: NextRequest) {
         pisoCondicional: null,
         otimizacao: null,
         regime,
-        garantia: { tipo: 'trivial', ok: true, piso: tEfetivo, alvos: 1, falhas: 0 },
+        garantia: { tipo: 'trivial', ok: true, piso: t, alvos: 1, falhas: 0 },
       }));
     }
 
@@ -938,7 +939,82 @@ export async function POST(request: NextRequest) {
     // registro, escolhidos por piso ≥ t → menor nº de apostas → menor preço →
     // preferir verificado. O wheel é adicionado como candidato quando aplica.
     // -----------------------------------------------------------------------
-    const cands: Candidato[] = coletarCandidatos(loteria, tc, regime, universoEfetivo, seed);
+    const querLottoDesign = usarLottoDesign
+      && estrategia !== 'cover'
+      && !temFiltrosTelaAtivos
+      && !filtroRepetidas;
+    const cands: Candidato[] = coletarCandidatos(loteria, tc, regime, universoEfetivo, seed)
+      .filter(c => querLottoDesign || !['lotto_exato', 'lotto_t_maior', 'lotto_derivado', 'dual_t1'].includes(c.origem));
+
+    // Se não há chave canônica no registro, tenta construir o lotto no request
+    // reduzido. Isso é essencial para combinações com fixos/exclusões: o
+    // universo (v′,k′,m′,t′) pode não ter chave própria, embora caiba no solver
+    // de complementos (ex.: um fixo, LF k=15,t=12 → L(24,14,14,11)).
+    const temLottoCandidato = cands.some(c =>
+      c.origem === 'lotto_exato' || c.origem === 'lotto_t_maior' ||
+      c.origem === 'lotto_derivado' || c.origem === 'dual_t1',
+    );
+    if (
+      querLottoDesign
+      && !temLottoCandidato
+      && !temFiltrosTelaAtivos
+      && !filtroRepetidas
+      && regime !== 'turan'
+      && tc.v <= 30
+      && tc.t > 0
+      && tc.t < tc.m
+      && tc.t <= tc.k
+      && tc.m <= tc.v
+      && tc.k <= tc.v
+    ) {
+      const alvosDiretos = nCombinacoes(tc.v, tc.m);
+      const alvosComplemento = tc.k >= tc.m
+        ? nCombinacoes(tc.v, tc.v - tc.m)
+        : Number.POSITIVE_INFINITY;
+      const limiteBuilder = Math.max(2_000, Math.min(120_000, limitePorSeedEfetivo));
+      let construido: ReturnType<typeof construirLottoDesign> | ReturnType<typeof construirLottoDesignComplemento> | null = null;
+      if (alvosDiretos <= LIMITE_ALVOS_LOTTO) {
+        construido = construirLottoDesign({
+          universo: tc.universo,
+          k: tc.k,
+          m: tc.m,
+          t: tc.t,
+          seed,
+          limiteTempoMs: limiteBuilder,
+        });
+      } else if (tc.k >= tc.m && alvosComplemento <= LIMITE_ALVOS_LOTTO_COMPLEMENTO) {
+        construido = construirLottoDesignComplemento({
+          universo: tc.universo,
+          k: tc.k,
+          m: tc.m,
+          t: tc.t,
+          seed,
+          limiteTempoMs: limiteBuilder,
+        });
+      }
+
+      if (construido?.completo && construido.blocos.length > 0) {
+        // Verificação independente no domínio direto antes de aceitar como
+        // candidato garantido (não confundir cobertura dual parcial com lotto).
+        const verificacao = verificarLottoDesign(
+          construido.blocos,
+          tc.universo,
+          tc.k,
+          tc.m,
+          tc.t,
+        );
+        if (verificacao.falhas === 0) {
+          cands.push({
+            origem: 'lotto_derivado',
+            apostas: construido.blocos.map(b => [...fixos, ...b].sort((a, b) => a - b)),
+            piso: fixos.length + verificacao.piso,
+            verificado: true,
+            fonte: `LotoScope (construtor lotto canônico, ${construido.tempoMs} ms)`,
+            limiteInferior: limiteInferiorLottoDesign(tc.v, tc.k, tc.m, tc.t),
+          });
+        }
+      }
+    }
 
     // Wheel pré-computado (só sem fixos/excluídos/filtros) entra como candidato.
     if (wheelApostas) {
@@ -952,7 +1028,10 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const escolhido = escolher(cands, t, maxApostas, custoPorAposta(k, fcfg.dezenasPorAposta, fcfg.precoBase));
+    const candsEstrategia = estrategia === 'lotto'
+      ? cands.filter(c => c.origem !== 'cover' && c.origem !== 'wheel')
+      : cands;
+    const escolhido = escolher(candsEstrategia, t, maxApostas, custoPorAposta(k, fcfg.dezenasPorAposta, fcfg.precoBase));
 
     let coverApostas: number[][] | null = null;
     let coverInfo: { v: number; k: number; t: number; blocos: number; fonte: string; limiteInferior: number; verificado: boolean; permutado?: boolean } | null = null;
@@ -982,6 +1061,7 @@ export async function POST(request: NextRequest) {
           break;
         case 'lotto_exato':
         case 'lotto_t_maior':
+        case 'lotto_derivado':
         case 'dual_t1': {
           // Reconstruir lottoInfo a partir do candidato (vL, kL, mL do universo reduzido)
           const vL = tc.v;
@@ -989,14 +1069,18 @@ export async function POST(request: NextRequest) {
           const mL = tc.m;
           const tL = tc.t;
           lottoApostas = apostasEscolhidas;
-          // Verificação exaustiva rápida do piso (C(v,m) alvos) para lotto
-          let pisoReal = tEfetivo;
+          // Registros selados e a fórmula dual_t1 já têm prova/verificação.
+          // Recalcula apenas candidatos sem selo, evitando reenumerar milhões
+          // de alvos em cada request.
+          let pisoReal = Math.max(0, escolhido.piso - fixos.length);
           let falhas = 0;
-          try {
-            const vr = verificarLottoDesign(apostasEscolhidas.map((a: number[]) => a.filter((n: number) => !fixos.includes(n))), universoEfetivo.filter((n: number) => !fixos.includes(n) && !excluidos.includes(n)), kL, mL, tL);
-            pisoReal = vr.piso;
-            falhas = vr.falhas;
-          } catch { /* verificação opcional */ }
+          if (!escolhido.verificado) {
+            try {
+              const vr = verificarLottoDesign(apostasEscolhidas.map((a: number[]) => a.filter((n: number) => !fixos.includes(n))), universoEfetivo.filter((n: number) => !fixos.includes(n) && !excluidos.includes(n)), kL, mL, tL);
+              pisoReal = vr.piso;
+              falhas = vr.falhas;
+            } catch { /* verificação opcional */ }
+          }
           lottoInfo = {
             v: vL, k: kL, m: mL, t: tL,
             blocos: escolhido.apostas.length,
@@ -1130,7 +1214,7 @@ export async function POST(request: NextRequest) {
       const buscaSeedAtual = buscaSeed + i;
 
       let apostasBrutas: number[][];
-      origemLotto = escolhido?.origem === 'lotto_exato' || escolhido?.origem === 'lotto_t_maior' || escolhido?.origem === 'dual_t1';
+      origemLotto = escolhido?.origem === 'lotto_exato' || escolhido?.origem === 'lotto_t_maior' || escolhido?.origem === 'lotto_derivado' || escolhido?.origem === 'dual_t1';
       if (escolhido) {
         apostasBrutas = escolhido.apostas.map(a => [...a]);
       } else if (wheelApostas) {
@@ -1469,20 +1553,39 @@ export async function POST(request: NextRequest) {
     // 422 quando não há garantia de 100% e o usuário não permitiu parcial (corrige L5/L9).
     // Para lotto design a garantia é o piso de acertos (piso >= t), não a
     // cobertura de t-subconjuntos; o `escolher` já filtra piso >= t.
-    const ehLotto = escolhido?.origem === 'lotto_exato' || escolhido?.origem === 'lotto_t_maior' || escolhido?.origem === 'dual_t1' || Boolean(lottoInfo);
+    const ehLotto = escolhido?.origem === 'lotto_exato' || escolhido?.origem === 'lotto_t_maior' || escolhido?.origem === 'lotto_derivado' || escolhido?.origem === 'dual_t1' || Boolean(lottoInfo);
     const coberturaPct = cobertura?.garantiaPercentual ?? 0;
+    const custo = relatorioCusto(apostas, k, fcfg.dezenasPorAposta, fcfg.precoBase);
     if (!permitirParcial && !ehLotto && coberturaPct < 100) {
+      const mensagemParcial = querLottoDesign
+        ? `Cobertura de t-subconjuntos parcial: ${coberturaPct.toFixed(2)}% (alvo 100%). O piso Lotto de ${tEfetivo} acerto(s) em todos os sorteios não foi verificado.`
+        : `Cobertura de t-subconjuntos parcial: ${coberturaPct.toFixed(2)}% (alvo 100%). A garantia de ${tEfetivo} acerto(s) para todos os sorteios não foi confirmada.`;
       return NextResponse.json(
         {
           sucesso: false,
-          error: `Cobertura parcial: ${coberturaPct.toFixed(2)}% dos t-subconjuntos (alvo 100%). Sem garantia de ${tEfetivo} acerto(s) em todo sorteio.`,
+          parcial: true,
+          error: mensagemParcial,
           regime,
           garantiaParcial: coberturaPct,
+          metricaParcial: 'covering_t_subsets',
+          lottoPisoVerificado: false,
+          // Disponibiliza as apostas geradas mesmo quando não satisfazem a
+          // garantia. O cliente deve mostrá-las com o aviso e nunca rotulá-las
+          // como fechamento garantido.
+          apostas,
+          totalApostas: apostas.length,
+          cobertura,
+          coberturaRestante,
+          custo,
+          modo,
+          seedUsado: melhor.seed,
+          t,
+          tEfetivo,
+          garantiaCondicional,
         },
         { status: 422 },
       );
     }
-    const custo = relatorioCusto(apostas, k, fcfg.dezenasPorAposta, fcfg.precoBase);
     const lbRegime = escolhido?.limiteInferior ?? lottoInfo?.limiteInferior ?? calcularLimiteInferior(loteria, universoEfetivo, fixos, excluidos, k, tEfetivo);
     // Piso real quando a exclusão se confirma: o universo encolhe e o pior caso
     // pode garantir mais acertos do que o alvo nominal t.
