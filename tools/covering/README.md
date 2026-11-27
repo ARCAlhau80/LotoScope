@@ -16,6 +16,22 @@ python tools/covering/matriz_cenarios.py          # tabela markdown
 python tools/covering/matriz_cenarios.py --json   # dados/matriz-covering.json
 ```
 
+## `publicar_medidos.py`
+
+Gera/coleta os designs já medidos e **verifica 100 % dos `C(25,15)` alvos por
+força bruta antes de gravar** no registro (regra D3 do
+`RESPOSTA-FABLE-motor-covering.md`). Nunca piora uma chave existente: só grava
+se o design novo tiver menos blocos.
+
+- `t* = 1` → fórmula fechada `r = ⌊m/(v−k)⌋ + 1` (ótimo provado);
+- demais → API `/api/fechamento` com `usarLottoDesign=true` (precisa do dev
+  server na 3003).
+
+```powershell
+python tools/covering/publicar_medidos.py            # dry-run, mostra falhas
+python tools/covering/publicar_medidos.py --gravar   # escreve o JSON
+```
+
 ## `probe_api.py`
 
 Sonda `POST /api/fechamento` com os cenários-chave e mede apostas, limite

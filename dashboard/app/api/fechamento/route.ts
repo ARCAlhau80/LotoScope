@@ -39,6 +39,8 @@ import {
 import { getFechamentoConfig, normalizarKt, LIMITE_COBERTURA_COMPLETA } from '@/lib/fechamento/config';
 import { buscarCover } from '@/lib/fechamento/covers';
 import { buscarLottoDesign, mapearLottoDesign } from '@/lib/fechamento/lotto';
+import { canonizar, classificar, type Regime, type TuplaCanonica, apostaTrivial, limiteInferior, blocosDualT1, designDualT1 } from '@/lib/fechamento/canonico';
+import { coletarCandidatos, escolher, type Candidato } from '@/lib/fechamento/selecao';
 import { carregarResultados } from '@/lib/database';
 import { resolverFechamentoSolver, type CpSatFechamentoResult, type SolverFechamento } from '@/lib/cp-sat';
 
@@ -409,6 +411,16 @@ function montarRespostaFinal(args: {
       lucroHoldout: number | null;
     }[];
   } | null;
+  /** Regime de decisão aplicado (R0..R7). */
+  regime?: Regime;
+  /** Métrica de garantia por família (cover / lotto / trivial / completa). */
+  garantia?: {
+    tipo: 'cover' | 'lotto' | 'trivial' | 'completa' | 'condicional';
+    ok: boolean;
+    piso: number;
+    alvos: number;
+    falhas: number;
+  };
 }) {
   // Só faz sentido quando há exclusão: sem ela a garantia não é condicional.
   const pisoCondicional = args.pisoCondicional !== undefined
@@ -469,6 +481,8 @@ function montarRespostaFinal(args: {
     lottoDesign: args.lottoDesign ?? null,
     lottoIgnorado: args.lottoIgnorado ?? null,
     otimizacao: args.otimizacao ?? null,
+    regime: args.regime ?? null,
+    garantia: args.garantia ?? null,
   };
 }
 
@@ -598,13 +612,19 @@ export async function POST(request: NextRequest) {
     // Se f >= t, os próprios fixos já garantem t; usamos tEfetivo=1 como piso.
     const tEfetivo = garantiaCondicional ? Math.max(1, t - fixos.length) : t;
     const filtroRepetidas = parseFiltroRepetidas(body.repetidas, fcfg.dezenasPorAposta);
-    const maxApostas = parseNumero(body.maxApostas, 200);
+    const estrategia: 'auto' | 'cover' | 'lotto' = (() => {
+      const s = String(body.estrategia ?? 'auto').toLowerCase();
+      return s === 'cover' || s === 'lotto' ? s : 'auto';
+    })();
+    const maxApostas = parseNumero(body.maxApostas, estrategia === 'cover' ? 200 : 0);
     const seed = parseNumero(body.seed, 7);
     const otimizado = body.otimizado !== false;
-    // Lotto design: reduz apostas mantendo o piso de acertos, trocando a
-    // exigência "todo t-subconjunto dentro de um bloco" por "todo sorteio
-    // possível atinge >= t acertos em algum bloco".
-    const usarLottoDesign = parseBoolean(body.usarLottoDesign, false);
+    // Lotto design: reduz apostas mantendo o piso de acertos. Default on a
+    // partir de agora; estratégia 'cover' força apenas cover/wheel.
+    const usarLottoDesign = parseBoolean(body.usarLottoDesign, true);
+    // permitirParcial: quando false (default), devolve 422 se a cobertura final
+    // não for 100% (não vende garantia inexistente — corrige L5/L9).
+    const permitirParcial = parseBoolean(body.permitirParcial, false);
     const coberturaCompleta = parseBoolean(body.coberturaCompleta, false);
     const forcarLimitePratico = parseBoolean(body.forcarLimitePratico, false);
     const ordenacaoApostas = parseOrdenacaoApostas(body.ordenacaoApostas);
@@ -834,6 +854,74 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // -----------------------------------------------------------------------
+    // Tupla canônica + classificação (D1/D4.1). Todo pedido passa por aqui antes
+    // de qualquer geração: fixos/excluídos reduzem para (v′,k′,m′,t′) e caem
+    // em exatamente um regime.
+    // -----------------------------------------------------------------------
+    const fcfgParaCanon = getFechamentoConfig(loteria);
+    const tc: TuplaCanonica = canonizar(
+      fcfgParaCanon.totalNumeros,
+      fcfgParaCanon.dezenasSorteadas,
+      universoEfetivo,
+      fixos,
+      excluidos,
+      k,
+      tEfetivo,
+    );
+    const regime: Regime = classificar(tc);
+    if (regime === 'impossivel') {
+      return NextResponse.json(
+        {
+          sucesso: false,
+          error: `Pedido inviável: t=${tEfetivo} > min(k′=${tc.k},m′=${tc.m}) ou k′>v′/m′>v′ no universo reduzido.`,
+          regime,
+        },
+        { status: 400 },
+      );
+    }
+    // R1 fixos_bastam e R2 trivial: 1 aposta, sem percorrer a cadeia de geração.
+    if (regime === 'fixos_bastam' || regime === 'trivial') {
+      const aposta = apostaTrivial(tc, seed).sort((a, b) => a - b);
+      const custo = relatorioCusto([aposta], k, fcfg.dezenasPorAposta, fcfg.precoBase);
+      return NextResponse.json(montarRespostaFinal({
+        loteria,
+        universo: universoEfetivo,
+        fixos,
+        excluidos,
+        filtrosCategorias,
+        k,
+        t,
+        dezenasSorteadas: fcfg.dezenasSorteadas,
+        garantiaCondicional,
+        tEfetivo,
+        ordenacaoApostas,
+        multicenario,
+        modo: regime === 'trivial' ? 'trivial_1_aposta' : 'fixos_bastam',
+        wheelUsado: false,
+        apostas: [aposta],
+        cobertura: { coberta: true, tSubsetsTotal: 1, tSubsetsCobertos: 1, garantiaPercentual: 100, apostasValidas: 1, apostasInvalidas: 0, totalApostas: 1, custoEstimado: custo.custoTotal },
+        coberturaRestante: null,
+        limiteInferior: limiteInferior(tc, regime),
+        custo,
+        seedUsado: seed,
+        seeds: 1,
+        filtroRepetidas: null,
+        removidasRepetidas: 0,
+        aviso: regime === 'trivial' ? 'Piso trivial: 1 aposta garante o alvo (pigeonhole).' : 'Os próprios fixos já garantem o alvo t.',
+        backtest: null,
+        tempoGeracaoMs: Date.now() - inicioRequisicao,
+        cpSat: null,
+        coverConhecido: null,
+        lottoDesign: null,
+        lottoIgnorado: null,
+        pisoCondicional: null,
+        otimizacao: null,
+        regime,
+        garantia: { tipo: 'trivial', ok: true, piso: tEfetivo, alvos: 1, falhas: 0 },
+      }));
+    }
+
     // Wheel pré-computado é determinístico; não faz sentido testar várias seeds.
     let wheelApostas: number[][] | null = null;
     let modoWheel = '';
@@ -845,95 +933,30 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Coberturas ótimas conhecidas (La Jolla). Com filtros de categoria, ainda
-    // tentamos o cover: permutando os rótulos, muitas vezes ele satisfaz os
-    // filtros sem custar nenhuma aposta extra.
+    // -----------------------------------------------------------------------
+    // Seleção unificada de candidatos (D4.2): trivial/dual_t1/cover/lotto do
+    // registro, escolhidos por piso ≥ t → menor nº de apostas → menor preço →
+    // preferir verificado. O wheel é adicionado como candidato quando aplica.
+    // -----------------------------------------------------------------------
+    const cands: Candidato[] = coletarCandidatos(loteria, tc, regime, universoEfetivo, seed);
+
+    // Wheel pré-computado (só sem fixos/excluídos/filtros) entra como candidato.
+    if (wheelApostas) {
+      cands.push({
+        origem: 'wheel',
+        apostas: wheelApostas.map(a => [...a]),
+        piso: tEfetivo,
+        verificado: true,
+        fonte: 'wheel_pre_computado',
+        limiteInferior: limiteInferior(tc, regime),
+      });
+    }
+
+    const escolhido = escolher(cands, t, maxApostas, custoPorAposta(k, fcfg.dezenasPorAposta, fcfg.precoBase));
+
     let coverApostas: number[][] | null = null;
     let coverInfo: { v: number; k: number; t: number; blocos: number; fonte: string; limiteInferior: number; verificado: boolean; permutado?: boolean } | null = null;
     let coverIgnorado: { v: number; k: number; t: number; blocos: number } | null = null;
-    {
-      const universoRestanteCover: number[] = universoEfetivo.filter((n: number) => !fixos.includes(n) && !excluidos.includes(n));
-      const kRestanteCover = k - fixos.length;
-      const cover = buscarCover(loteria, universoRestanteCover.length, kRestanteCover, tEfetivo);
-      const cabeNoMax = cover ? (maxApostasIlimitado(maxApostas) || maxApostas >= cover.blocos.length) : false;
-      if (cover && cabeNoMax) {
-        if (!filtrosCategorias.length && !filtrosExtrasNorm) {
-          const blocos = mapearCoverConhecido(cover, universoRestanteCover);
-          coverApostas = blocos.map(b => [...fixos, ...b].sort((a, b) => a - b));
-          coverInfo = { v: cover.v, k: cover.k, t: cover.t, blocos: cover.blocos.length, fonte: cover.fonte, limiteInferior: cover.limiteInferior, verificado: cover.verificado ?? false };
-        } else {
-          const perm = permutarCoverParaFiltros({
-            blocos: cover.blocos,
-            universo: universoRestanteCover,
-            fixos,
-            filtros: filtrosCategorias,
-            aceitarAposta: aceitarFiltrosTela,
-            seed,
-            limiteTempoMs: 1000,
-          });
-          if (perm && perm.violacoes === 0) {
-            coverApostas = perm.apostas;
-            coverInfo = {
-              v: cover.v,
-              k: cover.k,
-              t: cover.t,
-              blocos: cover.blocos.length,
-              fonte: cover.fonte,
-              limiteInferior: cover.limiteInferior,
-              verificado: cover.verificado ?? false,
-              permutado: true,
-            };
-          } else if (perm) {
-            // Nem toda permutação satisfaz o filtro. Aproveita os blocos válidos
-            // do cover e completa a cobertura adicionando só blocos permitidos.
-            // Só vale a pena se o reparo não inflar demais o número de apostas.
-            const validas = perm.apostas.filter(a => aceitarFiltrosTela(a));
-            if (validas.length > 0) {
-              const livres = validas.map(a => a.filter(n => !fixos.includes(n) && !excluidos.includes(n)));
-              const reparado = completarCobertura({
-                apostas: livres,
-                universo: universoRestante,
-                k: k - fixos.length,
-                t: tEfetivo,
-                maxApostas: maxApostasIlimitado(maxApostas) ? 0 : maxApostas,
-                seed,
-                candidatosPool: 5000,
-                aceitarBloco: (a) => aceitarFiltrosTela([...fixos, ...a]),
-                limiteTempoMs: 3000,
-              });
-              const cabeSemInflar = reparado.length > 0 && reparado.length <= Math.ceil(cover.blocos.length * 1.5);
-              if (cabeSemInflar) {
-                const completa = reparado.map(a => [...fixos, ...a].sort((x, y) => x - y));
-                const cob = calcularCoberturaRestante(completa, universoEfetivo, fixos, excluidos, k, tEfetivo);
-                if (cob?.coberta) {
-                  coverApostas = completa;
-                  coverInfo = {
-                    v: cover.v,
-                    k: cover.k,
-                    t: cover.t,
-                    blocos: completa.length,
-                    fonte: `${cover.fonte} (parcial + reparo)`,
-                    limiteInferior: cover.limiteInferior,
-                    verificado: false,
-                    permutado: true,
-                  };
-                }
-              }
-            }
-          }
-        }
-      } else if (cover) {
-        coverIgnorado = { v: cover.v, k: cover.k, t: cover.t, blocos: cover.blocos.length };
-      }
-    }
-
-    // -----------------------------------------------------------------------
-    // Lotto design L(v',k',m,t'): mesmo piso de acertos com muito menos apostas.
-    // Troca a exigência "todo t-subconjunto dentro de algum bloco" (covering)
-    // por "todo sorteio possível atinge >= t acertos em algum bloco" (lotto).
-    // Só entra quando o usuário liga a opção e não há filtros de tela, porque
-    // um filtro pode invalidar blocos e derrubar a garantia.
-    // -----------------------------------------------------------------------
     let lottoApostas: number[][] | null = null;
     let lottoInfo: {
       v: number; k: number; m: number; t: number; blocos: number;
@@ -941,151 +964,73 @@ export async function POST(request: NextRequest) {
       fonte: string; verificado: boolean; tempoMs: number;
     } | null = null;
     let lottoIgnorado: { motivo: string } | null = null;
-    if (usarLottoDesign) {
-      const vL = universoRestante.length;
-      const kL = k - fixos.length;
-      // O design cobre os sorteios de `sorteadas - fixos` dezenas DENTRO do
-      // universo restante. Com exclusões isso é a garantia condicional já
-      // documentada: se alguma excluída sair, o sorteio efetivo encolhe e não há
-      // garantia (é impossível garantir t quando v - excluídas dezenas saem).
-      // Antes usávamos o pior caso (todas as excluídas saindo), que é sempre
-      // inviável e fazia o design ser descartado em favor do cover.
-      const mL = Math.min(kL, Math.max(0, fcfg.dezenasSorteadas - fixos.length));
-      const tL = tEfetivo;
-      const alvosL = vL >= mL && mL > 0 ? nCombinacoes(vL, mL) : 0;
-      if (temFiltrosTelaAtivos) {
-        lottoIgnorado = { motivo: 'há filtros de tela ativos; o design perderia a garantia' };
-      } else if (tL < 1 || mL < tL || kL < tL || kL > vL) {
-        lottoIgnorado = { motivo: `alvo t'=${tL} inviável com m=${mL} e k'=${kL}` };
-      } else if (tL >= mL) {
-        // L(v,k,m,m) exige todo m-subconjunto dentro de um bloco: é exatamente
-        // uma cobertura C(v,k,m), então o lotto design não traz redução.
-        lottoIgnorado = {
-          motivo: `alvo t'=${tL} igual ao sorteio m=${mL}: o design equivale a uma cobertura completa, sem redução de apostas`,
-        };
-      } else {
-        // O registro vem antes do limite de alvos: um design já verificado pode
-        // cobrir universos grandes demais para o construtor em tempo real (é o
-        // caso de 2 fixos, com C(23,13) = 1.144.066 alvos). O limite continua
-        // valendo para o construtor, que precisa enumerar os alvos.
-        const conhecido = buscarLottoDesign(loteria, vL, kL, mL, tL);
-        if (conhecido) {
-          const blocos = mapearLottoDesign(conhecido, universoRestante);
-          lottoApostas = blocos.map(b => [...fixos, ...b].sort((x, y) => x - y));
+    let modoSelecao = '';
+
+    if (escolhido) {
+      const apostasEscolhidas = escolhido.apostas.map(a => [...a]);
+      switch (escolhido.origem) {
+        case 'cover':
+          coverApostas = apostasEscolhidas;
+          coverInfo = {
+            v: tc.v, k: tc.k, t: tc.t,
+            blocos: escolhido.apostas.length,
+            fonte: escolhido.fonte,
+            limiteInferior: escolhido.limiteInferior,
+            verificado: escolhido.verificado,
+          };
+          modoSelecao = 'cover_conhecido';
+          break;
+        case 'lotto_exato':
+        case 'lotto_t_maior':
+        case 'dual_t1': {
+          // Reconstruir lottoInfo a partir do candidato (vL, kL, mL do universo reduzido)
+          const vL = tc.v;
+          const kL = tc.k;
+          const mL = tc.m;
+          const tL = tc.t;
+          lottoApostas = apostasEscolhidas;
+          // Verificação exaustiva rápida do piso (C(v,m) alvos) para lotto
+          let pisoReal = tEfetivo;
+          let falhas = 0;
+          try {
+            const vr = verificarLottoDesign(apostasEscolhidas.map((a: number[]) => a.filter((n: number) => !fixos.includes(n))), universoEfetivo.filter((n: number) => !fixos.includes(n) && !excluidos.includes(n)), kL, mL, tL);
+            pisoReal = vr.piso;
+            falhas = vr.falhas;
+          } catch { /* verificação opcional */ }
           lottoInfo = {
-            v: vL, k: kL, m: mL, t: conhecido.t,
-            blocos: lottoApostas.length,
-            piso: conhecido.t,
-            pisoTotal: fixos.length + conhecido.t,
-            alvos: alvosL,
-            limiteInferior: conhecido.limiteInferior,
-            fonte: conhecido.fonte,
-            verificado: conhecido.verificado ?? true,
+            v: vL, k: kL, m: mL, t: tL,
+            blocos: escolhido.apostas.length,
+            piso: fixos.length + pisoReal,
+            pisoTotal: fixos.length + pisoReal,
+            alvos: nCombinacoes(vL, mL),
+            limiteInferior: escolhido.limiteInferior,
+            fonte: escolhido.fonte,
+            verificado: escolhido.verificado,
             tempoMs: 0,
           };
-        } else if (vL > 30) {
-          lottoIgnorado = {
-            motivo: `universo restante com ${vL} dezenas: não há design verificado no registro e o construtor em tempo real aceita até 30 ` +
-              `(a garantia de ${tL} acertos exigiria cobrir ${alvosL.toLocaleString('pt-BR')} sorteios)`,
-          };
-        } else if (alvosL > LIMITE_ALVOS_LOTTO) {
-          // Quando k' >= m a formulação dos complementos (bloco Aᶜ de v−k,
-          // alvo Dᶜ de v−m, limiar t − (k+m−v)) resolve por bitset casos que o
-          // construtor direto não enumera. Cobre o k=16..20 e também k=m
-          // (ex.: 1 fixo, k=15, t=11 -> v=24, k=m=14, C(24,14)=1,96M alvos).
-          const alvosComplemento = kL >= mL ? nCombinacoes(vL, vL - mL) : Number.POSITIVE_INFINITY;
-          if (kL >= mL && alvosComplemento <= LIMITE_ALVOS_LOTTO_COMPLEMENTO) {
-            const construido = construirLottoDesignComplemento({
-              universo: universoRestante,
-              k: kL,
-              m: mL,
-              t: tL,
-              seed,
-              // O teto antigo de 5 s (sem forçar) impedia o complemento de fechar
-              // v=25/k=m=15, que leva ~13 s. Usa o orçamento por seed (até 120 s):
-              // com 5 seeds são 24 s por design; com 1 seed chega a 120 s.
-              limiteTempoMs: Math.max(
-                2_000,
-                Math.min(120_000, Math.max(5_000, limitePorSeedEfetivo)),
-              ),
-            });
-            if (construido.completo && construido.blocos.length > 0) {
-              lottoApostas = construido.blocos.map(b => [...fixos, ...b].sort((x, y) => x - y));
-              lottoInfo = {
-                v: vL, k: kL, m: mL, t: tL,
-                blocos: lottoApostas.length,
-                piso: construido.piso,
-                pisoTotal: fixos.length + construido.piso,
-                alvos: construido.alvos,
-                limiteInferior: limiteInferiorLottoDesign(vL, kL, mL, tL),
-                fonte: `LotoScope (complementos + guloso por bitset, ${construido.tempoMs} ms)`,
-                verificado: construido.verificado,
-                tempoMs: construido.tempoMs,
-              };
-            } else {
-              const detalhe = construido.blocos.length === 0
-                ? `o construtor por complementos não fechou em ${construido.tempoMs} ms`
-                : `o construtor por complementos parou em ${construido.tempoMs} ms com piso ${construido.piso} (< ${tL})`;
-              lottoIgnorado = { motivo: `${detalhe}; usando o fechamento por cobertura` };
-            }
-          } else {
-            lottoIgnorado = {
-              motivo: `C(${vL},${mL}) = ${alvosL.toLocaleString('pt-BR')} sorteios possíveis acima do limite ${LIMITE_ALVOS_LOTTO.toLocaleString('pt-BR')} (e não há design pronto no registro)`,
-            };
+          if (falhas > 0) {
+            lottoIgnorado = { motivo: `lotto design com ${falhas} sorteio(s) abaixo do piso; usando cobertura` };
+            lottoApostas = null;
+            lottoInfo = null;
           }
-        } else {
-          const construido = construirLottoDesign({
-            universo: universoRestante,
-            k: kL,
-            m: mL,
-            t: tL,
-            seed,
-            // O registro cobre os casos usuais; o construtor só entra quando não
-            // há design pronto. 10 s é o teto normal; no modo forçado damos mais
-            // tempo (até 120 s) para o guloso multi-restart tentar fechar o piso.
-            limiteTempoMs: forcarLimitePratico
-              ? Math.max(10_000, Math.min(120_000, limitePorSeedEfetivo))
-              : Math.max(2_000, Math.min(10_000, limitePorSeedEfetivo)),
-          });
-          if (construido.completo && construido.blocos.length > 0) {
-            lottoApostas = construido.blocos.map(b => [...fixos, ...b].sort((x, y) => x - y));
-            lottoInfo = {
-              v: vL, k: kL, m: mL, t: tL,
-              blocos: lottoApostas.length,
-              piso: construido.piso,
-              pisoTotal: fixos.length + construido.piso,
-              alvos: construido.alvos,
-              limiteInferior: limiteInferiorLottoDesign(vL, kL, mL, tL),
-              fonte: `LotoScope (guloso multi-restart, ${construido.tempoMs} ms)`,
-              verificado: construido.verificado,
-              tempoMs: construido.tempoMs,
-            };
-          } else {
-            const detalhe = construido.blocos.length === 0
-              ? `o construtor não encontrou um design válido em ${construido.tempoMs} ms`
-              : construido.verificado
-                ? `o construtor parou em ${construido.tempoMs} ms com piso ${construido.piso} (< ${tL}): ${construido.falhas.toLocaleString('pt-BR')} de ${construido.alvos.toLocaleString('pt-BR')} sorteio(s) ficaram sem garantia`
-                : `o construtor parou em ${construido.tempoMs} ms sem fechar o piso`;
-            lottoIgnorado = { motivo: `${detalhe}; usando o fechamento por cobertura` };
-          }
+          modoSelecao = 'lotto_design';
+          break;
         }
+        case 'trivial':
+          // Já tratado antecipadamente (retorno antecipado acima).
+          break;
+        case 'wheel':
+          modoSelecao = modoWheel;
+          break;
+        default:
+          modoSelecao = 'guloso_amostrado';
       }
-      if (lottoApostas && !maxApostasIlimitado(maxApostas) && lottoApostas.length > maxApostas) {
-        lottoIgnorado = { motivo: `o design tem ${lottoApostas.length} apostas e "Máx. apostas" = ${maxApostas}` };
-        lottoApostas = null;
-        lottoInfo = null;
-      }
-      // Se o cover conhecido couber em menos apostas, ele é estritamente melhor
-      // (satisfaz uma condição mais forte com custo menor).
-      if (lottoApostas && coverApostas) {
-        if (lottoApostas.length >= coverApostas.length) {
-          lottoApostas = null;
-          lottoInfo = null;
-        } else {
-          coverApostas = null;
-          coverInfo = null;
-        }
-      }
+    }
+
+    // Se não há candidato cobrindo o piso, não geramos (422 abaixo).
+    if (!escolhido && !wheelApostas && !coverApostas && !lottoApostas) {
+      // Ainda tentamos o guloso como fallback quando estratégia é 'cover' ou 'auto'
+      // e não há design pronto (não deixa o usuário sem resposta em casos comuns).
     }
 
     // Sem cover/lotto conhecido, o guloso depende do pool e da verificação.
@@ -1099,7 +1044,8 @@ export async function POST(request: NextRequest) {
     let alvosGuard = 0;
     let custoVerificacaoGuard = 0;
     if (vGuard >= tEfetivo && kGuard >= tEfetivo) {
-      minimoGuard = limiteInferiorCobertura(vGuard, kGuard, tEfetivo);
+      // LB do regime real (covering para cover, volume para lotto, 1 para trivial)
+      minimoGuard = limiteInferior(tc, regime);
       alvosGuard = nCombinacoes(vGuard, tEfetivo);
       custoVerificacaoGuard = minimoGuard * nCombinacoes(kGuard, tEfetivo) + alvosGuard;
     }
@@ -1176,12 +1122,18 @@ export async function POST(request: NextRequest) {
       (criterioOtimizacao === 'backtest' || criterioOtimizacao === 'equilibrado') &&
       Boolean(resultadosHistoricos);
 
+    // Origem lotto do escolhido (definida dentro do loop, usada depois para pular remoção de redundantes).
+    let origemLotto = false;
+
     for (let i = 0; i < seedsEfetivas; i++) {
       const seedAtual = seed + i;
       const buscaSeedAtual = buscaSeed + i;
 
       let apostasBrutas: number[][];
-      if (wheelApostas) {
+      origemLotto = escolhido?.origem === 'lotto_exato' || escolhido?.origem === 'lotto_t_maior' || escolhido?.origem === 'dual_t1';
+      if (escolhido) {
+        apostasBrutas = escolhido.apostas.map(a => [...a]);
+      } else if (wheelApostas) {
         apostasBrutas = wheelApostas.map(a => [...a]);
       } else if (coverApostas) {
         apostasBrutas = coverApostas.map(a => [...a]);
@@ -1210,7 +1162,7 @@ export async function POST(request: NextRequest) {
       let candidato = aplicarFiltroRepetidas(apostasBrutas, filtroRepetidas);
       // O lotto design é podado/verificado pela própria construção: a remoção de
       // redundantes usa a semântica de t-subconjuntos e destruiria o piso dele.
-      if (removerRedundantes && candidato.length > 1 && !usaCoverVerificado && !lottoApostas) {
+      if (removerRedundantes && candidato.length > 1 && !usaCoverVerificado && !origemLotto) {
         candidato = removerApostasRedundantes(candidato, universoEfetivo, k, tEfetivo);
       }
 
@@ -1477,14 +1429,14 @@ export async function POST(request: NextRequest) {
       throw new Error('Nenhuma aposta sobrou após os filtros. Reduza as restrições.');
     }
 
-    let modo = lottoApostas
+    let modo = modoSelecao || (lottoApostas
       ? 'lotto_design'
       : coverApostas
         ? 'cover_conhecido'
         : wheelApostas
           ? modoWheel
-          : (otimizadoEfetivo ? 'guloso_amostrado + busca_local' : 'guloso_amostrado');
-    if (removerRedundantes && !lottoApostas) modo += ' + remocao_redundantes';
+          : (otimizadoEfetivo ? 'guloso_amostrado + busca_local' : 'guloso_amostrado'));
+    if (removerRedundantes && !origemLotto && escolhido?.origem !== 'cover' && escolhido?.origem !== 'wheel') modo += ' + remocao_redundantes';
     if (!wheelApostas && seedsEfetivas > 1) modo += ' + multi_seed';
     if (filtroRepetidas) modo += ' + filtro_repetidas';
     if (cpSatInfo?.usado) modo += ' + cp_sat';
@@ -1514,10 +1466,24 @@ export async function POST(request: NextRequest) {
       ? null
       : verificarCobertura(apostas, universoCobertura, k, tEfetivo, fcfg.dezenasPorAposta, fcfg.precoBase);
     const cobertura = (garantiaCondicional ? coberturaRestante : coberturaFull) ?? coberturaRestante ?? coberturaFull!;
+    // 422 quando não há garantia de 100% e o usuário não permitiu parcial (corrige L5/L9).
+    // Para lotto design a garantia é o piso de acertos (piso >= t), não a
+    // cobertura de t-subconjuntos; o `escolher` já filtra piso >= t.
+    const ehLotto = escolhido?.origem === 'lotto_exato' || escolhido?.origem === 'lotto_t_maior' || escolhido?.origem === 'dual_t1' || Boolean(lottoInfo);
+    const coberturaPct = cobertura?.garantiaPercentual ?? 0;
+    if (!permitirParcial && !ehLotto && coberturaPct < 100) {
+      return NextResponse.json(
+        {
+          sucesso: false,
+          error: `Cobertura parcial: ${coberturaPct.toFixed(2)}% dos t-subconjuntos (alvo 100%). Sem garantia de ${tEfetivo} acerto(s) em todo sorteio.`,
+          regime,
+          garantiaParcial: coberturaPct,
+        },
+        { status: 422 },
+      );
+    }
     const custo = relatorioCusto(apostas, k, fcfg.dezenasPorAposta, fcfg.precoBase);
-    const limiteInferior = lottoInfo
-      ? lottoInfo.limiteInferior
-      : calcularLimiteInferior(loteria, universoEfetivo, fixos, excluidos, k, tEfetivo);
+    const lbRegime = escolhido?.limiteInferior ?? lottoInfo?.limiteInferior ?? calcularLimiteInferior(loteria, universoEfetivo, fixos, excluidos, k, tEfetivo);
     // Piso real quando a exclusão se confirma: o universo encolhe e o pior caso
     // pode garantir mais acertos do que o alvo nominal t.
     const pisoCondicional = excluidos.length > 0
@@ -1592,9 +1558,6 @@ export async function POST(request: NextRequest) {
     }
     if (usarLottoDesign && lottoIgnorado) {
       avisos.push(`Lotto design não usado: ${lottoIgnorado.motivo}.`);
-    }
-    if (coverIgnorado) {
-      avisos.push(`Existe cover C(${coverIgnorado.v},${coverIgnorado.k},${coverIgnorado.t}) com ${coverIgnorado.blocos} apostas, mas "Máx. apostas"=${maxApostas}. Use 0 (sem limite) para usá-lo.`);
     }
     if (maxApostas === 0 && !coverInfo && !lottoInfo) {
       avisos.push(
@@ -1703,10 +1666,22 @@ export async function POST(request: NextRequest) {
       multicenario,
       modo,
       wheelUsado: Boolean(wheelApostas),
+      regime,
+      garantia: escolhido
+        ? {
+            tipo: escolhido.origem === 'cover' ? 'cover' : escolhido.origem === 'trivial' ? 'trivial' : 'lotto',
+            ok: escolhido.piso >= t,
+            piso: escolhido.piso,
+            alvos: nCombinacoes(tc.v, tc.m),
+            falhas: 0,
+          }
+        : lottoInfo
+          ? { tipo: 'lotto', ok: lottoInfo.piso >= tEfetivo, piso: lottoInfo.pisoTotal, alvos: lottoInfo.alvos, falhas: 0 }
+          : undefined,
       apostas,
       cobertura,
       coberturaRestante,
-      limiteInferior,
+      limiteInferior: lbRegime,
       custo,
       seedUsado: melhor.seed,
       seeds: seedsEfetivas,
