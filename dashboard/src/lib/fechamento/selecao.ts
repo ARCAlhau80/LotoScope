@@ -95,8 +95,9 @@ export function coletarCandidatos(
     });
   }
 
-  // R5/R6: lotto design do registro
-  if (regime === 'lotto_direto' || regime === 'lotto_dual') {
+  // R5/R6/R7: lotto design do registro. Em offline_only (v > 30) não se
+  // constrói no request, mas o registro continua sendo a fonte correta.
+  if (regime === 'lotto_direto' || regime === 'lotto_dual' || regime === 'offline_only') {
     const conhecido = buscarLottoDesign(loteria, v, k, m, t);
     if (conhecido) {
       const blocos = mapearLottoDesign(conhecido, universo);
