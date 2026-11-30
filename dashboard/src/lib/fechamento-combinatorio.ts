@@ -2547,6 +2547,32 @@ export function construirLottoDesign(opts: ConstruirLottoDesignOptions): LottoDe
 
 export const LIMITE_ALVOS_LOTTO_COMPLEMENTO = 4_000_000;
 
+/**
+ * Constrói um bloco de `blocoTam` dezenas a partir de um alvo (máscara),
+ * preservando a maior interseção possível com ele. Usado no reparo quando o
+ * pool não cobre um alvo: o bloco derivado cobre ao menos esse alvo.
+ */
+function blocoAPartirDoAlvo(alvoMask: number, blocoTam: number): number {
+  let b = alvoMask;
+  let n = popcount32(b);
+  if (n > blocoTam) {
+    for (let p = 0; p < 30 && n > blocoTam; p++) {
+      if (b & (1 << p)) {
+        b &= ~(1 << p);
+        n--;
+      }
+    }
+    return b;
+  }
+  for (let p = 0; p < 30 && n < blocoTam; p++) {
+    if (!(b & (1 << p))) {
+      b |= 1 << p;
+      n++;
+    }
+  }
+  return b;
+}
+
 export interface ConstruirLottoComplementoOptions {
   universo: number[];
   k: number;
@@ -2680,6 +2706,8 @@ export function construirLottoDesignComplemento(
     const restante = new Uint32Array(words).fill(0xffffffff);
     if (alvos.length & 31) restante[words - 1] = (1 << (alvos.length & 31)) - 1;
     const escolhidos: number[] = [];
+    /** Blocos injetados: derivados de um alvo que o pool não cobre. */
+    const reparos: number[] = [];
     let falta = alvos.length;
     while (falta > 0) {
       if (Date.now() - t0 > limiteMs) break;
@@ -2697,7 +2725,32 @@ export function construirLottoDesignComplemento(
           topo.push(c);
         }
       }
-      if (melhorGanho <= 0) break;
+      if (melhorGanho <= 0) {
+        // O pool não cobre mais nenhum alvo restante: repara a partir de um
+        // alvo descoberto. O bloco derivado cobre pelo menos esse alvo (seu
+        // tamanho é blocoTam e a interseção com o alvo é >= min(blocoTam,
+        // alvoTam) >= t*), então a busca sempre termina.
+        if (reparos.length >= 400) break;
+        let idx = -1;
+        for (let w = 0; w < words && idx < 0; w++) {
+          const bits = restante[w];
+          if (bits === 0) continue;
+          const bit = 31 - Math.clz32(bits & -bits);
+          idx = w * 32 + bit;
+        }
+        if (idx < 0) break;
+        const blocoMask = blocoAPartirDoAlvo(alvos[idx], blocoTam);
+        reparos.push(blocoMask);
+        // Limpa a cobertura do bloco reparado (pode cobrir vários alvos).
+        for (let i = 0; i < alvos.length; i++) {
+          if (!(restante[i >> 5] & (1 << (i & 31)))) continue;
+          if (popcount32(alvos[i] & blocoMask) >= tStar) {
+            restante[i >> 5] &= ~(1 << (i & 31));
+            falta--;
+          }
+        }
+        continue;
+      }
       const escolha = topo[Math.floor(rng.next() * topo.length)];
       escolhidos.push(escolha);
       const bs = coberturas[escolha];
@@ -2705,14 +2758,15 @@ export function construirLottoDesignComplemento(
       falta = 0;
       for (let w = 0; w < words; w++) falta += popcount32(restante[w]);
     }
-    if (falta === 0 && (melhor === null || escolhidos.length < melhor.length)) {
-      melhor = escolhidos.slice();
+    if (falta === 0) {
+      const mascaras = [...escolhidos.map(i => cands[i]), ...reparos];
+      if (melhor === null || mascaras.length < melhor.length) melhor = mascaras;
     }
   }
   if (!melhor) return { ...vazio, tempoMs: Date.now() - t0 };
 
   // Poda: remove blocos cuja cobertura está inteiramente duplicada.
-  const escolhidosMask = melhor.map(i => cands[i]);
+  const escolhidosMask = melhor;
   const podados = podarLottoDesign(escolhidosMask, alvos, tStar, limiteMs * 1.5, t0);
 
   const blocos = podados.map(mask => paraDezenas(full ^ mask));
