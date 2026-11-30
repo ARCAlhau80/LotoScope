@@ -12,12 +12,21 @@
  */
 
 import { nCombinacoes, custoPorAposta } from '../fechamento-combinatorio';
-import { getFechamentoConfig } from './config';
+import { getFechamentoConfig, LIMITE_COBERTURA_COMPLETA } from './config';
 import { buscarCover } from './covers';
 import { buscarLottoDesign } from './lotto';
 import { blocosDualT1 } from './canonico';
 
 export type OrigemFronteira = 'trivial' | 'dual_t1' | 'lotto' | 'cover';
+
+/**
+ * Natureza da linha:
+ * - design: design enxuto publicado/encontrado;
+ * - completa: t = m = k′ — só a enumeração C(v′,k′) garante o piso;
+ * - turan: t = m com k′ > m′ — sistema de Turán (sem prova de otimalidade);
+ * - indisponivel: buraco real do registro.
+ */
+export type ClasseFronteira = 'design' | 'completa' | 'turan' | 'indisponivel';
 
 export interface FronteiraLinha {
   fixos: number;
@@ -38,6 +47,8 @@ export interface FronteiraLinha {
   gap: number | null;
   custo: number | null;
   disponivel: boolean;
+  /** Natureza da linha (design, enumeração completa, Turán ou buraco). */
+  classe: ClasseFronteira;
   /** Não é dominada por nenhuma outra linha (custo menor ou igual e p maior). */
   pareto: boolean;
   motivo?: string;
@@ -90,10 +101,16 @@ function arredondar2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-/** Marca as linhas não dominadas em (custo ↓, p ↑). */
+/**
+ * Marca as linhas não dominadas em (custo ↓, p ↑).
+ *
+ * Inclui as linhas de cobertura completa, mesmo acima do limite de geração:
+ * elas têm preço conhecido e são a única opção em t=m, então precisam
+ * aparecer na fronteira (com o rótulo próprio).
+ */
 function marcarPareto(linhas: FronteiraLinha[]): void {
   const disponiveis = linhas
-    .filter(l => l.disponivel && l.apostas !== null && l.custo !== null)
+    .filter(l => l.apostas !== null && l.custo !== null)
     .sort((a, b) => (a.custo! - b.custo!) || (b.p - a.p));
   let melhorP = -1;
   for (const linha of disponiveis) {
@@ -156,6 +173,7 @@ export function montarFronteira(
           gap: null,
           custo: preco,
           disponivel: true,
+          classe: 'design',
           pareto: false,
           motivo: `os ${f} fixos já garantem ${t} acerto(s)`,
         });
@@ -179,6 +197,7 @@ export function montarFronteira(
           gap: null,
           custo: preco,
           disponivel: true,
+          classe: 'design',
           pareto: false,
           motivo: 'pigeonhole: qualquer aposta garante o piso',
         });
@@ -232,6 +251,55 @@ export function montarFronteira(
       }
 
       if (!candidatos.length) {
+        // t = m: não existe "design enxuto" — a garantia exige cobertura.
+        if (td === md && kd === md) {
+          // k′ = m′ = t′: cada bloco cobre só a si mesmo, então o mínimo é a
+          // enumeração completa C(v′,k′), e é ótimo (LB = blocos).
+          const total = nCombinacoes(vd, kd);
+          linhas.push({
+            fixos: f,
+            excluidos: x,
+            tupla,
+            piso: Math.max(t, f),
+            apostas: total,
+            p: Math.round(p * 10000) / 10000,
+            condicional,
+            origem: null,
+            verificado: true,
+            limiteInferior: total,
+            otimo: true,
+            gap: null,
+            custo: arredondar2(total * preco),
+            disponivel: total > 0 && total <= LIMITE_COBERTURA_COMPLETA,
+            classe: 'completa',
+            pareto: false,
+            motivo: `cobertura completa: C(${vd},${kd}) = ${total.toLocaleString('pt-BR')} apostas (enumeração)`,
+          });
+          continue;
+        }
+        if (td === md) {
+          // k′ > m′: sistema de Turán (todo m′-subconjunto dentro de um bloco).
+          linhas.push({
+            fixos: f,
+            excluidos: x,
+            tupla,
+            piso: null,
+            apostas: null,
+            p: Math.round(p * 10000) / 10000,
+            condicional,
+            origem: null,
+            verificado: false,
+            limiteInferior: 0,
+            otimo: false,
+            gap: null,
+            custo: null,
+            disponivel: false,
+            classe: 'turan',
+            pareto: false,
+            motivo: `Turán T(${vd},${md},${vd - kd}): sem construção publicada e sem prova de otimalidade`,
+          });
+          continue;
+        }
         linhas.push({
           fixos: f,
           excluidos: x,
@@ -247,6 +315,7 @@ export function montarFronteira(
           gap: null,
           custo: null,
           disponivel: false,
+          classe: 'indisponivel',
           pareto: false,
           motivo: 'sem design publicado para esta tupla',
         });
@@ -277,6 +346,9 @@ export function montarFronteira(
         gap: otimo || lb <= 0 ? null : arredondar2(melhor.apostas / lb),
         custo: arredondar2(melhor.apostas * preco),
         disponivel: true,
+        // t = m com k′ > m′ é Turán mesmo quando há uma cobertura publicada:
+        // ela é válida, mas não há prova de que seja mínima.
+        classe: td === md && kd > md ? 'turan' : 'design',
         pareto: false,
       });
     }
@@ -290,10 +362,20 @@ export function montarFronteira(
     return (a.apostas - b.apostas) || (b.p - a.p);
   });
 
-  const buracos = linhas.filter(l => !l.disponivel).length;
+  const buracos = linhas.filter(l => l.classe === 'indisponivel').length;
   if (buracos > 0) {
     avisos.push(
       `${buracos} combinação(ões) sem design publicado: o pedido tenta construir em tempo real e pode demorar.`,
+    );
+  }
+  if (linhas.some(l => l.classe === 'completa')) {
+    avisos.push(
+      't = m: a garantia exige a cobertura completa (enumeração de todas as combinações), não um design enxuto.',
+    );
+  }
+  if (linhas.some(l => l.classe === 'turan')) {
+    avisos.push(
+      't = m com k > m: sistema de Turán. As construções conhecidas não têm prova de otimalidade.',
     );
   }
   if (linhas.some(l => l.condicional)) {

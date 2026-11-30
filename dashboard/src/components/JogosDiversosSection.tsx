@@ -3490,17 +3490,30 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
                               {l.tupla.v},{l.tupla.k},{l.tupla.m},{l.tupla.t}
                             </td>
                             <td className="py-1 pr-3 text-right font-semibold text-fg">
-                              {l.apostas ?? '—'}
+                              {l.apostas === null ? '—' : l.apostas.toLocaleString('pt-BR')}
                             </td>
                             <td className={`py-1 pr-3 text-right ${pClasse}`} title="Probabilidade de a condição valer">
                               {pTexto}
                             </td>
                             <td className="py-1 pr-3 text-right text-muted">
-                              {l.custo === null ? '—' : `R$ ${l.custo.toFixed(2)}`}
+                              {l.custo === null
+                                ? '—'
+                                : `R$ ${l.custo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                             </td>
                             <td className="py-1 pr-3 text-right text-muted hidden sm:table-cell">{l.limiteInferior || '—'}</td>
                             <td className="py-1 pr-3">
-                              {!l.disponivel ? (
+                              {l.classe === 'completa' ? (
+                                <span
+                                  className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-500/30"
+                                  title={l.motivo}
+                                >
+                                  cobertura completa
+                                </span>
+                              ) : l.classe === 'turan' ? (
+                                <span className="text-[10px] text-muted" title={l.motivo}>
+                                  {l.disponivel ? `Turán · gap ${l.gap?.toFixed(1)}×` : 'Turán'}
+                                </span>
+                              ) : !l.disponivel ? (
                                 <span className="text-[10px] text-amber-300/90" title={l.motivo}>sem design</span>
                               ) : l.otimo ? (
                                 <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
@@ -3516,10 +3529,16 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
                               <button
                                 type="button"
                                 onClick={() => aplicarPerfilFronteira(l)}
-                                disabled={!l.disponivel || gerandoFechamento}
-                                title={l.disponivel
-                                  ? `Aplicar ${l.fixos} fixo(s) e ${l.excluidos} excluído(s) e gerar`
-                                  : 'Sem design publicado para esta tupla'}
+                                disabled={!l.disponivel || l.classe === 'completa' || gerandoFechamento}
+                                title={l.classe === 'completa'
+                                  ? 'Cobertura completa: marque "Cobertura completa" para enumerar (acima de 200 mil apostas fica só por exportação)'
+                                  : l.classe === 'turan'
+                                    ? (l.disponivel
+                                        ? 'Turán: construção conhecida, sem prova de otimalidade'
+                                        : 'Turán sem construção publicada')
+                                    : l.disponivel
+                                      ? `Aplicar ${l.fixos} fixo(s) e ${l.excluidos} excluído(s) e gerar`
+                                      : 'Sem design publicado para esta tupla'}
                                 className="text-[10px] px-2 py-1 rounded-md border border-indigo-400/40 bg-indigo-500/15 text-indigo-100 hover:bg-indigo-500/25 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 Aplicar
