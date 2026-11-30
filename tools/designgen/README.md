@@ -5,7 +5,8 @@ Dois caminhos, por tamanho do universo:
 | universo | motor | motivo |
 |---|---|---|
 | `v ≤ 30` | TypeScript (`dashboard/scripts/*.ts`) | máscaras de 30 bits, integra com o registro do app |
-| `v ≤ 63` | `engine.py` (Python + numpy) | `uint64`, chunked, cobre Mega-Sena, Dia de Sorte, Quina, Dupla Sena, Timemania, Lotomania |
+| `v ≤ 64` | `engine.py` (Python + numpy) | uma palavra `uint64`, chunked |
+| `v ≤ 128` | `engine.py` (Python + numpy) | duas palavras `uint64` (Quina, Timemania, Lotomania) |
 
 ## Pipeline 64 bits (`engine.py`)
 
@@ -27,14 +28,21 @@ python tools/designgen/engine.py --loteria diadesorte --v 31 --m 7 --grade 8:15,
 
 Resultados medidos:
 
-| design | apostas | LB | tempo | comparação |
-|---|---:|---:|---:|---|
-| `L(60,6,6,3)` | **856** | 97 | ~8 min | cover anterior: 1.950 → **−56%** |
-| `L(31,10,7,4)` | 53 | 8 | ~9 s | antes: sem design |
-| `L(31,15,7,3)` | 3 | 2 | ~10 s | antes: sem design |
-| `L(31,8,7,3)` | 25 | 5 | ~12 s | antes: sem design |
+| design | apostas | LB | gap | tempo |
+|---|---:|---:|---:|---:|
+| `L(60,6,6,3)` | **856** | 97 | 8,8× | ~8 min |
+| `L(31,10,7,4)` | 53 | 8 | 6,6× | ~9 s |
+| `L(31,15,7,3)` | 3 | 2 | 1,5× | ~10 s |
+| `L(31,8,7,3)` | 25 | 5 | 5,0× | ~12 s |
+| `L(80,15,5,3)` | 214 | 24 | 8,9× | ~4 min |
+| `L(80,10,5,3)` | 1.317 | 79 | 16,7× | ~10 min |
+| `L(80,5,5,3)` | 6.233 | 855 | 7,3× | ~45 min |
 
 O `L(60,6,6,3)` reduziu o custo de R$ 11.700 para R$ 5.136 por concurso.
+
+Qualidade: o guloso com pool aleatório rende bem quando `k` é grande. Para
+`k` pequeno (Quina `k=5`) o reparo domina e o gap fica alto — o próximo passo é
+pool maior + LNS block-side, não mais tempo do mesmo guloso.
 
 ## Duais da Lotofácil (TypeScript)
 

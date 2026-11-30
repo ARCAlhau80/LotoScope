@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Pipeline offline genérico de lotto designs (64 bits).
+"""Pipeline offline genérico de lotto designs (até 128 dezenas).
 
-Gera L(v,k,m,t) para qualquer loteria com v <= 63, verifica exaustivamente e
-publica em dashboard/src/data/lotto-<loteria>.json. É o motor que falta para
-Mega-Sena, Dia de Sorte, Quina, Dupla Sena, Timemania e Lotomania, cujos
+Gera L(v,k,m,t) para qualquer loteria com v <= 128 (duas palavras de 64 bits),
+verifica exaustivamente e publica em dashboard/src/data/lotto-<loteria>.json.
+Cobre Mega-Sena, Dia de Sorte, Quina, Dupla Sena, Timemania e Lotomania, cujos
 universos passam dos 30 bits das máscaras do TypeScript.
 
 Uso:
-  python tools/designgen/engine.py --loteria diadesorte --v 31 --k 8 --m 7 --t 3 --gravar
-  python tools/designgen/engine.py --loteria diadesorte --v 31 --m 7 --grade 8:15,3:5 --gravar
+  python tools/designgen/engine.py --loteria quina --v 80 --m 5 --k 5 --t 3 --gravar
+  python tools/designgen/engine.py --loteria diadesorte --v 31 --m 7 --grade 8:15,3:4 --gravar
 
 Algoritmo: guloso lazy com CSR de cobertura + reparo por alvo descoberto,
 verificação exaustiva em blocos (numpy uint64) e publicação só do verificado.
@@ -28,70 +28,106 @@ import numpy as np
 RAIZ = Path(__file__).resolve().parents[2]
 DADOS = RAIZ / "dashboard" / "src" / "data"
 
+# Um subconjunto é (lo, hi): bits 0..63 em lo, 64..127 em hi. hi é None quando
+# v <= 64 (economiza memória nos casos pequenos).
+Alvo = tuple[np.ndarray, np.ndarray | None]
+Bloco = tuple[int, int]
+
 
 def ncomb(n: int, k: int) -> int:
     return math.comb(n, k) if 0 <= k <= n else 0
 
 
-def mascaras(v: int, s: int) -> np.ndarray:
-    """Todas as máscaras de s-subconjuntos de range(v), em ordem lexicográfica."""
+def _palavras(v: int, s: int) -> tuple[np.ndarray, np.ndarray | None]:
     n = ncomb(v, s)
-    return np.fromiter(
-        (sum(1 << p for p in c) for c in combinations(range(v), s)),
-        dtype=np.uint64,
-        count=n,
-    )
+    if v <= 64:
+        lo = np.fromiter(
+            (sum(1 << p for p in c) for c in combinations(range(v), s)),
+            dtype=np.uint64,
+            count=n,
+        )
+        return lo, None
+    lo = np.empty(n, dtype=np.uint64)
+    hi = np.empty(n, dtype=np.uint64)
+    for i, c in enumerate(combinations(range(v), s)):
+        l = 0
+        h = 0
+        for p in c:
+            if p < 64:
+                l |= 1 << p
+            else:
+                h |= 1 << (p - 64)
+        lo[i] = l
+        hi[i] = h
+    return lo, hi
 
 
-def popcount(a: np.ndarray) -> np.ndarray:
-    return np.bitwise_count(a)
+def mascaras(v: int, s: int) -> Alvo:
+    return _palavras(v, s)
 
 
-def cobertura(v: int, alvos: np.ndarray, bloco: np.uint64, t: int) -> np.ndarray:
-    """Índices dos alvos com interseção >= t com o bloco."""
-    return np.flatnonzero(popcount(alvos & bloco) >= t)
+def elementos(bloco: Bloco, v: int) -> list[int]:
+    lo, hi = bloco
+    out = [p for p in range(min(v, 64)) if lo >> p & 1]
+    if hi:
+        out.extend(64 + p for p in range(max(0, v - 64)) if hi >> p & 1)
+    return out
 
 
-def bloco_do_alvo(alvo: np.uint64, k: int, v: int) -> np.uint64:
-    """Bloco de k dezenas derivado de um alvo (cobre ao menos o alvo)."""
-    b = int(alvo)
-    n = b.bit_count()
-    if n > k:
-        for p in range(v):
-            if n <= k:
-                break
-            if b >> p & 1:
-                b &= ~(1 << p)
-                n -= 1
-        return np.uint64(b)
-    for p in range(v):
-        if n >= k:
-            break
-        if not (b >> p & 1):
-            b |= 1 << p
-            n += 1
-    return np.uint64(b)
+def para_bloco(pontos: list[int]) -> Bloco:
+    lo = 0
+    hi = 0
+    for p in pontos:
+        if p < 64:
+            lo |= 1 << p
+        else:
+            hi |= 1 << (p - 64)
+    return (lo, hi)
 
 
-def dezenas(mask: np.uint64, v: int) -> list[int]:
-    b = int(mask)
-    return [p + 1 for p in range(v) if b >> p & 1]
+def intersecao(lo_alvos: np.ndarray, hi_alvos: np.ndarray | None, bloco: Bloco) -> np.ndarray:
+    blo, bhi = bloco
+    c = np.bitwise_count(lo_alvos & np.uint64(blo))
+    if hi_alvos is not None:
+        c = c + np.bitwise_count(hi_alvos & np.uint64(bhi))
+    return c
 
 
-def candidatos_aleatorios(v: int, k: int, pool: int, seed: int) -> list[np.uint64]:
+def cobertura(alvos: Alvo, bloco: Bloco, t: int) -> np.ndarray:
+    return np.flatnonzero(intersecao(alvos[0], alvos[1], bloco) >= t)
+
+
+def candidatos_aleatorios(v: int, k: int, pool: int, seed: int) -> list[Bloco]:
     rng = np.random.default_rng(seed)
-    vistos: set[int] = set()
-    out: list[np.uint64] = []
+    vistos: set[tuple[int, int]] = set()
+    out: list[Bloco] = []
     while len(out) < pool:
         pts = rng.choice(v, size=k, replace=False)
-        b = 0
-        for p in pts:
-            b |= 1 << int(p)
+        b = para_bloco([int(p) for p in pts])
         if b in vistos:
             continue
         vistos.add(b)
-        out.append(np.uint64(b))
+        out.append(b)
     return out
+
+
+def bloco_do_alvo(alvo: Bloco, k: int, v: int) -> Bloco:
+    """Bloco de k dezenas derivado de um alvo (cobre ao menos o alvo)."""
+    pts = sorted(elementos(alvo, v))
+    if len(pts) > k:
+        return para_bloco(pts[:k])
+    usados = set(pts)
+    for p in range(v):
+        if len(pts) >= k:
+            break
+        if p not in usados:
+            pts.append(p)
+            usados.add(p)
+    return para_bloco(sorted(pts))
+
+
+def dezenas(bloco: Bloco, v: int) -> list[int]:
+    return [p + 1 for p in elementos(bloco, v)]
 
 
 def guloso(
@@ -99,22 +135,22 @@ def guloso(
     k: int,
     m: int,
     t: int,
-    alvos: np.ndarray,
+    alvos: Alvo,
     pool: int,
     seed: int,
     limite_s: float,
-) -> np.ndarray:
-    """Guloso lazy com reparo. Devolve máscaras dos blocos."""
+) -> list[Bloco]:
+    """Guloso lazy com reparo. Devolve os blocos."""
     import heapq
 
     t0 = time.time()
     cands = candidatos_aleatorios(v, k, pool, seed)
-    coberturas = [cobertura(v, alvos, c, t) for c in cands]
+    coberturas = [cobertura(alvos, c, t) for c in cands]
 
-    coberto = np.zeros(alvos.shape[0], dtype=bool)
+    coberto = np.zeros(alvos[0].shape[0], dtype=bool)
     heap = [(-len(cob), i) for i, cob in enumerate(coberturas) if len(cob) > 0]
     heapq.heapify(heap)
-    escolhidos: list[np.uint64] = []
+    escolhidos: list[Bloco] = []
 
     while heap:
         if time.time() - t0 > limite_s:
@@ -135,8 +171,10 @@ def guloso(
         faltando = np.flatnonzero(~coberto)
         if faltando.size == 0:
             break
-        b = bloco_do_alvo(alvos[faltando[0]], k, v)
-        cob = cobertura(v, alvos, b, t)
+        i = int(faltando[0])
+        alvo = (int(alvos[0][i]), int(alvos[1][i]) if alvos[1] is not None else 0)
+        b = bloco_do_alvo(alvo, k, v)
+        cob = cobertura(alvos, b, t)
         if cob.size == 0:
             break
         coberto[cob] = True
@@ -149,37 +187,39 @@ def guloso(
         f"  guloso: {len(escolhidos)} blocos ({reparos} reparos) em {time.time() - t0:.1f}s",
         flush=True,
     )
-    return np.array(escolhidos, dtype=np.uint64)
+    return escolhidos
 
 
-def podar(v: int, alvos: np.ndarray, blocos: np.ndarray, t: int) -> np.ndarray:
+def podar(v: int, alvos: Alvo, blocos: list[Bloco], t: int) -> list[Bloco]:
     """Remove blocos cuja cobertura é redundante (todos os alvos com contador >= 2)."""
     if len(blocos) <= 1:
         return blocos
-    cont = np.zeros(alvos.shape[0], dtype=np.int32)
+    cont = np.zeros(alvos[0].shape[0], dtype=np.int32)
     for b in blocos:
-        cont[cobertura(v, alvos, b, t)] += 1
-    manter = np.ones(len(blocos), dtype=bool)
-    for i, b in enumerate(blocos):
-        idx = cobertura(v, alvos, b, t)
+        cont[cobertura(alvos, b, t)] += 1
+    manter: list[Bloco] = []
+    for b in blocos:
+        idx = cobertura(alvos, b, t)
         if idx.size == 0:
             continue
         if cont[idx].min() >= 2:
             cont[idx] -= 1
-            manter[i] = False
-    return blocos[manter]
+            continue
+        manter.append(b)
+    return manter
 
 
-def verificar(alvos: np.ndarray, t: int, blocos: np.ndarray, chunk: int = 2_000_000) -> tuple[int, int, int]:
+def verificar(alvos: Alvo, t: int, blocos: list[Bloco], chunk: int = 2_000_000) -> tuple[int, int, int]:
     """Verificação exaustiva em chunks sobre a matriz de alvos já materializada."""
-    total = alvos.shape[0]
+    total = alvos[0].shape[0]
     pior = 99
     falhas = 0
     for ini in range(0, total, chunk):
-        lote = alvos[ini:min(total, ini + chunk)]
-        melhor = np.zeros(lote.shape[0], dtype=np.uint8)
+        fim = min(total, ini + chunk)
+        sub = (alvos[0][ini:fim], None if alvos[1] is None else alvos[1][ini:fim])
+        melhor = np.zeros(fim - ini, dtype=np.uint8)
         for b in blocos:
-            np.maximum(melhor, popcount(lote & b), out=melhor)
+            np.maximum(melhor, intersecao(sub[0], sub[1], b), out=melhor)
         pior = min(pior, int(melhor.min()))
         falhas += int((melhor < t).sum())
     return pior, falhas, total
@@ -203,7 +243,7 @@ def publicar(loteria: str, v: int, k: int, m: int, t: int, blocos, lb: int, temp
     registro[chave] = {
         "v": v, "k": k, "m": m, "t": t,
         "blocos": blocos,
-        "fonte": "LotoScope (designgen 64 bits, guloso lazy + reparo)",
+        "fonte": "LotoScope (designgen 128 bits, guloso lazy + reparo)",
         "limiteInferior": lb,
         "verificado": True,
         "metodo": "guloso_lazy_reparo",
@@ -226,13 +266,12 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--tempo", type=float, default=300.0, help="segundos por design")
     ap.add_argument("--gravar", action="store_true")
-    ap.add_argument("--tempo-minimo", type=float, default=0.0,
-                    help="pula casos cujo C(v,m) excede este tempo estimado (s)")
     args = ap.parse_args()
 
     if args.grade:
-        kmin, kmax = (int(x) for x in args.grade.split(",")[0].split(":"))
-        tmin, tmax = (int(x) for x in args.grade.split(",")[1].split(":"))
+        parte_k, parte_t = args.grade.split(",")
+        kmin, kmax = (int(x) for x in parte_k.split(":"))
+        tmin, tmax = (int(x) for x in parte_t.split(":"))
         casos = [(k, t) for k in range(kmin, kmax + 1) for t in range(tmin, tmax + 1) if t <= k]
     else:
         if args.k is None or args.t is None:
@@ -251,15 +290,19 @@ def main() -> int:
         if t <= k + args.m - args.v:
             print("  trivial: 1 aposta")
             if args.gravar:
-                print("  ", publicar(args.loteria, args.v, k, args.m, t, [[i + 1 for i in range(k)]], 1, 0))
+                b = para_bloco(list(range(k)))
+                print("  ", publicar(args.loteria, args.v, k, args.m, t, [dezenas(b, args.v)], 1, 0))
             continue
 
         t0 = time.time()
         alvos = mascaras(args.v, args.m)
         print(f"  alvos materializados em {time.time() - t0:.1f}s", flush=True)
         blocos = guloso(args.v, k, args.m, t, alvos, args.pool, args.seed, args.tempo)
-        blocos = podar(args.v, alvos, blocos, t)
-        print(f"  após poda: {len(blocos)} blocos", flush=True)
+        if len(blocos) <= 500:
+            blocos = podar(args.v, alvos, blocos, t)
+            print(f"  após poda: {len(blocos)} blocos", flush=True)
+        else:
+            print(f"  poda ignorada ({len(blocos)} blocos)", flush=True)
 
         t1 = time.time()
         piso, falhas, total = verificar(alvos, t, blocos)

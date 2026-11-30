@@ -2,6 +2,7 @@ import type { LottoDesignConhecido } from '../fechamento-combinatorio';
 import lottoLotofacil from '@/data/lotto-lotofacil.json';
 import lottoMegasena from '@/data/lotto-megasena.json';
 import lottoDiadesorte from '@/data/lotto-diadesorte.json';
+import lottoQuina from '@/data/lotto-quina.json';
 
 /**
  * Registro de lotto designs L(v,k,m,t) pré-computados e verificados.
@@ -14,6 +15,7 @@ import lottoDiadesorte from '@/data/lotto-diadesorte.json';
 const lottoLotofacilJson = lottoLotofacil as unknown as Record<string, LottoDesignConhecido>;
 const lottoMegasenaJson = lottoMegasena as unknown as Record<string, LottoDesignConhecido>;
 const lottoDiadesorteJson = lottoDiadesorte as unknown as Record<string, LottoDesignConhecido>;
+const lottoQuinaJson = lottoQuina as unknown as Record<string, LottoDesignConhecido>;
 
 const REGISTRY: Record<string, Record<string, LottoDesignConhecido>> = {
   lotofacil: {
@@ -24,6 +26,9 @@ const REGISTRY: Record<string, Record<string, LottoDesignConhecido>> = {
   },
   diadesorte: {
     ...lottoDiadesorteJson,
+  },
+  quina: {
+    ...lottoQuinaJson,
   },
 };
 
