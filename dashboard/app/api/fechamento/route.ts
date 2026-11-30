@@ -41,6 +41,7 @@ import { buscarCover } from '@/lib/fechamento/covers';
 import { buscarLottoDesign, mapearLottoDesign } from '@/lib/fechamento/lotto';
 import { canonizar, classificar, type Regime, type TuplaCanonica, apostaTrivial, limiteInferior, blocosDualT1, designDualT1 } from '@/lib/fechamento/canonico';
 import { coletarCandidatos, escolher, type Candidato } from '@/lib/fechamento/selecao';
+import { probabilidadeGarantia } from '@/lib/fechamento/fronteira';
 import { carregarResultados } from '@/lib/database';
 import { resolverFechamentoSolver, type CpSatFechamentoResult, type SolverFechamento } from '@/lib/cp-sat';
 
@@ -420,6 +421,16 @@ function montarRespostaFinal(args: {
     piso: number;
     alvos: number;
     falhas: number;
+    /** Tupla canônica efetivamente usada. */
+    tupla?: { v: number; k: number; m: number; t: number };
+    /** Probabilidade de a condição valer (1 = garantia incondicional). */
+    p?: number;
+    /** true quando a condição é necessária. */
+    condicional?: boolean;
+    /** true quando o nº de apostas é provadamente mínimo (LB = blocos). */
+    otimo?: boolean;
+    /** blocos / limite inferior quando não é ótimo. */
+    gap?: number | null;
   };
 }) {
   // Só faz sentido quando há exclusão: sem ela a garantia não é condicional.
@@ -885,6 +896,15 @@ export async function POST(request: NextRequest) {
     if (regime === 'fixos_bastam' || regime === 'trivial') {
       const aposta = apostaTrivial(tc, seed).sort((a, b) => a - b);
       const custo = relatorioCusto([aposta], k, fcfg.dezenasPorAposta, fcfg.precoBase);
+      const { p: pTrivial, condicional: condTrivial } = probabilidadeGarantia(
+        fcfg.totalNumeros,
+        fcfg.dezenasSorteadas,
+        k,
+        t,
+        fixos.length,
+        excluidos.length,
+        garantiaCondicional,
+      );
       return NextResponse.json(montarRespostaFinal({
         loteria,
         universo: universoEfetivo,
@@ -919,7 +939,18 @@ export async function POST(request: NextRequest) {
         pisoCondicional: null,
         otimizacao: null,
         regime,
-        garantia: { tipo: 'trivial', ok: true, piso: t, alvos: 1, falhas: 0 },
+        garantia: {
+          tipo: 'trivial',
+          ok: true,
+          piso: regime === 'fixos_bastam' ? Math.max(t, fixos.length) : t,
+          alvos: 1,
+          falhas: 0,
+          tupla: { v: tc.v, k: tc.k, m: tc.m, t: tc.t },
+          p: pTrivial,
+          condicional: condTrivial,
+          otimo: true,
+          gap: null,
+        },
       }));
     }
 
@@ -1582,6 +1613,18 @@ export async function POST(request: NextRequest) {
           t,
           tEfetivo,
           garantiaCondicional,
+          // Sem garantia confirmada: informa a tupla e a condição, mas não
+          // rotula como garantia.
+          tupla: { v: tc.v, k: tc.k, m: tc.m, t: tc.t },
+          p: probabilidadeGarantia(
+            fcfg.totalNumeros,
+            fcfg.dezenasSorteadas,
+            k,
+            t,
+            fixos.length,
+            excluidos.length,
+            garantiaCondicional,
+          ).p,
         },
         { status: 422 },
       );
@@ -1754,6 +1797,24 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Contrato L1: sempre informar a tupla, a probabilidade da condição e se o
+    // número de apostas é provadamente mínimo.
+    const { p: probCondicao, condicional: garantiaEhCondicional } = probabilidadeGarantia(
+      fcfg.totalNumeros,
+      fcfg.dezenasSorteadas,
+      k,
+      t,
+      fixos.length,
+      excluidos.length,
+      garantiaCondicional,
+    );
+    // Trivial/fixos_bastam retornam antes; aqui só resta prova por construção
+    // (dual_t1) ou por LB = blocos.
+    const otimoPorConstrucao = escolhido?.origem === 'dual_t1';
+    const otimo = otimoPorConstrucao || (lbRegime > 0 && apostas.length === lbRegime);
+    const gap = otimo || lbRegime <= 0 ? null : Math.round((apostas.length / lbRegime) * 100) / 100;
+    const tuplaFinal = { v: tc.v, k: tc.k, m: tc.m, t: tc.t };
+
     return NextResponse.json(montarRespostaFinal({
       loteria,
       universo: universoEfetivo,
@@ -1777,9 +1838,25 @@ export async function POST(request: NextRequest) {
             piso: escolhido.piso,
             alvos: nCombinacoes(tc.v, tc.m),
             falhas: 0,
+            tupla: tuplaFinal,
+            p: probCondicao,
+            condicional: garantiaEhCondicional,
+            otimo,
+            gap,
           }
         : lottoInfo
-          ? { tipo: 'lotto', ok: lottoInfo.piso >= tEfetivo, piso: lottoInfo.pisoTotal, alvos: lottoInfo.alvos, falhas: 0 }
+          ? {
+              tipo: 'lotto',
+              ok: lottoInfo.piso >= tEfetivo,
+              piso: lottoInfo.pisoTotal,
+              alvos: lottoInfo.alvos,
+              falhas: 0,
+              tupla: tuplaFinal,
+              p: probCondicao,
+              condicional: garantiaEhCondicional,
+              otimo,
+              gap,
+            }
           : undefined,
       apostas,
       cobertura,

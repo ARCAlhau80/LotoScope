@@ -1,0 +1,43 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getFechamentoConfig, normalizarKt } from '@/lib/fechamento/config';
+import { montarFronteira } from '@/lib/fechamento/fronteira';
+
+export const runtime = 'nodejs';
+export const maxDuration = 30;
+// A fronteira depende do registro versionado e de k/t: nunca servir do cache
+// de Route Handler (o GET é cacheado por padrão no Next).
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+function inteiro(valor: string | null, padrao: number): number {
+  if (valor === null || valor === '') return padrao;
+  const n = parseInt(valor, 10);
+  return Number.isFinite(n) ? n : padrao;
+}
+
+/**
+ * GET /api/fechamento/fronteira?loteria=lotofacil&k=15&t=11&maxFixos=6&maxExcluidos=6
+ *
+ * Devolve a fronteira de designs enxutos para (k, t): para cada combinação de
+ * fixos/excluídos, a menor quantidade de apostas publicada, o custo, o limite
+ * inferior, o gap e a probabilidade de a condição valer.
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const sp = new URL(request.url).searchParams;
+    const loteria = sp.get('loteria') ?? 'lotofacil';
+    const cfg = getFechamentoConfig(loteria);
+    const { k, t } = normalizarKt(cfg, inteiro(sp.get('k'), cfg.kPadrao), inteiro(sp.get('t'), cfg.tPadrao));
+    const maxFixos = Math.max(0, Math.min(10, inteiro(sp.get('maxFixos'), 6)));
+    const maxExcluidos = Math.max(0, Math.min(12, inteiro(sp.get('maxExcluidos'), 6)));
+    // 'condicional' default true: a fronteira descreve "acertando os fixos".
+    const condicional = sp.get('condicional') !== 'false' && sp.get('condicional') !== '0';
+    const resultado = montarFronteira(loteria, k, t, maxFixos, maxExcluidos, condicional);
+    return NextResponse.json({ sucesso: true, ...resultado });
+  } catch (error: any) {
+    return NextResponse.json(
+      { sucesso: false, error: error?.message || 'Erro ao montar a fronteira' },
+      { status: 400 },
+    );
+  }
+}

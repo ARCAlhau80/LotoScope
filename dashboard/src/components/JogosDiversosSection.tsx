@@ -12,6 +12,7 @@ import type { VerificarCoberturaResult, RelatorioCustoResult, BacktestFechamento
 import type { CpSatFechamentoResult } from '@/lib/cp-sat';
 import { getFechamentoConfig, textoPremios, LIMITE_COBERTURA_COMPLETA } from '@/lib/fechamento/config';
 import type { FiltrosSnapshot } from '@/lib/analise-filtros';
+import type { FronteiraResultado, FronteiraLinha } from '@/lib/fechamento/fronteira';
 import GeneratingOverlay from '@/components/GeneratingOverlay';
 import QuarantineMatrixMini from '@/components/QuarantineMatrixMini';
 
@@ -43,6 +44,15 @@ const CRITERIOS_OTIMIZACAO: Record<string, string> = {
   backtest: 'backtest (holdout)',
   equilibrado: 'equilibrado',
 };
+
+/** Formata a probabilidade da condição sem zerar valores muito pequenos. */
+function formatarProbabilidade(p: number): string {
+  const pct = p * 100;
+  if (pct >= 10) return `${pct.toFixed(1)}%`;
+  if (pct >= 1) return `${pct.toFixed(2)}%`;
+  if (pct >= 0.01) return `${pct.toFixed(3)}%`;
+  return `${pct.toFixed(4)}%`;
+}
 
 interface JogoGerado {
   numeros: number[];
@@ -108,7 +118,7 @@ interface JogosDiversosSectionProps {
 }
 
 /**
- * Seletor compacto de concurso base, exibido junto à grade de dezenas.
+ * Seletor compacto compartilhado pelas grades de seleção e posicional.
  *
  * Espelha o seletor do topo — mesma fonte de verdade, sem estado paralelo — só
  * que ao alcance do mouse enquanto se escolhem fixos e excluídos. `undefined`
@@ -119,11 +129,13 @@ function SeletorConcursoBase({
   value,
   onChange,
   carregando = false,
+  contexto = 'grade de seleção',
 }: {
   concursos: number[];
   value: number | undefined;
   onChange: (concurso: number | undefined) => void;
   carregando?: boolean;
+  contexto?: string;
 }) {
   const [texto, setTexto] = useState('');
   const [editando, setEditando] = useState(false);
@@ -161,7 +173,7 @@ function SeletorConcursoBase({
 
   const valorExibido = editando ? texto : (value !== undefined ? String(value) : '');
 
-  const btnNav = 'w-7 h-7 flex items-center justify-center rounded-md bg-white/10 text-muted hover:text-fg hover:bg-white/20 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-sm';
+  const btnNav = 'w-11 h-11 shrink-0 flex items-center justify-center rounded-md bg-white/10 text-muted hover:text-fg hover:bg-white/20 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-sm';
 
   return (
     <div className="flex items-center gap-1">
@@ -169,6 +181,7 @@ function SeletorConcursoBase({
         type="button"
         onClick={() => irPara(-1)}
         disabled={!podeAnterior}
+        aria-label={`Concurso anterior, ${contexto}`}
         title="Concurso anterior"
         className={btnNav}
       >
@@ -179,6 +192,7 @@ function SeletorConcursoBase({
         <input
           type="text"
           inputMode="numeric"
+          autoComplete="off"
           value={valorExibido}
           placeholder="último"
           onFocus={e => {
@@ -196,6 +210,7 @@ function SeletorConcursoBase({
             aplicar();
           }}
           onChange={e => setTexto(e.target.value.replace(/\D/g, ''))}
+          aria-label={`Selecionar concurso, ${contexto}`}
           onKeyDown={e => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -208,12 +223,14 @@ function SeletorConcursoBase({
               e.currentTarget.blur();
             }
           }}
-          className="w-20 px-2 py-1 rounded-md text-xs text-center text-ink bg-white/5 border border-white/10 focus:border-accent-2/50 focus:outline-none focus:ring-1 focus:ring-accent-2/30"
+          className="w-20 h-11 px-2 rounded-md text-xs text-center text-ink bg-white/5 border border-white/10 focus:border-accent-2/50 focus:outline-none focus:ring-1 focus:ring-accent-2/30"
           title="Digite o concurso e pressione Enter"
         />
         {carregando && (
           <span
             className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-accent-2 animate-pulse"
+            role="status"
+            aria-label="Carregando resultado do concurso"
             title="Carregando resultado do concurso..."
           />
         )}
@@ -223,6 +240,7 @@ function SeletorConcursoBase({
         type="button"
         onClick={() => irPara(1)}
         disabled={!podeProximo}
+        aria-label={`Próximo concurso, ${contexto}`}
         title="Próximo concurso"
         className={btnNav}
       >
@@ -232,7 +250,8 @@ function SeletorConcursoBase({
       <button
         type="button"
         onClick={() => onChange(undefined)}
-        className={`text-[11px] px-2 py-1 rounded-md border transition-colors ${
+        aria-label={`Voltar ao concurso atual, ${contexto}`}
+        className={`min-h-11 px-3 py-1 text-[11px] rounded-md border transition-colors ${
           value === undefined
             ? 'bg-accent/20 border-accent/40 text-accent-2 font-semibold'
             : 'bg-white/5 border-white/10 text-muted hover:text-fg hover:bg-white/10'
@@ -672,6 +691,18 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
   const [apostasFechamento, setApostasFechamento] = useState<number[][]>([]);
   const [coberturaFechamento, setCoberturaFechamento] = useState<VerificarCoberturaResult | null>(null);
   const [fechamentoParcial, setFechamentoParcial] = useState<boolean>(false);
+  // Fronteira de designs enxutos (fixos × excluídos) para o k/t atuais.
+  const [fronteira, setFronteira] = useState<FronteiraResultado | null>(null);
+  const [fronteiraCarregando, setFronteiraCarregando] = useState(false);
+  const [fronteiraErro, setFronteiraErro] = useState<string | null>(null);
+  const [fronteiraTodas, setFronteiraTodas] = useState(false);
+  // Contrato L1: piso, probabilidade da condição e optimalidade vêm da API.
+  const [fechamentoGarantiaInfo, setFechamentoGarantiaInfo] = useState<{
+    p?: number;
+    condicional?: boolean;
+    otimo?: boolean;
+    gap?: number | null;
+  } | null>(null);
   const [custoFechamento, setCustoFechamento] = useState<RelatorioCustoResult | null>(null);
   const [gerandoFechamento, setGerandoFechamento] = useState<boolean>(false);
   const [fechamentoSeeds, setFechamentoSeeds] = useState<number>(1);
@@ -686,6 +717,39 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
   // Ligada por padrão: com fixos, a garantia naturalmente é condicional a eles
   // (t acertos SE os fixos saírem). Sem fixos, a rota ignora a flag.
   const [fechamentoGarantiaCondicional, setFechamentoGarantiaCondicional] = useState<boolean>(true);
+  // Busca a fronteira quando o painel de fechamento está aberto e k/t mudam.
+  useEffect(() => {
+    if (!modoFechamento) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      setFronteiraCarregando(true);
+      setFronteiraErro(null);
+      fetch(
+        `/api/fechamento/fronteira?loteria=${encodeURIComponent(loteria)}` +
+        `&k=${fechamentoK}&t=${fechamentoT}` +
+        // A fronteira descreve a promessa condicional: "acertando os fixos".
+        `&condicional=true`,
+        { signal: ctrl.signal, cache: 'no-store' },
+      )
+        .then(r => r.json())
+        .then(j => {
+          if (ctrl.signal.aborted) return;
+          if (j?.sucesso) setFronteira(j);
+          else setFronteiraErro(j?.error ?? 'Erro ao carregar a fronteira');
+        })
+        .catch(err => {
+          if (ctrl.signal.aborted) return;
+          setFronteiraErro(err instanceof Error ? err.message : 'Erro ao carregar a fronteira');
+        })
+        .finally(() => {
+          if (!ctrl.signal.aborted) setFronteiraCarregando(false);
+        });
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [modoFechamento, loteria, fechamentoK, fechamentoT, fechamentoGarantiaCondicional]);
   const [fechamentoTInfo, setFechamentoTInfo] = useState<{ garantiaCondicional: boolean; tEfetivo: number; t: number } | null>(null);
   const [fechamentoOtimizarQtd, setFechamentoOtimizarQtd] = useState<number>(20);
   const [fechamentoCriterioOtimizacao, setFechamentoCriterioOtimizacao] = useState<'custo' | 'diversidade' | 'backtest' | 'equilibrado'>('custo');
@@ -1752,6 +1816,9 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
     quantidadeSeeds?: number;
     criterioOtimizacao?: 'custo' | 'diversidade' | 'backtest' | 'equilibrado';
     t?: number;
+    /** Perfil da fronteira: fixos/excluídos já resolvidos, sem depender do
+     *  estado do React (que ainda não atualizou neste clique). */
+    perfil?: { fixos: number[]; excluidos: number[]; condicional?: boolean };
   }) => {
     abortFechamentoRef.current?.abort();
     const controller = new AbortController();
@@ -1777,11 +1844,12 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
     setCoverConhecidoInfo(null);
     setLottoDesignInfo(null);
     setLottoIgnoradoInfo(null);
+    setFechamentoGarantiaInfo(null);
     try {
-      const fixosSelecionados = Object.entries(estados)
+      const fixosSelecionados = opcoes?.perfil?.fixos ?? Object.entries(estados)
         .filter(([, e]) => e === 'fixo')
         .map(([n]) => Number(n));
-      const excluidosSelecionados = Object.entries(estados)
+      const excluidosSelecionados = opcoes?.perfil?.excluidos ?? Object.entries(estados)
         .filter(([, e]) => e === 'excluido')
         .map(([n]) => Number(n));
 
@@ -1845,7 +1913,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
           filtrosExtras,
           k: fechamentoK,
           t: tParaGerar,
-          garantiaCondicional: fechamentoGarantiaCondicional && fixosSelecionados.length > 0,
+          garantiaCondicional: (opcoes?.perfil?.condicional ?? fechamentoGarantiaCondicional) && fixosSelecionados.length > 0,
           maxApostas: fechamentoMax,
           seed: fechamentoSeed,
           otimizado: fechamentoOtimizado,
@@ -1891,6 +1959,9 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
           setBacktestFechamento(null);
           setCpSatInfo(null);
           setCoverConhecidoInfo(null);
+          setFechamentoGarantiaInfo(
+            typeof errData.p === 'number' ? { p: errData.p, condicional: true } : null,
+          );
           setLottoDesignInfo(null);
           setLottoIgnoradoInfo(null);
           setMulticenarioInfo(null);
@@ -1922,6 +1993,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
       setBacktestFechamento(data.backtest ?? null);
       setCpSatInfo(data.cpSat ?? null);
       setCoverConhecidoInfo(data.coverConhecido ?? null);
+      setFechamentoGarantiaInfo(data.garantia ?? null);
       setLottoDesignInfo(data.lottoDesign ?? null);
       setLottoIgnoradoInfo(data.lottoIgnorado ?? null);
       setMulticenarioInfo(data.multicenario ?? null);
@@ -1942,6 +2014,57 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
       setGerandoFechamento(false);
     }
   }, [estados, categoriasDefs, categoriasInputs, aplicarFiltrosCategorias, fechamentoK, fechamentoT, fechamentoMax, fechamentoSeed, fechamentoOtimizado, fechamentoUsarLottoDesign, fechamentoCoberturaCompleta, fechamentoForcarLimite, fechamentoOrdenacaoApostas, fechamentoMulticenario, fechamentoSeeds, fechamentoAmostra, fechamentoUsarCpSat, fechamentoSolver, fechamentoCpSatTime, fechamentoPriorizarPremios, fechamentoRemoverRedundantes, fechamentoGarantiaCondicional, fechamentoFiltroRepetidasAtivo, fechamentoRepetidasFaixa, numerosSorteadosAtual, loteria]);
+
+  /**
+   * Aplica uma linha da fronteira: escolhe f fixos e x excluídos (por score da
+   * janela quando disponível) e gera o fechamento com esse perfil.
+   */
+  const aplicarPerfilFronteira = useCallback((linha: FronteiraLinha) => {
+    if (gerandoFechamento) return;
+    const universo = Array.from(
+      { length: cfg.total_numeros },
+      (_, i) => i + cfg.numero_minimo,
+    );
+    const referencia = janelaDados?.alvo?.numeros ?? numerosSorteadosAtual;
+    const scores = janelaDados
+      ? calcularScoresJanela(universo, janelaDados, cfg.numeros_por_jogo, cfg.total_numeros, referencia)
+      : {};
+    const temScore = Object.keys(scores).length > 0;
+    const fixos = temScore
+      ? selecionarNumerosLote(universo, linha.fixos, true, scores, 'fixo')
+      : universo.slice(0, linha.fixos);
+    const restantes = universo.filter(n => !fixos.includes(n));
+    const excluidos = temScore
+      ? selecionarNumerosLote(restantes, linha.excluidos, true, scores, 'excluido')
+      : restantes.slice(-linha.excluidos);
+
+    setEstados(() => {
+      const proximo: Record<number, NumeroEstado> = {};
+      for (const n of fixos) proximo[n] = 'fixo';
+      for (const n of excluidos) proximo[n] = 'excluido';
+      return proximo;
+    });
+    setFixosPosicoes({});
+    setExcluidosPosicoes({});
+    setLoteFeedback({
+      tipo: 'ok',
+      texto: temScore
+        ? `Perfil aplicado por score: ${fixos.length} fixo(s) e ${excluidos.length} excluído(s).`
+        : `Perfil aplicado sem janela: ${fixos.length} fixo(s) e ${excluidos.length} excluído(s). Ajuste na grade se quiser.`,
+    });
+    // A linha da fronteira é a promessa condicional: liga a flag na UI e a
+    // passa no perfil para o payload não depender do estado ainda antigo.
+    setFechamentoGarantiaCondicional(true);
+    void gerarFechamento({ perfil: { fixos, excluidos, condicional: true } });
+  }, [
+    gerandoFechamento,
+    cfg.total_numeros,
+    cfg.numero_minimo,
+    cfg.numeros_por_jogo,
+    janelaDados,
+    numerosSorteadosAtual,
+    gerarFechamento,
+  ]);
 
   const cancelarFechamento = useCallback(() => {
     abortFechamentoRef.current?.abort();
@@ -2235,6 +2358,18 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div className="text-sm font-semibold text-ink">Grade Posicional (Domínio por Posição)</div>
             <div className="flex flex-col items-start sm:items-end gap-1 text-xs text-muted">
+              {onConcursoChange && concursosDisponiveis && concursosDisponiveis.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-muted">Concurso base:</span>
+                  <SeletorConcursoBase
+                    concursos={concursosDisponiveis}
+                    value={concursoBase}
+                    onChange={aplicarConcursoBase}
+                    carregando={carregandoConcurso}
+                    contexto="grade posicional"
+                  />
+                </div>
+              )}
               <span>
                 <strong className="text-fg">N1</strong> = menor número do jogo, <strong className="text-fg">{posicoesLinhas[posicoesLinhas.length - 1]}</strong> = maior.
                 Marque todos os números que podem ocupar cada posição.
@@ -2595,6 +2730,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
                   value={concursoBase}
                   onChange={aplicarConcursoBase}
                   carregando={carregandoConcurso}
+                  contexto="grade de seleção"
                 />
               </div>
             )}
@@ -3287,6 +3423,126 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
             </div>
           </div>
 
+          {fronteira && (
+            <div className="mb-4 rounded-xl border border-[rgba(129,140,248,0.15)] bg-white/[0.02] p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                <div>
+                  <div className="text-sm font-semibold text-ink">Fronteira de designs enxutos</div>
+                  <p className="text-[11px] text-muted mt-0.5">
+                    Menor quantidade de apostas para o piso, com o custo e a probabilidade de a condição valer.
+                    Aplicar escolhe as dezenas por score e gera com garantia condicional aos fixos.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 text-[11px] text-muted">
+                  {fronteiraCarregando && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent-2 animate-pulse" title="Atualizando" />
+                  )}
+                  <span className="font-mono">
+                    {fronteira.linhas.filter(l => l.pareto).length} na fronteira · {fronteira.linhas.length} combinações
+                  </span>
+                  <label className="flex items-center gap-1 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={fronteiraTodas}
+                      onChange={e => setFronteiraTodas(e.target.checked)}
+                      className="accent-[#818cf8]"
+                    />
+                    todas
+                  </label>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-[11px] tabular-nums">
+                  <thead>
+                    <tr className="text-left text-muted uppercase tracking-[0.05em]">
+                      <th className="py-1 pr-3 font-semibold">Fixos</th>
+                      <th className="py-1 pr-3 font-semibold">Excl.</th>
+                      <th className="py-1 pr-3 font-semibold hidden md:table-cell">Tupla</th>
+                      <th className="py-1 pr-3 font-semibold text-right">Apostas</th>
+                      <th className="py-1 pr-3 font-semibold text-right">p</th>
+                      <th className="py-1 pr-3 font-semibold text-right">Custo</th>
+                      <th className="py-1 pr-3 font-semibold text-right hidden sm:table-cell">LB</th>
+                      <th className="py-1 pr-3 font-semibold">Situação</th>
+                      <th className="py-1 font-semibold" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fronteira.linhas
+                      .filter(l => fronteiraTodas || l.pareto || (l.fixos === fixos.length && l.excluidos === excluidos.length))
+                      .map(l => {
+                        const atual = l.fixos === fixos.length && l.excluidos === excluidos.length;
+                        const pPct = l.p * 100;
+                        const pTexto = formatarProbabilidade(l.p);
+                        const pClasse = pPct >= 99.999
+                          ? 'text-emerald-300'
+                          : pPct >= 10
+                            ? 'text-fg'
+                            : 'text-amber-300';
+                        return (
+                          <tr
+                            key={`${l.fixos}-${l.excluidos}`}
+                            className={`border-t border-white/5 ${atual ? 'bg-accent/10' : ''}`}
+                          >
+                            <td className="py-1 pr-3 text-fg">{l.fixos}</td>
+                            <td className="py-1 pr-3 text-fg">{l.excluidos}</td>
+                            <td className="py-1 pr-3 font-mono text-muted hidden md:table-cell">
+                              {l.tupla.v},{l.tupla.k},{l.tupla.m},{l.tupla.t}
+                            </td>
+                            <td className="py-1 pr-3 text-right font-semibold text-fg">
+                              {l.apostas ?? '—'}
+                            </td>
+                            <td className={`py-1 pr-3 text-right ${pClasse}`} title="Probabilidade de a condição valer">
+                              {pTexto}
+                            </td>
+                            <td className="py-1 pr-3 text-right text-muted">
+                              {l.custo === null ? '—' : `R$ ${l.custo.toFixed(2)}`}
+                            </td>
+                            <td className="py-1 pr-3 text-right text-muted hidden sm:table-cell">{l.limiteInferior || '—'}</td>
+                            <td className="py-1 pr-3">
+                              {!l.disponivel ? (
+                                <span className="text-[10px] text-amber-300/90" title={l.motivo}>sem design</span>
+                              ) : l.otimo ? (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                  ótimo
+                                </span>
+                              ) : (
+                                <span className="text-[10px] text-muted" title="blocos ÷ limite inferior">
+                                  gap {l.gap?.toFixed(1)}×
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-1 text-right">
+                              <button
+                                type="button"
+                                onClick={() => aplicarPerfilFronteira(l)}
+                                disabled={!l.disponivel || gerandoFechamento}
+                                title={l.disponivel
+                                  ? `Aplicar ${l.fixos} fixo(s) e ${l.excluidos} excluído(s) e gerar`
+                                  : 'Sem design publicado para esta tupla'}
+                                className="text-[10px] px-2 py-1 rounded-md border border-indigo-400/40 bg-indigo-500/15 text-indigo-100 hover:bg-indigo-500/25 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                              >
+                                Aplicar
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+
+              {fronteiraErro && (
+                <p className="mt-2 text-[11px] text-hot">{fronteiraErro}</p>
+              )}
+              {fronteira.avisos.length > 0 && (
+                <p className="mt-2 text-[10px] text-muted leading-relaxed">
+                  {fronteira.avisos.join(' ')}
+                </p>
+              )}
+            </div>
+          )}
+
           <label className={`mb-4 flex items-start gap-2 rounded-xl border p-3 cursor-pointer select-none ${
             fechamentoForcarLimite
               ? 'border-amber-400/40 bg-amber-500/[0.06]'
@@ -3741,14 +3997,25 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
                   ) : lottoDesignInfo ? (
                     <div className="text-[10px] text-emerald-200">
                       em qualquer dos {lottoDesignInfo.alvos.toLocaleString('pt-BR')} sorteios
+                      {fechamentoGarantiaInfo?.condicional && typeof fechamentoGarantiaInfo.p === 'number' && (
+                        <span className="text-amber-200">
+                          {' '}· vale com p = {formatarProbabilidade(fechamentoGarantiaInfo.p)}
+                        </span>
+                      )}
                     </div>
                   ) : fechamentoTInfo?.garantiaCondicional ? (
                     <div className="text-[10px] text-amber-200">
                       se os {fixos.length} fixo(s) saírem (t={fechamentoTInfo.tEfetivo})
+                      {typeof fechamentoGarantiaInfo?.p === 'number' && (
+                        <> · p = {formatarProbabilidade(fechamentoGarantiaInfo.p)}</>
+                      )}
                     </div>
                   ) : excluidos.length > 0 ? (
                     <div className="text-[10px] text-amber-200">
                       se os {excluidos.length} excluído(s) não saírem
+                      {typeof fechamentoGarantiaInfo?.p === 'number' && (
+                        <> · p = {formatarProbabilidade(fechamentoGarantiaInfo.p)}</>
+                      )}
                     </div>
                   ) : null}
                 </div>
