@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getFechamentoConfig, normalizarKt } from '@/lib/fechamento/config';
+import { getFechamentoConfig, normalizarKt, temFechamento, loteriasComFechamento } from '@/lib/fechamento/config';
 import { montarFronteira } from '@/lib/fechamento/fronteira';
 
 export const runtime = 'nodejs';
@@ -26,6 +26,15 @@ export async function GET(request: NextRequest) {
   try {
     const sp = new URL(request.url).searchParams;
     const loteria = sp.get('loteria') ?? 'lotofacil';
+    if (!temFechamento(loteria)) {
+      return NextResponse.json(
+        {
+          sucesso: false,
+          error: `Fechamento não está disponível para "${loteria}". Loterias com fechamento: ${loteriasComFechamento().join(', ')}.`,
+        },
+        { status: 400 },
+      );
+    }
     const cfg = getFechamentoConfig(loteria);
     const { k, t } = normalizarKt(cfg, inteiro(sp.get('k'), cfg.kPadrao), inteiro(sp.get('t'), cfg.tPadrao));
     const maxFixos = Math.max(0, Math.min(10, inteiro(sp.get('maxFixos'), 6)));

@@ -36,7 +36,7 @@ import {
   type FiltrosExtras,
   type BacktestFechamentoResult,
 } from '@/lib/fechamento-combinatorio';
-import { getFechamentoConfig, normalizarKt, LIMITE_COBERTURA_COMPLETA } from '@/lib/fechamento/config';
+import { getFechamentoConfig, normalizarKt, LIMITE_COBERTURA_COMPLETA, temFechamento, loteriasComFechamento } from '@/lib/fechamento/config';
 import { buscarCover } from '@/lib/fechamento/covers';
 import { buscarLottoDesign, mapearLottoDesign } from '@/lib/fechamento/lotto';
 import { canonizar, classificar, type Regime, type TuplaCanonica, apostaTrivial, limiteInferior, blocosDualT1, designDualT1 } from '@/lib/fechamento/canonico';
@@ -599,6 +599,17 @@ export async function POST(request: NextRequest) {
       ? [...new Set<number>(body.excluidos.map((n: any) => Number(n)).filter((n: number) => Number.isInteger(n) && n > 0))]
       : [];
     const loteria = typeof body.loteria === 'string' && body.loteria ? body.loteria : 'lotofacil';
+    // Sem configuração própria, getFechamentoConfig cairia em Lotofácil e
+    // devolveria um fechamento de outro universo (v=25, m=15) sem avisar.
+    if (!temFechamento(loteria)) {
+      return NextResponse.json(
+        {
+          sucesso: false,
+          error: `Fechamento não está disponível para "${loteria}". Loterias com fechamento: ${loteriasComFechamento().join(', ')}.`,
+        },
+        { status: 400 },
+      );
+    }
     const fcfg = getFechamentoConfig(loteria);
     const filtrosCategorias = parseFiltrosCategorias(body.filtrosCategorias);
     // Separação de responsabilidades: a grade posicional (colunas/linhas) é

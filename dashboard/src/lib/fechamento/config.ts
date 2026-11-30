@@ -232,6 +232,15 @@ export function loteriasComFechamento(): string[] {
   return Object.keys(FECHAMENTOS);
 }
 
+/**
+ * true quando a loteria tem configuração de fechamento própria.
+ * Use antes de getFechamentoConfig em entrada externa: o fallback silencioso
+ * para Lotofácil faria um pedido de Super Sete devolver v=25/m=15.
+ */
+export function temFechamento(loteriaId: string): boolean {
+  return Object.prototype.hasOwnProperty.call(FECHAMENTOS, loteriaId);
+}
+
 /** Garante que k/t estão dentro dos limites da loteria. */
 export function normalizarKt(
   cfg: FechamentoConfig,
