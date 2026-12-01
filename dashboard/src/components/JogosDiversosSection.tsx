@@ -3414,6 +3414,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
                 title="Muda apenas a ordem da lista/exportação; não altera a garantia nem o custo."
               >
                 <option value="geracao" className="bg-[#1a1d2e]">Ordem de geração</option>
+                <option value="aleatoria" className="bg-[#1a1d2e]">Aleatória (embaralhada)</option>
                 <option value="soma" className="bg-[#1a1d2e]">Soma (crescente)</option>
                 <option value="menor" className="bg-[#1a1d2e]">Menor dezena (crescente)</option>
                 <option value="maior" className="bg-[#1a1d2e]">Maior dezena (decrescente)</option>

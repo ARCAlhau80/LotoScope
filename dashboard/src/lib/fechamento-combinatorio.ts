@@ -2789,6 +2789,7 @@ export function construirLottoDesignComplemento(
 /** Ordenação da lista de apostas no fechamento (não altera garantia/cobertura). */
 export type OrdenacaoApostas =
   | 'geracao'
+  | 'aleatoria'
   | 'soma'
   | 'menor'
   | 'maior'
@@ -2807,6 +2808,8 @@ function compararApostasLex(a: number[], b: number[]): number {
  * Reordena a lista de apostas para apresentação/exportação.
  *
  * - geracao: mantém a ordem de saída do motor;
+ * - aleatoria: embaralha com Fisher-Yates determinístico pela seed (mesma
+ *   seed → mesma ordem; a garantia e o custo não mudam);
  * - soma: soma das dezenas crescente;
  * - menor: menor dezena da aposta crescente;
  * - maior: maior dezena da aposta decrescente;
@@ -2819,9 +2822,21 @@ function compararApostasLex(a: number[], b: number[]): number {
 export function ordenarApostas(
   apostas: number[][],
   criterio: OrdenacaoApostas = 'geracao',
+  seed = 7,
 ): number[][] {
   if (criterio === 'geracao' || apostas.length <= 1) return apostas;
   const copia = apostas.map(a => [...a].sort((x, y) => x - y));
+
+  if (criterio === 'aleatoria') {
+    const rng = new LCG(seed);
+    for (let i = copia.length - 1; i > 0; i--) {
+      const j = Math.floor(rng.next() * (i + 1));
+      const tmp = copia[i];
+      copia[i] = copia[j];
+      copia[j] = tmp;
+    }
+    return copia;
+  }
 
   if (criterio === 'soma') {
     const soma = (a: number[]) => a.reduce((s, n) => s + n, 0);

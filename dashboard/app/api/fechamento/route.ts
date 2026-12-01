@@ -87,7 +87,8 @@ function parseBoolean(valor: unknown, padrao: boolean): boolean {
 
 function parseOrdenacaoApostas(valor: unknown): OrdenacaoApostas {
   const s = String(valor ?? '').toLowerCase();
-  return s === 'soma' || s === 'menor' || s === 'maior' || s === 'sobreposicao' || s === 'lexicografica'
+  return s === 'soma' || s === 'menor' || s === 'maior' || s === 'sobreposicao'
+    || s === 'lexicografica' || s === 'aleatoria'
     ? s
     : 'geracao';
 }
@@ -446,7 +447,8 @@ function montarRespostaFinal(args: {
           args.dezenasSorteadas,
         )
       : null;
-  const apostasOrdenadas = ordenarApostas(args.apostas, args.ordenacaoApostas ?? 'geracao');
+  // A ordem aleatória usa a seed da geração: mesma seed, mesma ordem.
+  const apostasOrdenadas = ordenarApostas(args.apostas, args.ordenacaoApostas ?? 'geracao', args.seedUsado);
   return {
     sucesso: true,
     universo: args.universo,
