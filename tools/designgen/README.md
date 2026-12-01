@@ -36,13 +36,29 @@ Resultados medidos:
 | `L(31,8,7,3)` | 25 | 5 | 5,0× | ~12 s |
 | `L(80,15,5,3)` | 214 | 24 | 8,9× | ~4 min |
 | `L(80,10,5,3)` | 1.317 | 79 | 16,7× | ~10 min |
-| `L(80,5,5,3)` | 6.233 | 855 | 7,3× | ~45 min |
+| `L(80,5,5,3)` | **5.999** | 855 | 7,0× | ~20 min |
+
+O `L(80,5,5,3)` caiu de 6.233 para 5.999 com CSR + LNS + ILP (−3,8%).
 
 O `L(60,6,6,3)` reduziu o custo de R$ 11.700 para R$ 5.136 por concurso.
 
-Qualidade: o guloso com pool aleatório rende bem quando `k` é grande. Para
-`k` pequeno (Quina `k=5`) o reparo domina e o gap fica alto — o próximo passo é
-pool maior + LNS block-side, não mais tempo do mesmo guloso.
+### Camadas
+
+1. **CSR com orçamento** — pool grande (até ~14 mil em universos pequenos),
+   limitado por `LIMITE_ARESTAS` (400M int32 ≈ 1,6 GB) para não estourar a RAM;
+2. **LNS block-side** — remove 3–8 blocos e reconstrói a partir dos alvos
+   órfãos, com contadores incrementais e aceitação por não-piora;
+3. **ILP de repolimento** — remove r blocos e resolve set-cover apenas nos
+   alvos órfãos com CP-SAT; rejeita a jogada se algum órfão não tiver candidato.
+
+Consistência: `sol` e `cont` andam juntos (o LNS devolve o estado atual, não um
+snapshot), e o ILP recusa soluções incompletas. A verificação usa exaustão para
+universos ≤ 5M e, acima disso, contador exato + amostra independente de 500 mil
+alvos (o método fica gravado no campo `metodo`).
+
+Qualidade: o ganho das camadas 2 e 3 é de poucos por cento em `k` pequeno. Em
+`L(80,5,5,3)` (LB 855) o aleatório satura perto de 6 mil; para chegar à casa dos
+milhares seria preciso geração de colunas/construções algébricas, não mais LNS.
 
 ## Duais da Lotofácil (TypeScript)
 
