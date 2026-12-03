@@ -696,6 +696,8 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
   const [fronteiraCarregando, setFronteiraCarregando] = useState(false);
   const [fronteiraErro, setFronteiraErro] = useState<string | null>(null);
   const [fronteiraTodas, setFronteiraTodas] = useState(false);
+  /** Quantas exclusões a fronteira explora (1..45). */
+  const [fronteiraMaxExcluidos, setFronteiraMaxExcluidos] = useState(6);
   // Contrato L1: piso, probabilidade da condição e optimalidade vêm da API.
   const [fechamentoGarantiaInfo, setFechamentoGarantiaInfo] = useState<{
     p?: number;
@@ -727,6 +729,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
       fetch(
         `/api/fechamento/fronteira?loteria=${encodeURIComponent(loteria)}` +
         `&k=${fechamentoK}&t=${fechamentoT}` +
+        `&maxExcluidos=${fronteiraMaxExcluidos}` +
         // A fronteira descreve a promessa condicional: "acertando os fixos".
         `&condicional=true`,
         { signal: ctrl.signal, cache: 'no-store' },
@@ -749,7 +752,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [modoFechamento, loteria, fechamentoK, fechamentoT, fechamentoGarantiaCondicional]);
+  }, [modoFechamento, loteria, fechamentoK, fechamentoT, fechamentoGarantiaCondicional, fronteiraMaxExcluidos]);
   const [fechamentoTInfo, setFechamentoTInfo] = useState<{ garantiaCondicional: boolean; tEfetivo: number; t: number } | null>(null);
   const [fechamentoOtimizarQtd, setFechamentoOtimizarQtd] = useState<number>(20);
   const [fechamentoCriterioOtimizacao, setFechamentoCriterioOtimizacao] = useState<'custo' | 'diversidade' | 'backtest' | 'equilibrado'>('custo');
@@ -3441,6 +3444,19 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
                   <span className="font-mono">
                     {fronteira.linhas.filter(l => l.pareto).length} na fronteira · {fronteira.linhas.length} combinações
                   </span>
+                  <label className="flex items-center gap-1">
+                    <span>excl. até</span>
+                    <select
+                      value={fronteiraMaxExcluidos}
+                      onChange={e => setFronteiraMaxExcluidos(Number(e.target.value))}
+                      title="Até quantas exclusões a fronteira explora. Com muitas exclusões o universo encolhe e os designs ficam menores."
+                      className="bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[10px] text-fg focus:outline-none focus:border-[#818cf8]"
+                    >
+                      {[6, 12, 20, 30, 40].map(n => (
+                        <option key={n} value={n} className="bg-[#1a1d2e]">{n}</option>
+                      ))}
+                    </select>
+                  </label>
                   <label className="flex items-center gap-1 cursor-pointer select-none">
                     <input
                       type="checkbox"

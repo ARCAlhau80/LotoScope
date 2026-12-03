@@ -38,7 +38,8 @@ export async function GET(request: NextRequest) {
     const cfg = getFechamentoConfig(loteria);
     const { k, t } = normalizarKt(cfg, inteiro(sp.get('k'), cfg.kPadrao), inteiro(sp.get('t'), cfg.tPadrao));
     const maxFixos = Math.max(0, Math.min(10, inteiro(sp.get('maxFixos'), 6)));
-    const maxExcluidos = Math.max(0, Math.min(12, inteiro(sp.get('maxExcluidos'), 6)));
+    // Até 45 exclusões: acima disso o universo fica menor que o sorteio.
+    const maxExcluidos = Math.max(0, Math.min(45, inteiro(sp.get('maxExcluidos'), 6)));
     // 'condicional' default true: a fronteira descreve "acertando os fixos".
     const condicional = sp.get('condicional') !== 'false' && sp.get('condicional') !== '0';
     const resultado = montarFronteira(loteria, k, t, maxFixos, maxExcluidos, condicional);
