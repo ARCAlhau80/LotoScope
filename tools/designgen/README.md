@@ -104,13 +104,14 @@ Resultado em `k=6` (Mega-Sena), antes → depois:
 | 28 | 54 → 31 | 554 → 278 |
 | 29 | — → 35 | — → **361** (derivado) |
 | 30 | 71 → 39 | 763 → **391** |
+| 31 | — → 45 | — → **493** (extensão) |
 
-Os gaps que restam em `k=6` ficam entre 1,55 e 2,16 (o maior é o 361/167 do
-v′=29 em t=4). Eles são a distância entre o melhor design conhecido e o melhor
+Os gaps que restam em `k=6` ficam entre 1,55 e 2,23 (o maior é o 493/221 do
+v′=31 em t=4). Eles são a distância entre o melhor design conhecido e o melhor
 limite inferior provado — não um defeito da busca. Fechá-los exigiria um limite
 inferior novo, não mais LNS/ILP.
 
-### v′=29 e v′=30 (t=4)
+### v′=29, 30 e 31 (t=4)
 
 O arquivo aponta para o site do WeEf, que está fora do ar; o Wayback só
 preservou a página de estacionamento de 2018. O wheel **30/391** foi extraído
@@ -122,10 +123,16 @@ descobertos com um guloso sobre os blocos que continham essa dezena.
 |---|---:|---:|---:|---|
 | `L(30,6,6,4)` | **391** | 193 | 2,03 | wheel inline do LottoExpert, verificado |
 | `L(29,6,6,4)` | **361** | 167 | 2,16 | derivado do 30/391 + reparo + LNS/ILP, verificado |
+| `L(31,6,6,4)` | **493** | 221 | 2,23 | 30/391 + `L(30,5,5,3)=102` com a dezena 31, verificado |
 
 O valor publicado para 29 é **328**, mas o design não está disponível
 publicamente (o site do WeEf saiu do ar e o Wayback não guardou o conteúdo).
 361 é o melhor que conseguimos derivar e verificar; o gap fica explícito.
+
+Para 31, o publicado é **436** e também não está disponível. O 493 é uma
+construção demonstrável: os 391 blocos cobrem todo sorteio sem a dezena 31; os
+102 blocos `{31} ∪ C`, com `C` de `L(30,5,5,3)`, garantem 4 acertos quando 31
+sai (3 em `C` + a própria 31). É pior que 436, mas é válido e verificado.
 
 ```powershell
 # o site responde 403 direto; o script usa o Jina Reader para ler o HTML
@@ -135,7 +142,8 @@ python tools/designgen/importar_lottoexpert.py --html pagina.html
 ```
 
 O script baixa, extrai, verifica os 593.775 sorteios do 30, deriva o 29,
-verifica os 475.020 sorteios e só publica o que for menor que o atual.
+verifica os 475.020 sorteios, constrói o 31 (391 + 102) e verifica os 736.281
+sorteios. Só publica o que for menor que o atual.
 
 ## Duais da Lotofácil (TypeScript)
 

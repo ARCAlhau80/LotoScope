@@ -69,6 +69,42 @@ def extrair_wheel(html: str) -> list[list[int]]:
     return blocos
 
 
+URL_CINCO = "https://lottodesigns.altervista.org/FilesTXT/V30/30,05,03,05%20combs.txt"
+
+
+def baixar_texto(url: str, destino: Path) -> str:
+    if destino.exists() and destino.stat().st_size > 0:
+        return destino.read_text(encoding="utf-8", errors="replace")
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(url, headers={"User-Agent": "LotoScope/1.0"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        dados = resp.read()
+    destino.write_bytes(dados)
+    return dados.decode("utf-8", errors="replace")
+
+
+def construir_31(blocos30: list[list[int]]) -> list[list[int]]:
+    """30/391 + L(30,5,5,3) com a dezena 31."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import engine  # noqa: E402
+
+    txt = baixar_texto(URL_CINCO, CACHE / "30-05-03-05.txt")
+    cinco = [
+        [int(x) for x in re.findall(r"\d+", linha)]
+        for linha in txt.splitlines() if linha.strip()
+    ]
+    cinco = [b for b in cinco if len(b) == 5]
+    if len(cinco) != 102:
+        raise ValueError(f"L(30,5,5,3) com {len(cinco)} blocos (esperado 102)")
+    blocos = [list(b) for b in blocos30] + [sorted(b + [31]) for b in cinco]
+    alvos = engine.mascaras(31, 6)
+    b0 = [engine.para_bloco([x - 1 for x in b]) for b in blocos]
+    pior, falhas, total = engine.verificar(alvos, 4, b0)
+    if falhas:
+        raise ValueError(f"31 construido nao cobre: {falhas}/{total}")
+    return blocos
+
+
 def derivar_29(blocos30: list[list[int]]) -> list[list[int]]:
     """Remove a dezena 30 e repara os sorteios descobertos."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -166,6 +202,8 @@ def main() -> int:
 
     blocos29 = derivar_29(blocos30)
     print(f"29 derivado: {len(blocos29)} blocos")
+    blocos31 = construir_31(blocos30)
+    print(f"31 construido: {len(blocos31)} blocos")
 
     registro = json.loads(DADOS.read_text(encoding="utf-8"))
     lb_fonte = "tabela publicada (J.A. Bate, 1978)"
@@ -181,8 +219,15 @@ def main() -> int:
         "derivacao por remocao de ponto + reparo guloso; verificacao exaustiva de 475.020 sorteios",
         lb_fonte,
     )
+    r31 = publicar(
+        registro, "31,6,6,4", blocos31, 221,
+        "LotoScope — 30/391 + L(30,5,5,3)=102 com a dezena 31",
+        "construcao por extensao; verificacao exaustiva de 736.281 sorteios",
+        lb_fonte,
+    )
     print(f"30,6,6,4: {r30}")
     print(f"29,6,6,4: {r29}")
+    print(f"31,6,6,4: {r31}")
     if not args.dry_run:
         DADOS.write_text(
             json.dumps(registro, ensure_ascii=False, separators=(",", ":")),
