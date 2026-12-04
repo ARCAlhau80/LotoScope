@@ -60,6 +60,56 @@ Qualidade: o ganho das camadas 2 e 3 é de poucos por cento em `k` pequeno. Em
 `L(80,5,5,3)` (LB 855) o aleatório satura perto de 6 mil; para chegar à casa dos
 milhares seria preciso geração de colunas/construções algébricas, não mais LNS.
 
+## Designs publicados (fechar gaps com o melhor conhecido)
+
+O limite inferior volumétrico do motor (`C(v,m) / cobertura média`) é fraco em
+`k` pequeno: em `L(20,6,6,3)` ele dá 5, mas o valor exato é 10. Para os casos
+mais úteis da Mega-Sena (k=6, v′=20..30), o registro passou a usar os designs e
+os limites inferiores publicados, sempre com verificação exaustiva própria.
+
+```powershell
+# arquivo Lotto Designs: tabela + design, verifica e publica o menor
+python tools/designgen/importar_lottodesigns.py --loteria megasena --m 6 \
+  --vmin 20 --vmax 30 --kmin 6 --kmax 12 --tmin 3 --tmax 4
+
+# sistemas WeEf (t=4, v=20..24) que o arquivo não hospeda
+python tools/designgen/importar_weef.py
+
+# corrigir só a atribuição (sem reverificar)
+python tools/designgen/importar_lottodesigns.py ... --metadados
+```
+
+- `lottodesigns.altervista.org` (arquivo Lotto Designs / LDDr) fornece o design
+  e o limite inferior publicado (J.A. Bate, 1978; Schönheim; volume).
+- `L(19,6,6,3)=9` e `L(20,6,6,3)=10` são exatos: Heseleva, Zelenskiy,
+  Dumanska e Hudyma (2026), Zenodo 23500002. O script grava o valor exato e o
+  `gap` fecha em 1,00.
+- `sportloto4all.pro` hospeda os sistemas WeEf 6/v/B usados em t=4 para
+  v=20..24, que o arquivo referencia mas não baixa.
+- Só publica se o design for menor que o atual; nunca rebaixa um limite
+  inferior já mais forte. O campo `limiteFonte` registra a origem do limite.
+
+Resultado em `k=6` (Mega-Sena), antes → depois:
+
+| v′ | t=3 | t=4 |
+|---:|---|---|
+| 20 | 16 → **10** (exato, gap 1,00) | 106 → **66** |
+| 21 | — → 13 | — → 80 |
+| 22 | 24 → 15 | 175 → 101 |
+| 23 | — → 17 | — → 121 |
+| 24 | 32 → 20 | 272 → 143 |
+| 25 | — → 22 | — → 166 |
+| 26 | 43 → 25 | 409 → 202 |
+| 27 | — → 27 | — → 222 |
+| 28 | 54 → 31 | 554 → 278 |
+| 29 | — → 35 | (sem design publicado) |
+| 30 | 71 → 39 | 763 (sem design publicado) |
+
+Os gaps que restam em `k=6` ficam entre 1,55 e 1,94 (t=4 em v=30 é 5,49). Eles
+são a distância entre o melhor design conhecido e o melhor limite inferior
+provado — não um defeito da busca. Fechá-los exigiria um limite inferior novo,
+não mais LNS/ILP.
+
 ## Duais da Lotofácil (TypeScript)
 
 O gerador valida os casos `v = 25` usando a implementação de complementos que
