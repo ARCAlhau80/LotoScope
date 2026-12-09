@@ -111,6 +111,47 @@ v′=31 em t=4). Eles são a distância entre o melhor design conhecido e o melh
 limite inferior provado — não um defeito da busca. Fechá-los exigiria um limite
 inferior novo, não mais LNS/ILP.
 
+### Mega-Sena com 30 excluídos: t=4 vs t=3
+
+Para 0 fixos e 30 excluídos, o `L(30,6,6,4)=391` é o recorde mundial (LDDr e
+LottoExpert, LB 193). Nenhum bloco é redundante e não existe troca 2→1. O
+caminho para reduzir apostas é baixar o alvo:
+
+| alvo | design | apostas | custo | observação |
+|---|---:|---:|---:|---|
+| t=4 | `L(30,6,6,4)` | 391 | R$ 2.346 | 4 acertos garantidos (paga quadra) |
+| t=3 | `L(30,6,6,3)` | **39** | R$ 234 | 3 acertos garantidos (não paga prêmio) |
+
+O `L(30,6,6,3)=39` também é o melhor conhecido (LB 24) e está verificado nos
+593.775 sorteios. Baixar um acerto corta ~90% das apostas; a contrapartida é
+que a Mega-Sena só paga a partir de 4 acertos.
+
+### Fechamentos do pool (modo Cruzamento)
+
+O modo **Cruzamento** usa um fechamento `L(v,5,5,t)` sobre o pool da janela e
+cruza com cada dezena ausente: `|ausentes| × blocos` apostas. O registro fica em
+`dashboard/src/data/lotto-pool.json`, com `v = 5..36` e `t = 3,4`, todos
+verificados exaustivamente em `C(v,5)`.
+
+```powershell
+# importa o que está publicado no LDDr
+python tools/designgen/importar_pool_covers.py --vmin 5 --vmax 36 --ts 3,4 --gravar
+
+# deriva os tamanhos que o LDDr aponta para o WeEf (fora do ar)
+python tools/designgen/derivar_pool_covers.py --vmax 36 --ts 3,4 --gravar
+```
+
+Onde o LDDr tem o design, ele é usado direto. Onde só aponta para o WeEf, o
+script deriva de um `v` maior (remove dezenas) e repara com o guloso; o design
+resultante é válido, mas pode ser maior que o recorde publicado. Para `v=30,
+t=4`, por exemplo, o derivado tem 2.570 blocos (o publicado é 2.036).
+
+Garantia do cruzamento: se 5 das 6 dezenas sorteadas estiverem no pool, algum
+bloco do fechamento tem `t` acertos; como o bloco é repetido em todas as
+apostas de ausentes, pelo menos uma aposta garante `t` acertos do pool (a
+ausente sorteada pode somar +1). Na Mega-Sena, `t=4` atinge a quadra; `t=3`
+não paga prêmio.
+
 ### v′=29, 30 e 31 (t=4)
 
 O arquivo aponta para o site do WeEf, que está fora do ar; o Wayback só
@@ -144,6 +185,29 @@ python tools/designgen/importar_lottoexpert.py --html pagina.html
 O script baixa, extrai, verifica os 593.775 sorteios do 30, deriva o 29,
 verifica os 475.020 sorteios, constrói o 31 (391 + 102) e verifica os 736.281
 sorteios. Só publica o que for menor que o atual.
+
+## Quina — 0 fixos, excluindo 30/32/38/40 dezenas
+
+Para Quina (`k=5`, `m=5`, sem fixos), excluir `x` dezenas reduz o universo para
+`v′ = 80 − x`. Designs publicados/verificados para os casos pedidos:
+
+| excluídos | `v′` | `L(v′,5,5,3)` | LB | `L(v′,5,5,4)` | LB |
+|---:|---:|---:|---:|---:|---:|
+| 30 | 50 | **491** | 375 | **18.766** | 11.997 |
+| 32 | 48 | **432** | 331 | **16.013** | 10.136 |
+| 38 | 42 | **295** | 220 | **9.466*** | 5.830 |
+| 40 | 40 | **255** | 189 | **7.100** | 4.760 |
+
+Os designs de `t=3` e os de `t=4` para 40, 48 e 50 são os melhores conhecidos
+no LDDr e foram verificados exaustivamente. Para `42,5,5,4`, o publicado é
+**8.885** (WeEf, fora do ar e sem cópia pública); o registro usa uma construção
+verificada de **9.466** (extensão de `L(40,5,5,4)` com `L(40,4,4,3)` e
+`L(41,4,4,3)` derivado + LNS/ILP). O gap é explícito.
+
+```powershell
+python tools/designgen/importar_lottodesigns.py --loteria quina --m 5 \
+  --vmin 40 --vmax 50 --kmin 5 --kmax 5 --tmin 3 --tmax 4
+```
 
 ## Duais da Lotofácil (TypeScript)
 

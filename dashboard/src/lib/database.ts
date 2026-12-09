@@ -1,5 +1,6 @@
 import sql from 'mssql';
 import { getLotteryConfig, type LotteryConfig } from './lottery-config';
+import type { ClassificacaoTime, ConcursoLoteca, JogoLoteca, Prognostico } from './loteca/tipos';
 
 const DB_CONFIG: sql.config = {
   server: process.env.DB_SERVER || 'localhost',
@@ -85,6 +86,242 @@ export async function carregarResultados(lotteryId?: string): Promise<Resultado[
 
 export async function carregarResultadosPorConfig(cfg: LotteryConfig): Promise<Resultado[]> {
   return carregarResultados(cfg.id);
+}
+
+export interface ResultadoLotecaDb {
+  concurso: number;
+  data: string | null;
+  resultados: Prognostico[];
+}
+
+/**
+ * Resultado 1/X/2 de um concurso da Loteca na tabela Resultados_Loteca.
+ * Serve de fallback do conferidor quando a API da Caixa está bloqueada.
+ */
+export async function carregarResultadoLotecaDb(concurso: number): Promise<ResultadoLotecaDb | null> {
+  try {
+    const p = await getPool();
+    const jCols = Array.from({ length: 14 }, (_, i) => `J${i + 1}`).join(', ');
+    const rs = (await p.request()
+      .input('concurso', sql.Int, concurso)
+      .query(`SELECT Concurso, Data_Sorteio, ${jCols} FROM Resultados_Loteca WHERE Concurso = @concurso`)).recordset;
+    if (!rs.length) return null;
+    const r: any = rs[0];
+    const resultados: Prognostico[] = [];
+    for (let i = 1; i <= 14; i++) {
+      const v = String(r[`J${i}`] ?? '').toUpperCase();
+      if (v !== '1' && v !== 'X' && v !== '2') return null;
+      resultados.push(v as Prognostico);
+    }
+    return {
+      concurso: Number(r.Concurso),
+      data: r.Data_Sorteio ? normalizarDataISO(r.Data_Sorteio) : null,
+      resultados,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Classificação formal da Loteca (tabela Classificacao_Loteca).
+ * Retorna [] quando a tabela ainda não existe — o chamador cai na fonte ESPN.
+ */
+const J_COLS_LOTECA = Array.from({ length: 14 }, (_, i) => `J${i + 1}`).join(', ');
+
+function mapearConcursoLoteca(r: any): ConcursoLoteca | null {
+  const concurso = Number(r?.Concurso ?? 0);
+  if (!concurso) return null;
+
+  const resultados: Prognostico[] = [];
+  for (let i = 1; i <= 14; i++) {
+    const v = String(r[`J${i}`] ?? '').toUpperCase();
+    if (v !== '1' && v !== 'X' && v !== '2') return null;
+    resultados.push(v as Prognostico);
+  }
+
+  let jogos: JogoLoteca[] = [];
+  try {
+    const arr = JSON.parse(String(r?.Equipes_JSON ?? '[]'));
+    if (Array.isArray(arr) && arr.length === 14) {
+      jogos = arr.map((g: any, i: number) => ({
+        sequencial: Number(g?.sequencial ?? i + 1),
+        mandante: String(g?.mandante ?? ''),
+        visitante: String(g?.visitante ?? ''),
+        campeonato: String(g?.campeonato ?? ''),
+        data: g?.data ? normalizarDataISO(g.data) : null,
+        golCasa: g?.golCasa == null ? null : Number(g.golCasa),
+        golFora: g?.golFora == null ? null : Number(g.golFora),
+        resultado: resultados[i] ?? null,
+        sorteado: false,
+      })).sort((a, b) => a.sequencial - b.sequencial);
+    }
+  } catch {
+    /* sem JSON de equipes */
+  }
+
+  if (jogos.length !== 14) {
+    jogos = Array.from({ length: 14 }, (_, i) => ({
+      sequencial: i + 1,
+      mandante: '',
+      visitante: '',
+      campeonato: '',
+      data: null,
+      golCasa: null,
+      golFora: null,
+      resultado: resultados[i],
+      sorteado: false,
+    }));
+  }
+
+  try {
+    const s = JSON.parse(String(r?.Sorteado_JSON ?? '[]'));
+    if (Array.isArray(s)) jogos.forEach((j, i) => { j.sorteado = Number(s[i] ?? 0) === 1; });
+  } catch {
+    /* opcional */
+  }
+
+  return {
+    concurso,
+    data: r?.Data_Sorteio ? normalizarDataISO(r.Data_Sorteio) : null,
+    concursoProximo: null,
+    dataProximo: null,
+    jogos,
+    resultados,
+    finalizado: true,
+    premios: [],
+    origem: 'db',
+  };
+}
+
+/** Concurso da Loteca completo (com equipes) a partir do banco. */
+export async function carregarConcursoLotecaDb(concurso: number): Promise<ConcursoLoteca | null> {
+  try {
+    const p = await getPool();
+    const rs = (await p.request()
+      .input('concurso', sql.Int, concurso)
+      .query(`SELECT Concurso, Data_Sorteio, ${J_COLS_LOTECA}, Equipes_JSON, Sorteado_JSON
+              FROM Resultados_Loteca WHERE Concurso = @concurso`)).recordset;
+    return rs.length ? mapearConcursoLoteca(rs[0]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Últimos N concursos finalizados no banco (ordem crescente). */
+export async function carregarHistoricoLotecaDb(limite = 50): Promise<ConcursoLoteca[]> {
+  try {
+    const p = await getPool();
+    const lim = Math.max(1, Math.min(1000, Math.trunc(limite) || 50));
+    const rs = (await p.request()
+      .query(`SELECT TOP ${lim} Concurso, Data_Sorteio, ${J_COLS_LOTECA}, Equipes_JSON, Sorteado_JSON
+              FROM Resultados_Loteca ORDER BY Concurso DESC`)).recordset;
+    return (rs as any[])
+      .map(mapearConcursoLoteca)
+      .filter((c): c is ConcursoLoteca => c !== null)
+      .sort((a, b) => a.concurso - b.concurso);
+  } catch {
+    return [];
+  }
+}
+
+export async function contarResultadosLotecaDb(): Promise<number> {
+  try {
+    const p = await getPool();
+    const rs = (await p.request().query('SELECT COUNT(*) AS n FROM Resultados_Loteca')).recordset;
+    return Number((rs[0] as any)?.n ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
+/** Grava/atualiza um concurso da Loteca no banco (usado pela sincronização). */
+export async function salvarConcursoLotecaDb(c: ConcursoLoteca): Promise<boolean> {
+  try {
+    const p = await getPool();
+    const equipes = JSON.stringify(c.jogos.map(j => ({
+      sequencial: j.sequencial,
+      mandante: j.mandante,
+      visitante: j.visitante,
+      campeonato: j.campeonato,
+      data: j.data,
+      golCasa: j.golCasa,
+      golFora: j.golFora,
+    })));
+    const sorteados = JSON.stringify(c.jogos.map(j => (j.sorteado ? 1 : 0)));
+
+    const req = p.request()
+      .input('concurso', sql.Int, c.concurso)
+      .input('data', sql.VarChar(10), c.data ?? null)
+      .input('equipes', sql.NVarChar(sql.MAX), equipes)
+      .input('sorteados', sql.NVarChar(sql.MAX), sorteados);
+    for (let i = 1; i <= 14; i++) {
+      req.input(`J${i}`, sql.VarChar(1), c.resultados[i - 1] ?? null);
+    }
+
+    const sets = [
+      'Data_Sorteio = @data',
+      ...Array.from({ length: 14 }, (_, i) => `J${i + 1} = @J${i + 1}`),
+      'Equipes_JSON = @equipes',
+      'Sorteado_JSON = @sorteados',
+      'DataGeracao = GETDATE()',
+    ].join(', ');
+
+    const upd = await req.query(`UPDATE Resultados_Loteca SET ${sets} WHERE Concurso = @concurso`);
+    if (upd.rowsAffected[0] === 0) {
+      const cols = ['Concurso', 'Data_Sorteio', ...Array.from({ length: 14 }, (_, i) => `J${i + 1}`), 'Equipes_JSON', 'Sorteado_JSON'];
+      const vals = ['@concurso', '@data', ...Array.from({ length: 14 }, (_, i) => `@J${i + 1}`), '@equipes', '@sorteados'];
+      const req2 = p.request()
+        .input('concurso', sql.Int, c.concurso)
+        .input('data', sql.VarChar(10), c.data ?? null)
+        .input('equipes', sql.NVarChar(sql.MAX), equipes)
+        .input('sorteados', sql.NVarChar(sql.MAX), sorteados);
+      for (let i = 1; i <= 14; i++) req2.input(`J${i}`, sql.VarChar(1), c.resultados[i - 1] ?? null);
+      await req2.query(`INSERT INTO Resultados_Loteca (${cols.join(', ')}) VALUES (${vals.join(', ')})`);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function carregarClassificacaoLotecaDb(temporada?: string): Promise<ClassificacaoTime[]> {
+  try {
+    const p = await getPool();
+    const req = p.request();
+    let where = '';
+    if (temporada) {
+      req.input('temporada', sql.VarChar(20), temporada);
+      where = 'WHERE Temporada = @temporada';
+    }
+    const rs = (await req.query(
+      `SELECT Temporada, Liga, Time, TimeNormalizado, Posicao, Pontos, Jogos, Vitorias, Empates, Derrotas,
+              GolsPro, GolsContra, SaldoGols, Aproveitamento, Fonte
+       FROM Classificacao_Loteca
+       ${where}
+       ORDER BY Liga, Posicao`,
+    )).recordset;
+
+    return (rs as any[]).map(r => ({
+      time: String(r.Time ?? ''),
+      timeNormalizado: String(r.TimeNormalizado ?? ''),
+      liga: String(r.Liga ?? ''),
+      temporada: String(r.Temporada ?? ''),
+      posicao: Number(r.Posicao ?? 0),
+      pontos: Number(r.Pontos ?? 0),
+      jogos: Number(r.Jogos ?? 0),
+      vitorias: Number(r.Vitorias ?? 0),
+      empates: Number(r.Empates ?? 0),
+      derrotas: Number(r.Derrotas ?? 0),
+      golsPro: Number(r.GolsPro ?? 0),
+      golsContra: Number(r.GolsContra ?? 0),
+      saldo: Number(r.SaldoGols ?? 0),
+      aproveitamento: Number(r.Aproveitamento ?? 0),
+      fonte: String(r.Fonte ?? 'DB'),
+    })).filter(t => t.time);
+  } catch {
+    return [];
+  }
 }
 
 export async function carregarResultado(lotteryId?: string, concurso?: number): Promise<Resultado | null> {

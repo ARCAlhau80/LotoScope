@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from 'react';
 import { getLotteryConfig, dezenasValidas, calcularPrecoAposta, combinacoes, MESES_SORTE, nomeMesSorte } from '@/lib/lottery-config';
 import { premioMesSorte } from '@/lib/premios';
 import { getJanelaAlvo, type JanelaAlvoData, type JanelaAlvoNumero } from '@/lib/api';
@@ -9,10 +9,15 @@ import type { AnaliseGruposData } from '@/lib/analise-grupos';
 import { parseColunasPosicionais, parseExcluidosPosicoes, parseFiltroComparativo, parseFixosPosicoes } from '@/lib/colunas-posicionais';
 import { contarJogosComDominios } from '@/lib/dominios-posicionais';
 import type { VerificarCoberturaResult, RelatorioCustoResult, BacktestFechamentoResult, OrdenacaoApostas } from '@/lib/fechamento-combinatorio';
+import type { DistribuicaoAcertosResultado } from '@/lib/distribuicao-acertos';
 import type { CpSatFechamentoResult } from '@/lib/cp-sat';
 import { getFechamentoConfig, textoPremios, LIMITE_COBERTURA_COMPLETA } from '@/lib/fechamento/config';
 import type { FiltrosSnapshot } from '@/lib/analise-filtros';
 import type { FronteiraResultado, FronteiraLinha } from '@/lib/fechamento/fronteira';
+import { inverterExclusoes } from '@/lib/selecao-exclusoes';
+import type { EstadosSelecao, NumeroEstado } from '@/lib/selecao-numeros';
+import { gerarApostasOtimizado2, janelaDoAlvo } from '@/lib/otimizado2';
+import { gerarApostasCruzamento, preverCruzamento, LIMITE_CRUZAMENTO } from '@/lib/cruzamento';
 import GeneratingOverlay from '@/components/GeneratingOverlay';
 import QuarantineMatrixMini from '@/components/QuarantineMatrixMini';
 
@@ -115,6 +120,9 @@ interface JogosDiversosSectionProps {
   concursosDisponiveis?: number[];
   /** Troca o concurso base (mesma fonte de verdade do seletor do topo). */
   onConcursoChange?: (concurso: number | undefined) => void;
+  /** Seleção (fixos/excluídos) controlada pelo dono da página. */
+  estados: EstadosSelecao;
+  setEstados: Dispatch<SetStateAction<EstadosSelecao>>;
 }
 
 /**
@@ -279,9 +287,10 @@ const ESTRATEGIA_LABEL: Record<string, string> = {
   colunas: 'Colunas',
   comparativo: 'Comparativo',
   grade: 'Grade posicional',
+  otimizado2: 'Otimizado 2 (janela)',
+  cruzamento3: 'Cruzamento t=3',
+  cruzamento4: 'Cruzamento t=4',
 };
-
-type NumeroEstado = 'normal' | 'fixo' | 'excluido';
 
 const ORDENACAO_LABEL: Record<string, string> = {
   aleatorio: 'Aleatório',
@@ -474,9 +483,10 @@ function selecionarNumerosLote(
   return ordenados.slice(0, quantidade).sort((a, b) => a - b);
 }
 
-export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBase, concursoAtual, numerosSorteadosAtual = [], previsaoPosicional, previsaoTendencia, previsaoColunas, quarentena, grupos, numerosQuentes, numerosMornos, numerosFrios, ciclos, transicaoQmf, repeticao3, onFiltrosAplicados, concursosDisponiveis, onConcursoChange }: JogosDiversosSectionProps) {
+export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBase, concursoAtual, numerosSorteadosAtual = [], previsaoPosicional, previsaoTendencia, previsaoColunas, quarentena, grupos, numerosQuentes, numerosMornos, numerosFrios, ciclos, transicaoQmf, repeticao3, onFiltrosAplicados, concursosDisponiveis, onConcursoChange, estados, setEstados }: JogosDiversosSectionProps) {
   const cfg = getLotteryConfig(loteria);
   const fechamentoCfg = useMemo(() => getFechamentoConfig(loteria), [loteria]);
+  const menorFaixaPremio = Math.min(...fechamentoCfg.faixasPremio);
   const opcoesDezenas = dezenasValidas(cfg);
   const [quantidade, setQuantidade] = useState<number>(5);
   const [dezenas, setDezenas] = useState<number>(cfg.numeros_por_aposta ?? cfg.numeros_por_jogo);
@@ -486,7 +496,6 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
   const [janelaDados, setJanelaDados] = useState<JanelaAlvoData | null>(null);
   const [janelaCarregando, setJanelaCarregando] = useState<boolean>(false);
   const [janelaErro, setJanelaErro] = useState<string | null>(null);
-  const [estados, setEstados] = useState<Record<number, NumeroEstado>>({});
   const [jogos, setJogos] = useState<JogoGerado[] | null>(null);
   const [estatisticas, setEstatisticas] = useState<Estatisticas | null>(null);
   const [cicloAtual, setCicloAtual] = useState<CicloAtual | null>(null);
@@ -513,6 +522,24 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
   const [loteQuantidade, setLoteQuantidade] = useState<string>('');
   const [loteModo, setLoteModo] = useState<'fixo' | 'excluido'>('fixo');
   const [loteOtimizado, setLoteOtimizado] = useState<boolean>(false);
+  /** Otimizado 2: 1 aposta por dezena ausente na janela. */
+  const [otimizado2, setOtimizado2] = useState<boolean>(false);
+  const [otimizado2Info, setOtimizado2Info] = useState<{
+    ausentes: number;
+    pool: number;
+    paresCobertos: number;
+    paresTotal: number;
+  } | null>(null);
+  /** Cruzamento: A × fechamento do pool (t=3 e t=4). */
+  const [cruzamento, setCruzamento] = useState<boolean>(false);
+  const [cruzamentoInfo, setCruzamentoInfo] = useState<{
+    t: number;
+    ausentes: number;
+    pool: number;
+    blocosPool: number;
+    apostas: number;
+    custo: number;
+  } | null>(null);
   // Unidade do lote: dezena solta, ou a casa inteira da grade (coluna/linha).
   const [loteUnidade, setLoteUnidade] = useState<LoteUnidade>('dezena');
   /** Quantidade por faixa (linha da grade), quando loteUnidade === 'faixa'. */
@@ -690,6 +717,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
   const [aplicarFiltrosCategorias, setAplicarFiltrosCategorias] = useState<boolean>(false);
   const [apostasFechamento, setApostasFechamento] = useState<number[][]>([]);
   const [coberturaFechamento, setCoberturaFechamento] = useState<VerificarCoberturaResult | null>(null);
+  const [distribuicaoFechamento, setDistribuicaoFechamento] = useState<DistribuicaoAcertosResultado | null>(null);
   const [fechamentoParcial, setFechamentoParcial] = useState<boolean>(false);
   // Fronteira de designs enxutos (fixos × excluídos) para o k/t atuais.
   const [fronteira, setFronteira] = useState<FronteiraResultado | null>(null);
@@ -769,6 +797,9 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
   } | null>(null);
   const [fechamentoAviso, setFechamentoAviso] = useState<string | null>(null);
   const [fechamentoFiltroInfo, setFechamentoFiltroInfo] = useState<{ min: number; max: number; removidas: number } | null>(null);
+  const [filtrosAplicadosFechamento, setFiltrosAplicadosFechamento] = useState<
+    { nome: string; removidas: number; restantes: number }[] | null
+  >(null);
   const [backtestFechamento, setBacktestFechamento] = useState<BacktestFechamentoResult | null>(null);
   const [rodandoBacktest, setRodandoBacktest] = useState<boolean>(false);
   const abortFechamentoRef = useRef<AbortController | null>(null);
@@ -1014,6 +1045,10 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
     setLoteQuantidade('');
     setLoteFaixas({});
     setLoteFeedback(null);
+    setOtimizado2(false);
+    setOtimizado2Info(null);
+    setCruzamento(false);
+    setCruzamentoInfo(null);
     setOrdenacao('aleatorio');
     setFechamentoK(fechamentoCfg.kPadrao);
     setFechamentoT(fechamentoCfg.tPadrao);
@@ -1030,6 +1065,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
     setFechamentoRepetidasFaixa(fechamentoCfg.repetidasPadrao);
     setApostasFechamento([]);
     setCoberturaFechamento(null);
+    setDistribuicaoFechamento(null);
     setCustoFechamento(null);
     setBacktestFechamento(null);
     setCpSatInfo(null);
@@ -1042,8 +1078,20 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
     setJogos(null);
     setEstatisticas(null);
     setEstimativaTotal(null);
+    setOtimizado2Info(null);
+    setCruzamentoInfo(null);
     setError(null);
   }, [colunasInputs, linhasFiltro, comparativoInputs, categoriasInputs, repetidosInputs, ordenacao]);
+
+  // Mudou o modo, a janela ou o concurso base: os jogos anteriores deixam de
+  // refletir a configuração atual.
+  useEffect(() => {
+    setJogos(null);
+    setEstatisticas(null);
+    setEstimativaTotal(null);
+    setOtimizado2Info(null);
+    setCruzamentoInfo(null);
+  }, [otimizado2, cruzamento, janelaTamanho, concursoBase]);
 
   useEffect(() => {
     if (!loading) return;
@@ -1298,6 +1346,24 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
     });
   }, [estados, dezenas, cfg.total_numeros]);
 
+  /**
+   * Posições da grade só valem enquanto a dezena está no estado correspondente.
+   * Mantém tudo coerente quando a dezena é trocada no painel da janela (ou
+   * removida pelo limite acima) sem passar pelo toggle da grade.
+   */
+  useEffect(() => {
+    setFixosPosicoes(prev => {
+      const entradas = Object.entries(prev);
+      if (entradas.every(([k]) => estados[Number(k)] === 'fixo')) return prev;
+      return Object.fromEntries(entradas.filter(([k]) => estados[Number(k)] === 'fixo'));
+    });
+    setExcluidosPosicoes(prev => {
+      const entradas = Object.entries(prev);
+      if (entradas.every(([k]) => estados[Number(k)] === 'excluido')) return prev;
+      return Object.fromEntries(entradas.filter(([k]) => estados[Number(k)] === 'excluido'));
+    });
+  }, [estados]);
+
   const togglePosicaoFixo = useCallback((n: number, p: number) => {
     setFixosPosicoes(prev => {
       const atuais = prev[n] || [];
@@ -1323,6 +1389,50 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
     setLinhasExcluidas({});
     setLoteFeedback(null);
   }, []);
+
+  /**
+   * Inverte as exclusões mantendo o mesmo tamanho. Prioriza dezenas fora da
+   * seleção atual (nem fixas, nem excluídas); quando o universo disponível não
+   * basta, completa com parte das exclusões atuais. Funciona para qualquer
+   * loteria porque usa apenas o total de dezenas da configuração.
+   */
+  const inverterSelecao = useCallback(() => {
+    const todos = Array.from(
+      { length: cfg.total_numeros },
+      (_, i) => i + cfg.numero_minimo,
+    );
+    const fixosAtuais = Object.entries(estados)
+      .filter(([, e]) => e === 'fixo')
+      .map(([n]) => Number(n));
+    const excluidosAtuais = Object.entries(estados)
+      .filter(([, e]) => e === 'excluido')
+      .map(([n]) => Number(n));
+
+    if (excluidosAtuais.length === 0) {
+      setLoteFeedback({ tipo: 'erro', texto: 'Nenhuma dezena excluída para inverter.' });
+      return;
+    }
+
+    const novos = inverterExclusoes(todos, fixosAtuais, excluidosAtuais, sortearSubconjunto);
+    setEstados(prev => {
+      const proximo: Record<number, NumeroEstado> = {};
+      for (const [chave, valor] of Object.entries(prev)) {
+        if (valor !== 'excluido') proximo[Number(chave)] = valor;
+      }
+      for (const n of novos) proximo[n] = 'excluido';
+      return proximo;
+    });
+    // A seleção mudou: restrições posicionais de exclusão antigas deixam de valer.
+    setExcluidosPosicoes({});
+
+    const mantidas = novos.filter(n => excluidosAtuais.includes(n)).length;
+    setLoteFeedback({
+      tipo: 'ok',
+      texto: mantidas === 0
+        ? `${novos.length} exclusão(ões) invertida(s): ${novos.join(', ')}.`
+        : `${novos.length} exclusão(ões) atualizada(s) (${novos.length - mantidas} nova(s), ${mantidas} mantida(s)): ${novos.join(', ')}.`,
+    });
+  }, [cfg.total_numeros, cfg.numero_minimo, estados]);
 
   /**
    * Importa exclusões de um arquivo .txt. Aceita dezenas separadas por espaço,
@@ -1630,10 +1740,134 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
     if (estrategiasFiltro.length === 0) return jogos;
     // Com grade posicional ativa, o lote é amostrado uniformemente dentro dela
     // e marcado como 'grade'; não deve ser escondido pelo filtro de estratégia.
-    return jogos.filter(j => estrategiasFiltro.includes(j.estrategia) || j.estrategia === 'grade');
+    // Otimizado 2 também ignora o filtro: o modo já é a estratégia escolhida.
+    return jogos.filter(j =>
+      estrategiasFiltro.includes(j.estrategia)
+      || j.estrategia === 'grade'
+      || j.estrategia === 'otimizado2'
+      || j.estrategia.startsWith('cruzamento'),
+    );
   }, [jogos, estrategiasFiltro]);
 
+  /** Prévia do Otimizado 2: quantas ausentes e quantas dezenas no pool. */
+  const otimizado2Previa = useMemo(() => {
+    if (!janelaDados || !janelaDados.alvo || janelaDados.concursos.length === 0) return null;
+    const janela = janelaDoAlvo(
+      janelaDados.concursos.map(c => c.numeros),
+      janelaDados.alvo?.numeros ?? null,
+      janelaTamanho,
+    );
+    const uniao = new Set<number>();
+    for (const sorteio of janela) {
+      for (const n of sorteio) uniao.add(n);
+    }
+    const ultimo = new Set(janela[janela.length - 1] ?? []);
+    const universo = Array.from(
+      { length: cfg.total_numeros },
+      (_, i) => i + cfg.numero_minimo,
+    );
+    return {
+      ausentes: universo.filter(n => !uniao.has(n)).length,
+      pool: [...uniao].filter(n => !ultimo.has(n)).length,
+    };
+  }, [janelaDados, janelaTamanho, cfg.total_numeros, cfg.numero_minimo]);
+
+  /** Prévia do Cruzamento: as duas opções (t=3 e t=4) com quantidade e custo. */
+  const cruzamentoPrevia = useMemo(() => {
+    if (!cruzamento || !janelaDados?.alvo || janelaDados.concursos.length === 0) return null;
+    const janela = janelaDoAlvo(
+      janelaDados.concursos.map(c => c.numeros),
+      janelaDados.alvo.numeros,
+      janelaTamanho,
+    );
+    const universo = Array.from(
+      { length: cfg.total_numeros },
+      (_, i) => i + cfg.numero_minimo,
+    );
+    return preverCruzamento(
+      universo,
+      janela,
+      calcularPrecoAposta(loteria, 6),
+    );
+  }, [
+    cruzamento,
+    janelaDados,
+    janelaTamanho,
+    loteria,
+    cfg.total_numeros,
+    cfg.numero_minimo,
+  ]);
+
   const gerar = useCallback(async () => {
+    setOtimizado2Info(null);
+
+    // Otimizado 2: gera localmente a partir da janela, uma aposta por dezena
+    // ausente. Ignora quantidade, ordenação, filtros e validações do gerador
+    // normal — a regra é definida só pela janela.
+    if (otimizado2) {
+      if (
+        !janelaDados
+        || !janelaDados.alvo
+        || janelaDados.concursos.length === 0
+        || janelaCarregando
+        || janelaDados.janelaSolicitada !== janelaTamanho
+        || (concursoAlvoJanela !== undefined && janelaDados.concursoAlvo !== concursoAlvoJanela)
+      ) {
+        setError(`Aguarde a janela de ${janelaTamanho} concurso(s) carregar para gerar o Otimizado 2.`);
+        return;
+      }
+      const universo = Array.from(
+        { length: cfg.total_numeros },
+        (_, i) => i + cfg.numero_minimo,
+      );
+      const janela = janelaDoAlvo(
+        janelaDados.concursos.map(c => c.numeros),
+        janelaDados.alvo.numeros,
+        janelaTamanho,
+      );
+      const resultado = gerarApostasOtimizado2(
+        universo,
+        janela,
+        dezenas,
+        sortearSubconjunto,
+      );
+      if (!resultado.ok) {
+        setError(resultado.motivo ?? 'Não foi possível gerar o Otimizado 2.');
+        return;
+      }
+      const primosSet = new Set(cfg.primos);
+      const novosJogos: JogoGerado[] = resultado.apostas.map(numeros => ({
+        numeros,
+        estrategia: 'otimizado2',
+        soma: numeros.reduce((a, b) => a + b, 0),
+        pares: numeros.filter(n => n % 2 === 0).length,
+        impares: numeros.filter(n => n % 2 !== 0).length,
+        primos: numeros.filter(n => primosSet.has(n)).length,
+      }));
+      const frequencia: Record<number, number> = {};
+      for (const jogo of novosJogos) {
+        for (const n of jogo.numeros) frequencia[n] = (frequencia[n] ?? 0) + 1;
+      }
+      setJogos(novosJogos);
+      setEstatisticas({
+        total: novosJogos.length,
+        cobertura: Object.keys(frequencia).length,
+        frequencia,
+        estrategias: { otimizado2: novosJogos.length },
+      });
+      setCicloAtual(null);
+      setEstimativaTotal(null);
+      setModoTodas(false);
+      setOtimizado2Info({
+        ausentes: resultado.ausentes.length,
+        pool: resultado.pool.length,
+        paresCobertos: resultado.paresCobertos,
+        paresTotal: resultado.paresTotal,
+      });
+      setError(null);
+      return;
+    }
+
     const colunasErr = validarColunas();
     if (colunasErr) {
       setError(colunasErr);
@@ -1653,6 +1887,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
       setError(repetidosErr);
       return;
     }
+
     setLoading(true);
     setError(null);
     try {
@@ -1737,7 +1972,85 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
       setProgresso(100);
       setTimeout(() => setLoading(false), 450);
     }
-  }, [loteria, quantidade, dezenas, fixos, excluidos, excluidosCompletos, concursoBase, temColunas, colunasPosicionaisStr, colunasSetsStr, temLinhas, linhasSetsStr, validarColunas, temComparativo, comparativoStr, temCategorias, categoriasRangesStr, categoriasSetsStr, categoriasDefs, categoriasInputs, temRepetidos, repetidosRangesStr, repetidosSetsStr, repetidosItens, repetidosInputs, ordenacao, scoreSetsStr, fixosPosicoesStr, excluidosPosicoesStr, estrategiasFiltro, numerosSorteadosAtual, concursoAtual, onFiltrosAplicados, cfg.colunas_resultado.length, cfg.total_numeros, cfg.numero_minimo, cfg.mes_sorte, mesSorte]);
+  }, [loteria, quantidade, dezenas, fixos, excluidos, excluidosCompletos, concursoBase, temColunas, colunasPosicionaisStr, colunasSetsStr, temLinhas, linhasSetsStr, validarColunas, temComparativo, comparativoStr, temCategorias, categoriasRangesStr, categoriasSetsStr, categoriasDefs, categoriasInputs, temRepetidos, repetidosRangesStr, repetidosSetsStr, repetidosItens, repetidosInputs, ordenacao, scoreSetsStr, fixosPosicoesStr, excluidosPosicoesStr, estrategiasFiltro, numerosSorteadosAtual, concursoAtual, onFiltrosAplicados, otimizado2, janelaDados, janelaCarregando, janelaTamanho, concursoAlvoJanela, cfg.colunas_resultado.length, cfg.total_numeros, cfg.numero_minimo, cfg.mes_sorte, mesSorte]);
+
+  /** Cruzamento A × fechamento do pool para o t escolhido (3 ou 4). */
+  const gerarCruzamento = useCallback((t: number) => {
+    setError(null);
+    setCruzamentoInfo(null);
+    if (dezenas !== 6) {
+      setError('O Cruzamento é para apostas de 6 dezenas. Ajuste “Dezenas por jogo”.');
+      return;
+    }
+    if (
+      !janelaDados
+      || !janelaDados.alvo
+      || janelaDados.concursos.length === 0
+      || janelaCarregando
+      || janelaDados.janelaSolicitada !== janelaTamanho
+      || (concursoAlvoJanela !== undefined && janelaDados.concursoAlvo !== concursoAlvoJanela)
+    ) {
+      setError(`Aguarde a janela de ${janelaTamanho} concurso(s) carregar para gerar o Cruzamento.`);
+      return;
+    }
+    const universo = Array.from(
+      { length: cfg.total_numeros },
+      (_, i) => i + cfg.numero_minimo,
+    );
+    const janela = janelaDoAlvo(
+      janelaDados.concursos.map(c => c.numeros),
+      janelaDados.alvo.numeros,
+      janelaTamanho,
+    );
+    const resultado = gerarApostasCruzamento(universo, janela, t, sortearSubconjunto);
+    if (!resultado.ok) {
+      setError(resultado.motivo ?? 'Não foi possível gerar o Cruzamento.');
+      return;
+    }
+    const primosSet = new Set(cfg.primos);
+    const estrategia = `cruzamento${t}`;
+    const novosJogos: JogoGerado[] = resultado.apostas.map(numeros => ({
+      numeros,
+      estrategia,
+      soma: numeros.reduce((a, b) => a + b, 0),
+      pares: numeros.filter(n => n % 2 === 0).length,
+      impares: numeros.filter(n => n % 2 !== 0).length,
+      primos: numeros.filter(n => primosSet.has(n)).length,
+    }));
+    const frequencia: Record<number, number> = {};
+    for (const jogo of novosJogos) {
+      for (const n of jogo.numeros) frequencia[n] = (frequencia[n] ?? 0) + 1;
+    }
+    setJogos(novosJogos);
+    setEstatisticas({
+      total: novosJogos.length,
+      cobertura: Object.keys(frequencia).length,
+      frequencia,
+      estrategias: { [estrategia]: novosJogos.length },
+    });
+    setCicloAtual(null);
+    setEstimativaTotal(null);
+    setModoTodas(false);
+    setCruzamentoInfo({
+      t,
+      ausentes: resultado.ausentes.length,
+      pool: resultado.pool.length,
+      blocosPool: resultado.blocosPool,
+      apostas: resultado.apostas.length,
+      custo: resultado.apostas.length * calcularPrecoAposta(loteria, 6),
+    });
+    setError(null);
+  }, [
+    dezenas,
+    janelaDados,
+    janelaCarregando,
+    janelaTamanho,
+    concursoAlvoJanela,
+    loteria,
+    cfg.total_numeros,
+    cfg.numero_minimo,
+    cfg.primos,
+  ]);
 
   const exportarTodas = useCallback(async () => {
     const colunasErr = validarColunas();
@@ -1831,9 +2144,11 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
     setGerandoFechamento(true);
     setError(null);
     setFechamentoParcial(false);
+    setFiltrosAplicadosFechamento(null);
     setOtimizacaoInfo(null);
     setApostasFechamento([]);
     setCoberturaFechamento(null);
+    setDistribuicaoFechamento(null);
     setCustoFechamento(null);
     setBacktestFechamento(null);
     setFechamentoSeedUsado(null);
@@ -1952,12 +2267,14 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
           setApostasFechamento(errData.apostas);
           setFechamentoParcial(true);
           setCoberturaFechamento(errData.cobertura ?? null);
+          setDistribuicaoFechamento(errData.distribuicaoAcertos ?? null);
           setFechamentoCoberturaRestante(errData.coberturaRestante ?? null);
           setCustoFechamento(errData.custo ?? null);
           setFechamentoSeedUsado(errData.seedUsado ?? null);
           setFechamentoLimiteInferior(null);
           setFechamentoPisoCondicional(null);
           setFechamentoAviso(errData.error || 'Combinações parciais: não há garantia de 100%.');
+          setFiltrosAplicadosFechamento(Array.isArray(errData.filtrosAplicados) ? errData.filtrosAplicados : null);
           setFechamentoFiltroInfo(null);
           setBacktestFechamento(null);
           setCpSatInfo(null);
@@ -1985,6 +2302,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
       setFechamentoParcial(false);
       setApostasFechamento(data.apostas ?? []);
       setCoberturaFechamento(data.cobertura ?? null);
+      setDistribuicaoFechamento(data.distribuicaoAcertos ?? null);
       setCustoFechamento(data.custo ?? null);
       setFechamentoSeedUsado(data.seedUsado ?? null);
       setFechamentoSeedsTestadas(data.seedsTestadas ?? null);
@@ -1992,6 +2310,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
       setFechamentoCoberturaRestante(data.coberturaRestante ?? null);
       setFechamentoPisoCondicional(data.pisoCondicional ?? null);
       setFechamentoAviso(data.aviso ?? null);
+      setFiltrosAplicadosFechamento(Array.isArray(data.filtrosAplicados) ? data.filtrosAplicados : null);
       setFechamentoFiltroInfo(data.filtroRepetidas ?? null);
       setBacktestFechamento(data.backtest ?? null);
       setCpSatInfo(data.cpSat ?? null);
@@ -2221,11 +2540,12 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
             type="number"
             min={estrategiasFiltro.length > 0 ? 1 : 0}
             value={quantidade}
+            disabled={otimizado2}
             onChange={e => setQuantidade(Math.max(estrategiasFiltro.length > 0 ? 1 : 0, parseInt(e.target.value, 10) || (estrategiasFiltro.length > 0 ? 1 : 0)))}
-            className="w-24 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg focus:outline-none focus:border-[#818cf8]"
-            title={estrategiasFiltro.length > 0 ? 'Com filtro de estratégia, defina uma quantidade (modo "todas as combinações" não se aplica)' : '0 = todas as combinações'}
+            className="w-24 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg focus:outline-none focus:border-[#818cf8] disabled:opacity-40 disabled:cursor-not-allowed"
+            title={otimizado2 ? 'Otimizado 2 ignora a quantidade: gera 1 aposta por dezena ausente' : estrategiasFiltro.length > 0 ? 'Com filtro de estratégia, defina uma quantidade (modo "todas as combinações" não se aplica)' : '0 = todas as combinações'}
           />
-          {quantidade === 0 && estrategiasFiltro.length === 0 && (
+          {quantidade === 0 && estrategiasFiltro.length === 0 && !otimizado2 && (
             <span className="text-xs px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-200 border border-emerald-500/30">
               Todas as combinações
             </span>
@@ -2233,23 +2553,78 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
           <label className="text-sm text-muted">Ordenação:</label>
           <select
             value={ordenacao}
+            disabled={otimizado2}
             onChange={e => setOrdenacao(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg focus:outline-none focus:border-[#818cf8]"
-            title="Aleatório (ordem de geração) · Melhores/Piores por score de análises combinadas · Balanceado (mistura faixas alta/média/baixa)"
+            className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg focus:outline-none focus:border-[#818cf8] disabled:opacity-40 disabled:cursor-not-allowed"
+            title={otimizado2 ? 'Otimizado 2 ignora a ordenação' : 'Aleatório (ordem de geração) · Melhores/Piores por score de análises combinadas · Balanceado (mistura faixas alta/média/baixa)'}
           >
             {Object.entries(ORDENACAO_LABEL).map(([k, l]) => (
               <option key={k} value={k} className="bg-[#1a1d2e]">{l}</option>
             ))}
           </select>
+          <label
+            className="flex items-center gap-1 cursor-pointer select-none bg-white/5 px-2 py-1.5 rounded-lg border border-white/10 hover:bg-white/10 transition-colors"
+            title="Otimizado 2: analisa a janela até o concurso base (inclusive), fixa uma dezena que NÃO saiu na janela em cada aposta e completa com as dezenas que saíram na janela, sem as dos dois últimos sorteios. Ignora quantidade, ordenação, filtros e fixos/excluídos da grade."
+          >
+            <input
+              type="checkbox"
+              checked={otimizado2}
+              onChange={() => {
+                setOtimizado2(prev => !prev);
+                setOtimizado2Info(null);
+                setCruzamento(false);
+                setCruzamentoInfo(null);
+                setError(null);
+                if (!otimizado2) setEstrategiasFiltro([]);
+              }}
+              className="w-3 h-3 rounded border-white/30 bg-white/5 text-accent focus:ring-accent"
+            />
+            <span className="text-[11px] text-muted">Otimizado 2</span>
+          </label>
+          {otimizado2 && otimizado2Previa && (
+            <span className="text-[11px] text-muted">
+              {otimizado2Previa.ausentes} aposta(s) · pool {otimizado2Previa.pool}
+            </span>
+          )}
+          <label
+            className="flex items-center gap-1 cursor-pointer select-none bg-white/5 px-2 py-1.5 rounded-lg border border-white/10 hover:bg-white/10 transition-colors"
+            title="Cruzamento: usa o fechamento L(pool,5,5,t) e combina com cada dezena ausente. Mostra as duas opções (t=3 e t=4) com quantidade e custo."
+          >
+            <input
+              type="checkbox"
+              checked={cruzamento}
+              onChange={() => {
+                setCruzamento(prev => !prev);
+                setOtimizado2(false);
+                setOtimizado2Info(null);
+                setCruzamentoInfo(null);
+                setError(null);
+                if (!cruzamento) setEstrategiasFiltro([]);
+              }}
+              className="w-3 h-3 rounded border-white/30 bg-white/5 text-accent focus:ring-accent"
+            />
+            <span className="text-[11px] text-muted">Cruzamento</span>
+          </label>
           <button
             onClick={gerar}
-            disabled={loading || estimativaGrade?.total === 0}
-            title={estimativaGrade?.total === 0
-              ? 'A grade posicional/fixos/exclusões não deixa nenhuma combinação válida. Relaxe uma restrição.'
-              : undefined}
+            disabled={
+              loading
+              || cruzamento
+              || (!otimizado2 && estimativaGrade?.total === 0)
+              || (otimizado2 && (!janelaDados || janelaCarregando))
+            }
+            title={cruzamento
+              ? 'Use os botões Gerar t=3 / Gerar t=4 no painel de Cruzamento abaixo.'
+              : otimizado2
+                ? (!janelaDados || janelaCarregando
+                    ? `Aguarde a janela de ${janelaTamanho} concurso(s).`
+                    : `Gera ${otimizado2Previa?.ausentes ?? 0} aposta(s), uma por dezena ausente na janela.`)
+                : estimativaGrade?.total === 0
+                  ? 'A grade posicional/fixos/exclusões não deixa nenhuma combinação válida. Relaxe uma restrição.'
+                  : undefined}
             className="px-4 py-2 rounded-lg text-sm font-semibold text-white transition-all hover:brightness-110 disabled:opacity-50"
             style={{ background: 'linear-gradient(135deg,#6366f1,#818cf8)' }}>
-            {loading ? 'Gerando...' : 'Gerar'}
+            {loading ? 'Gerando...' : otimizado2 ? 'Gerar Otimizado 2' : 'Gerar'}
           </button>
           {loteria !== 'supersete' && loteria !== 'maismilionaria' && (
             <button
@@ -2261,6 +2636,84 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
           )}
         </div>
       </div>
+
+      {cruzamento && (
+        <div className="mb-5 rounded-xl border border-[#818cf8]/30 bg-[#818cf8]/5 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div className="text-sm font-semibold text-ink">Cruzamento A × fechamento do pool · fillers independentes</div>
+            {cruzamentoPrevia && (
+              <div className="text-[11px] text-muted">
+                {cruzamentoPrevia.ausentes} ausente(s) · pool {cruzamentoPrevia.pool} dezena(s)
+              </div>
+            )}
+          </div>
+          {dezenas !== 6 ? (
+            <div className="text-xs text-amber-200">
+              O Cruzamento está disponível para apostas de 6 dezenas. Ajuste “Dezenas por jogo”.
+            </div>
+          ) : janelaCarregando || !cruzamentoPrevia ? (
+            <div className="text-xs text-amber-200">
+              Aguarde a janela de {janelaTamanho} concurso(s) carregar.
+            </div>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {cruzamentoPrevia.opcoes.map(op => {
+                const acimaDoLimite = op.apostas > LIMITE_CRUZAMENTO;
+                return (
+                  <div
+                    key={op.t}
+                    className={`rounded-lg border p-3 ${
+                      op.disponivel
+                        ? 'border-white/10 bg-white/5'
+                        : 'border-amber-500/30 bg-amber-500/5'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-semibold text-fg">
+                          t={op.t} · {op.disponivel ? `${op.blocosPool} bloco(s)` : 'sem fechamento'}
+                        </div>
+                        <div className="text-[11px] text-muted">
+                          {op.disponivel
+                            ? `${cruzamentoPrevia.ausentes} × ${op.blocosPool} = ${op.apostas.toLocaleString('pt-BR')} aposta(s) · R$ ${op.custo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                            : op.motivo}
+                        </div>
+                        {op.disponivel && acimaDoLimite && (
+                          <div className="text-[10px] text-amber-200">
+                            Acima do limite de {LIMITE_CRUZAMENTO.toLocaleString('pt-BR')}; reduza a janela.
+                          </div>
+                        )}
+                        {op.disponivel && !acimaDoLimite && op.apostas > 50_000 && (
+                          <div className="text-[10px] text-amber-200">
+                            Acima do limite usual de 50.000 apostas do fechamento normal.
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => gerarCruzamento(op.t)}
+                        disabled={!op.disponivel || op.apostas === 0 || acimaDoLimite || janelaCarregando}
+                        title={!op.disponivel ? op.motivo : `Gera ${op.apostas.toLocaleString('pt-BR')} apostas`}
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-all hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed"
+                        style={{ background: 'linear-gradient(135deg,#6366f1,#818cf8)' }}
+                      >
+                        Gerar t={op.t}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <div className="mt-2 text-[10px] text-muted">
+            Pool = união da janela sem os dois últimos sorteios. Cada ausente recebe sua própria
+            permutação do fechamento (fillers independentes), mantendo a garantia dentro do grupo e
+            reduzindo a correlação entre grupos. Garantia: t acertos no pool se 5 das 6 sorteadas
+            estiverem no pool; a dezena ausente pode somar +1. O fechamento L(pool,5,5,t) é verificado
+            exaustivamente. Na Mega-Sena, t=4 atinge a quadra; t=3 não paga prêmio.
+          </div>
+        </div>
+      )}
 
       <div className="mb-5 p-4 rounded-xl bg-white/5 border border-white/10">
         <div className="flex flex-wrap items-center gap-3 mb-2">
@@ -2798,6 +3251,14 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
               }}
             />
             <button
+              type="button"
+              onClick={inverterSelecao}
+              disabled={excluidos.length === 0}
+              className="text-xs px-3 py-1 rounded-lg bg-white/5 text-muted hover:text-fg hover:bg-white/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Troca as dezenas excluídas por outras do mesmo tamanho. Prioriza as que ainda não estão excluídas; se faltar, completa com parte das atuais. Os fixos são preservados.">
+              ↔ Inverter
+            </button>
+            <button
               onClick={limparSelecao}
               className="text-xs px-3 py-1 rounded-lg bg-white/5 text-muted hover:text-fg hover:bg-white/10 transition-colors">
               Limpar seleção
@@ -3235,7 +3696,7 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
               className="px-3 py-1.5 rounded-lg text-xs font-semibold text-ink bg-white/5 border border-white/10 hover:bg-white/10 transition-colors disabled:opacity-50">
               Baixar .txt
             </button>
-            {(modoTodas || jogosFiltrados.length >= 50) && (
+            {modoTodas && (
               <button
                 onClick={exportarTodas}
                 disabled={exporting}
@@ -3249,6 +3710,23 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
               {cfg.trevos_cols && cfg.trevos_cols.length > 0 ? ' (Mais Milionária: dezenas|trevos)' : cfg.mes_sorte ? ' (Dia de Sorte: dezenas|M:mês)' : ''}
             </span>
           </div>
+          {otimizado2Info && (
+            <div className="text-xs text-[#a5b4fc] bg-accent-2/10 border border-[#818cf8]/20 rounded-lg p-2">
+              <strong>Otimizado 2:</strong> {otimizado2Info.ausentes} aposta(s), uma por dezena ausente na janela;
+              preenchimento com {otimizado2Info.pool} dezena(s) da janela sem os dois últimos sorteios.
+              Pares do pool cobertos: {otimizado2Info.paresCobertos}/{otimizado2Info.paresTotal}.
+            </div>
+          )}
+          {cruzamentoInfo && (
+            <div className="text-xs text-[#a5b4fc] bg-accent-2/10 border border-[#818cf8]/20 rounded-lg p-2">
+              <strong>Cruzamento t={cruzamentoInfo.t}:</strong> {cruzamentoInfo.ausentes} ausente(s) ×{' '}
+              {cruzamentoInfo.blocosPool} bloco(s) do pool ={' '}
+              {cruzamentoInfo.apostas.toLocaleString('pt-BR')} aposta(s) · R${' '}
+              {cruzamentoInfo.custo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.
+              Garantia: {cruzamentoInfo.t} acerto(s) no pool se 5 das 6 sorteadas estiverem no pool; a ausente
+              sorteada pode somar +1.
+            </div>
+          )}
           {estrategiasFiltro.length > 0 && (
             <div className="text-xs text-[#a5b4fc] bg-accent-2/10 border border-[#818cf8]/20 rounded-lg p-2">
               Filtrando por {estrategiasFiltro.length} estratégia(s): {estrategiasFiltro.map(e => ESTRATEGIA_LABEL[e] || e).join(', ')} — {jogosFiltrados.length} de {jogos?.length ?? 0} jogo(s).
@@ -3262,14 +3740,14 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
           )}
           {!modoTodas && jogosFiltrados.length >= 50 && (
             <div className="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2">
-              Exibindo as 50 primeiras apostas. Use <strong>Exportar todas</strong> para baixar o arquivo completo.
+              Exibindo as 50 primeiras apostas. Use <strong>Baixar .txt</strong> para baixar o arquivo completo.
             </div>
           )}
           {jogosFiltrados.length === 0 ? (
             <div className="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2">
               Nenhum jogo atende às estratégias selecionadas. Desmarque filtros para ver todas as apostas.
             </div>
-          ) : jogosFiltrados.length < quantidade && !modoTodas ? (
+          ) : jogosFiltrados.length < quantidade && !modoTodas && !otimizado2 && !cruzamento ? (
             <div className="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2">
               Pedidos {quantidade} jogo(s), mas apenas <strong>{jogosFiltrados.length}</strong> atendem às restrições.
               Os demais foram descartados.
@@ -4083,12 +4561,17 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
 
               <div className="mb-2 text-xs text-muted">
                 {lottoDesignInfo ? (
-                  <span className="text-emerald-200">
-                    ✅ Lotto design L({lottoDesignInfo.v},{lottoDesignInfo.k},{lottoDesignInfo.m},{lottoDesignInfo.t}): piso de{' '}
+                  <span className={lottoDesignInfo.pisoTotal >= (fechamentoTInfo?.t ?? fechamentoT) ? 'text-emerald-200' : 'text-amber-200'}>
+                    {lottoDesignInfo.pisoTotal >= (fechamentoTInfo?.t ?? fechamentoT) ? '✅' : '⚠️'} Lotto design L({lottoDesignInfo.v},{lottoDesignInfo.k},{lottoDesignInfo.m},{lottoDesignInfo.t}): piso de{' '}
                     <strong>{lottoDesignInfo.pisoTotal} acerto(s)</strong>
                     {fixos.length > 0 ? ` (${fixos.length} fixos + ${lottoDesignInfo.piso})` : ''} em{' '}
                     {lottoDesignInfo.blocos} aposta(s)
                     {lottoDesignInfo.verificado ? ', verificado exaustivamente' : ''}.
+                    {lottoDesignInfo.pisoTotal < (fechamentoTInfo?.t ?? fechamentoT) ? (
+                      <span className="text-amber-200">
+                        {' '}Abaixo do alvo t={fechamentoTInfo?.t ?? fechamentoT}: os filtros pós-design removeram apostas e reduziram o piso.
+                      </span>
+                    ) : null}
                     {excluidos.length > 0 ? (
                       <span className="text-amber-200">
                         {' '}Cobre os sorteios do universo sem os {excluidos.length} excluído(s): se alguma excluída sair, não há garantia.
@@ -4112,6 +4595,68 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
                   `⚠️ Cobertura parcial: ${coberturaFechamento?.garantiaPercentual?.toFixed(2)}% dos t-subconjuntos`
                 )}
               </div>
+
+              {!fechamentoParcial && (fechamentoTInfo?.t ?? fechamentoT) < menorFaixaPremio && (
+                <div className="mb-2 text-xs text-amber-200">
+                  ⚠️ t={fechamentoTInfo?.t ?? fechamentoT} fica abaixo da menor faixa de prêmio da{' '}
+                  {fechamentoCfg.nome} ({menorFaixaPremio} acerto(s)): o fechamento garante o piso,
+                  mas não garante prêmio.
+                </div>
+              )}
+
+              {distribuicaoFechamento && distribuicaoFechamento.linhas.length > 0 && (
+                <div className="mb-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div className="text-xs font-semibold text-ink">Garantia de acertos</div>
+                    <div className="text-[10px] text-muted">
+                      {distribuicaoFechamento.metodo === 'exato'
+                        ? `exato · ${distribuicaoFechamento.totalSorteios.toLocaleString('pt-BR')} sorteios`
+                        : `amostra de ${(distribuicaoFechamento.amostra ?? 0).toLocaleString('pt-BR')} de ${distribuicaoFechamento.totalSorteios.toLocaleString('pt-BR')} sorteios`}
+                      {typeof fechamentoGarantiaInfo?.p === 'number' && fechamentoGarantiaInfo.p < 0.99999
+                        ? ` · condicional (p = ${formatarProbabilidade(fechamentoGarantiaInfo.p)})`
+                        : ''}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+                    {distribuicaoFechamento.linhas.map(l => {
+                      const pCond = typeof fechamentoGarantiaInfo?.p === 'number'
+                        ? fechamentoGarantiaInfo.p
+                        : 1;
+                      const pAbs = l.probabilidade * pCond;
+                      return (
+                        <div
+                          key={l.acertos}
+                          className={`rounded-lg border p-2 text-center ${
+                            l.garantido
+                              ? 'border-emerald-500/40 bg-emerald-500/10'
+                              : 'border-white/10 bg-white/5'
+                          }`}
+                          title={l.garantido
+                            ? 'Garantido na enumeração/amostra'
+                            : 'Probabilidade de pelo menos uma aposta atingir este placar'}
+                        >
+                          <div className="text-[10px] text-muted">≥ {l.acertos} acerto(s)</div>
+                          <div className={`text-sm font-bold ${l.garantido ? 'text-emerald-200' : 'text-fg'}`}>
+                            {formatarProbabilidade(l.probabilidade)}
+                          </div>
+                          {pAbs < l.probabilidade - 1e-9 && (
+                            <div className="text-[9px] text-muted">
+                              abs.: {formatarProbabilidade(pAbs)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-2 text-[10px] text-muted">
+                    P(pelo menos uma aposta acertar ≥ h) no universo restante. As linhas verdes
+                    são garantidas; as demais são a probabilidade real do fechamento.{" "}
+                    {typeof fechamentoGarantiaInfo?.p === 'number' && fechamentoGarantiaInfo.p < 0.99999
+                      ? 'A linha “abs.” multiplica pela probabilidade da condição (p).'
+                      : ''}
+                  </div>
+                </div>
+              )}
 
               {fechamentoCoberturaRestante && !lottoDesignInfo && (fixos.length > 0 || excluidos.length > 0) && (
                 <div className="mb-2 text-xs text-muted">
@@ -4232,6 +4777,21 @@ export default function JogosDiversosSection({ loteria = 'lotofacil', concursoBa
               {fechamentoAviso && (
                 <div className="mb-2 text-xs text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2">
                   {fechamentoAviso}
+                </div>
+              )}
+
+              {filtrosAplicadosFechamento && filtrosAplicadosFechamento.length > 0 && (
+                <div className="mb-3 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs">
+                  <div className="font-semibold text-ink mb-1">Filtros pós-design</div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted">
+                    {filtrosAplicadosFechamento.map((f, i) => (
+                      <span key={i}>
+                        {f.nome}:{' '}
+                        <strong className={f.restantes === 0 ? 'text-hot' : 'text-fg'}>-{f.removidas}</strong>{' '}
+                        (restam {f.restantes})
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
 

@@ -42,6 +42,10 @@ export interface LotteryConfig {
   mes_sorte_col?: string;
   qmf_scale: number;
   is_positional?: boolean;
+  /** 'numeros' (sorteio de dezenas) ou 'esportiva' (prognóstico, ex.: Loteca). */
+  tipo?: 'numeros' | 'esportiva';
+  /** Texto curto exibido na aba do TopBar quando não é dezenas. */
+  subtitulo?: string;
 }
 
 export const LOTERIAS: Record<string, LotteryConfig> = {
@@ -279,6 +283,27 @@ export const LOTERIAS: Record<string, LotteryConfig> = {
     qmf_scale: 3,
     is_positional: true,
   },
+  loteca: {
+    id: "loteca",
+    nome_jogo: "Loteca",
+    tipo: "esportiva",
+    subtitulo: "14 jogos · 1X2",
+    total_numeros: 14,
+    numeros_por_jogo: 14,
+    numero_minimo: 1,
+    numero_maximo: 14,
+    colunas_resultado: Array.from({ length: 14 }, (_, i) => `J${i + 1}`),
+    tabela_resultados: "Resultados_Loteca",
+    data_col: "Data_Sorteio",
+    tabela_combinacoes: "COMBIN_LOTECA",
+    db_name: "LOTOFACIL",
+    faixas: {},
+    estrategias: {},
+    primos: [],
+    fibonacci: [],
+    params_estatisticos: {},
+    qmf_scale: 1,
+  },
   maismilionaria: {
     id: "maismilionaria",
     nome_jogo: "Mais Milionária",
@@ -368,6 +393,7 @@ export const PRECO_BASE: Record<string, number> = {
   timemania: 3.5,
   supersete: 3.0,
   maismilionaria: 6.0,
+  loteca: 2.0,
 };
 
 export function combinacoes(n: number, k: number): number {

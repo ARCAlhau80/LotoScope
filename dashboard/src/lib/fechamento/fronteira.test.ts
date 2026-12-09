@@ -54,3 +54,26 @@ test('a linha 0/0 é Pareto e tem a maior probabilidade', () => {
   assert.equal(base.p, 1);
   assert.equal(Math.max(...f.linhas.map(l => l.p)), 1);
 });
+
+test('Mega-Sena 0 fixos/30 excluídos: 391 em t=4 e 39 em t=3', () => {
+  const linha = (t: number) => {
+    const l = montarFronteira('megasena', 6, t, 0, 30).linhas.find(
+      x => x.fixos === 0 && x.excluidos === 30,
+    );
+    assert.ok(l, `linha 0/30 ausente em t=${t}`);
+    return l!;
+  };
+
+  const t4 = linha(4);
+  assert.deepEqual(t4.tupla, { v: 30, k: 6, m: 6, t: 4 });
+  assert.equal(t4.apostas, 391);
+  assert.equal(t4.verificado, true);
+  assert.equal(t4.custo, 2346);
+
+  const t3 = linha(3);
+  assert.deepEqual(t3.tupla, { v: 30, k: 6, m: 6, t: 3 });
+  assert.equal(t3.apostas, 39);
+  assert.equal(t3.verificado, true);
+  assert.equal(t3.custo, 234);
+  assert.ok(Math.abs(t3.p - 0.0119) < 5e-5);
+});

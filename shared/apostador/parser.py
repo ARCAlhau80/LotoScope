@@ -213,6 +213,59 @@ def _validar_trevos(cfg: Any, trevos: List[int]) -> str | None:
     return None
 
 
+LOTECA_OPCOES = {"1", "X", "2"}
+
+
+def parse_jogos_loteca_texto(texto: str) -> List[List[List[str]]]:
+    """Interpreta volantes da Loteca.
+
+    Cada linha = um volante com 14 jogos. Aceita:
+      - 14 tokens separados por espaço/;/,/|  (ex.: "1 1X 2 ...")
+      - uma string de 14 caracteres 1/X/2 (ex.: "11221122112211")
+    Linhas em branco e comentários (#) são ignorados.
+    """
+    import re
+
+    jogos: List[List[List[str]]] = []
+    for linha in texto.splitlines():
+        limpa = linha.strip()
+        if not limpa or limpa.startswith("#"):
+            continue
+        tokens = [t for t in re.split(r"[\s;,|]+", limpa) if t]
+        if len(tokens) == 1 and len(tokens[0]) == 14:
+            tokens = list(tokens[0])
+        tokens = [t.upper() for t in tokens]
+        if len(tokens) != 14:
+            continue
+        if not all(t and all(c in LOTECA_OPCOES for c in t) for t in tokens):
+            continue
+        jogos.append([list(dict.fromkeys(t)) for t in tokens])
+    return jogos
+
+
+def validar_jogos_loteca(jogos: List[List[List[str]]]) -> Dict[str, Any]:
+    """Valida volantes da Loteca (14 jogos, 1-3 prognósticos por jogo)."""
+    validos: List[Dict[str, Any]] = []
+    invalidos: List[Dict[str, Any]] = []
+    for idx, jogo in enumerate(jogos, start=1):
+        if len(jogo) != 14:
+            invalidos.append({"id": idx, "palpites": jogo, "mensagem": "Esperado 14 jogos"})
+            continue
+        if any(len(p) < 1 or len(p) > 3 for p in jogo):
+            invalidos.append({"id": idx, "palpites": jogo, "mensagem": "Cada jogo deve ter 1, 2 ou 3 prognósticos"})
+            continue
+        duplos = sum(1 for p in jogo if len(p) == 2)
+        triplos = sum(1 for p in jogo if len(p) == 3)
+        validos.append({
+            "id": idx,
+            "palpites": jogo,
+            "duplos": duplos,
+            "triplos": triplos,
+            "numeros": [(p[0] if len(p) == 1 else "".join(p)) for p in jogo],
+        })
+    return {"validos": validos, "invalids": invalidos}
+
+
 def _validar_jogo(cfg: Any, numeros: List[int]) -> str | None:
     min_dezenas = getattr(cfg, "numeros_por_aposta", None) or cfg.numeros_por_jogo
     max_dezenas = getattr(cfg, "max_dezenas", None) or min_dezenas

@@ -18,6 +18,6 @@ if %errorlevel% neq 0 (
 
 echo.
 echo ============================================
-echo Todas as 9 loterias atualizadas!
+echo Todas as loterias atualizadas (incluindo Loteca)!
 echo ============================================
 pause

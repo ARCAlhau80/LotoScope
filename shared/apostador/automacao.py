@@ -30,6 +30,7 @@ LOTERIAS_ROTA: Dict[str, str] = {
     "diadesorte": "dia-de-sorte",
     "supersete": "super-sete",
     "maismilionaria": "mais-milionaria",
+    "loteca": "loteca",
 }
 
 # Rotas do concurso especial (ex.: Lotofácil da Independência), usadas como
@@ -305,6 +306,66 @@ class AutomacaoCaixa:
         el = self._esperar_elemento(By.ID, self._id_limpar(loteria))
         self._rolar_ate_elemento(el)
         el.click()
+
+    # ── Loteca (volante de 14 jogos 1/X/2) ────────────────────────────────
+    def preencher_volante_loteca(self, palpites: List[List[str]]) -> None:
+        """Preenche um volante da Loteca.
+
+        palpites: 14 listas; cada uma contém '1' (mandante), 'X' (empate) e/ou
+        '2' (visitante). Mais de um valor no mesmo jogo = duplo/triplo.
+
+        Estrutura do portal (validada em 08/12/2026):
+          table.tab-loteca tbody tr  (14 linhas)
+          a.loteca_palpite          (3 por linha: coluna 1, X, coluna 2)
+        """
+        from selenium.webdriver.common.by import By
+
+        self.fechar_alertas()
+        rows = self.driver.find_elements(By.CSS_SELECTOR, "table.tab-loteca tbody tr")
+        if len(rows) != 14:
+            raise RuntimeError(f"Volante da Loteca com {len(rows)} jogo(s) (esperado 14).")
+        mapa = {"1": 0, "X": 1, "2": 2}
+        for i, opcoes in enumerate(palpites):
+            links = rows[i].find_elements(By.CSS_SELECTOR, "a.loteca_palpite")
+            for op in opcoes:
+                idx = mapa.get(str(op).upper())
+                if idx is None or idx >= len(links):
+                    continue
+                el = links[idx]
+                self._rolar_ate_elemento(el)
+                el.click()
+
+    def _fechar_modal_confirmacao(self) -> None:
+        """Aceita/fecha modais que aparecem após 'Colocar no Carrinho'."""
+        for id_ in ("confirmarModalSim", "confirmarModalConfirmacao", "fecharModalAlerta"):
+            try:
+                el = self.driver.find_element("id", id_)
+                if el.is_displayed():
+                    el.click()
+                    return
+            except Exception:
+                continue
+
+    def realizar_apostas_loteca(
+        self,
+        volantes: List[List[List[str]]],
+        progresso_callback: Optional[Callable[[Dict], None]] = None,
+    ) -> None:
+        """Preenche cada volante da Loteca e adiciona ao carrinho (para antes do pagamento)."""
+        if not volantes:
+            raise SemJogosError("Nenhum volante fornecido para aposta")
+
+        self.navegar_para_loteria("loteca")
+        for idx, volante in enumerate(volantes, start=1):
+            try:
+                self.limpar_volante("loteca")
+            except Exception:
+                pass
+            self.preencher_volante_loteca(volante)
+            self.adicionar_ao_carrinho("loteca")
+            self._fechar_modal_confirmacao()
+            if progresso_callback:
+                progresso_callback({"jogo": idx, "total": len(volantes), "status": "preenchido"})
 
     def realizar_apostas(
         self,

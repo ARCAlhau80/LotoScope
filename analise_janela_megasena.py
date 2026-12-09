@@ -2,7 +2,7 @@
 """Analise de janela de repeticoes — Mega-Sena.
 
 Para cada concurso, conta quantas das 6 dezenas sorteadas ja apareceram
-nos N concursos anteriores (N = 1, 3, 4, 5, 6, 7, 10) e compara com o
+nos N concursos anteriores (N = 1, 3, 4, 5, 6, 7, 8, 10, 15, 16) e compara com o
 esperado sob sorteios independentes.
 
 Tambem mede:
@@ -36,7 +36,7 @@ DB = dict(
 )
 N_TOTAL = 60
 N_DRAW = 6
-JANELAS = [1, 3, 4, 5, 6, 7, 10]
+JANELAS = [1, 3, 4, 5, 6, 7, 8, 10, 15, 16]
 
 
 def carregar() -> tuple[np.ndarray, np.ndarray]:

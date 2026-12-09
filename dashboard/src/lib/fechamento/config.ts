@@ -113,7 +113,7 @@ export const FECHAMENTOS: Record<string, FechamentoConfig> = {  lotofacil: {
     repetidasPadrao: '2-4',
     maxApostasMax: 50000,
     tooltipReceita:
-      'Receita recomendada: k=6, t=4 ou 5, Máx. apostas=0, filtros desligados para 100%. Para v=60 o fechamento gera milhares de apostas e custa dezenas/centenas de milhares de reais. Reduza o universo com fixos/excluídos (ex.: v=15–25) ou use k maior. Use Backtest para ver a distribuição de 4/5/6 acertos.',
+      'Receita recomendada: k=6, t=4 ou 5, Máx. apostas=0, filtros desligados para 100%. Para v=60 o fechamento gera milhares de apostas e custa dezenas/centenas de milhares de reais. Reduza o universo com fixos/excluídos (ex.: v=15–25) ou use k maior. Com 30 excluídos (v=30), t=4 usa L(30,6,6,4)=391; t=3 usa L(30,6,6,3)=39 (não garante prêmio). Use Backtest para ver a distribuição de 4/5/6 acertos.',
     avisoVolume:
       'Mega-Sena com v=60 e t>=4 gera milhares de apostas. Reduza o universo com fixos/excluídos ou aumente k para diminuir o custo.',
   },

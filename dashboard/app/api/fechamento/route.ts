@@ -41,7 +41,9 @@ import { buscarCover } from '@/lib/fechamento/covers';
 import { buscarLottoDesign, mapearLottoDesign } from '@/lib/fechamento/lotto';
 import { canonizar, classificar, type Regime, type TuplaCanonica, apostaTrivial, limiteInferior, blocosDualT1, designDualT1 } from '@/lib/fechamento/canonico';
 import { coletarCandidatos, escolher, type Candidato } from '@/lib/fechamento/selecao';
+import { aplicarFiltrosSequencial, type EtapaFiltro } from '@/lib/fechamento/filtros-pos-design';
 import { probabilidadeGarantia } from '@/lib/fechamento/fronteira';
+import { calcularDistribuicaoAcertos } from '@/lib/distribuicao-acertos';
 import { carregarResultados } from '@/lib/database';
 import { resolverFechamentoSolver, type CpSatFechamentoResult, type SolverFechamento } from '@/lib/cp-sat';
 
@@ -379,6 +381,8 @@ function montarRespostaFinal(args: {
   seeds: number;
   filtroRepetidas: FiltroRepetidas | null;
   removidasRepetidas: number;
+  /** Diagnóstico dos filtros aplicados pós-design (nome + apostas removidas). */
+  filtrosAplicados?: { nome: string; removidas: number; restantes: number }[];
   aviso?: string;
   backtest?: BacktestFechamentoResult | null;
   tempoGeracaoMs?: number;
@@ -449,6 +453,15 @@ function montarRespostaFinal(args: {
       : null;
   // A ordem aleatória usa a seed da geração: mesma seed, mesma ordem.
   const apostasOrdenadas = ordenarApostas(args.apostas, args.ordenacaoApostas ?? 'geracao', args.seedUsado);
+  const distribuicaoAcertos = calcularDistribuicaoAcertos({
+    apostas: args.apostas,
+    universo: args.universo,
+    excluidos: args.excluidos,
+    fixos: args.fixos,
+    k: args.k,
+    m: args.dezenasSorteadas,
+    condicional: args.garantiaCondicional ?? false,
+  });
   return {
     sucesso: true,
     universo: args.universo,
@@ -486,6 +499,7 @@ function montarRespostaFinal(args: {
     filtroRepetidas: args.filtroRepetidas
       ? { min: args.filtroRepetidas.min, max: args.filtroRepetidas.max, removidas: args.removidasRepetidas }
       : null,
+    filtrosAplicados: args.filtrosAplicados ?? null,
     aviso: args.aviso ?? null,
     backtest: args.backtest ?? null,
     tempoGeracaoMs: args.tempoGeracaoMs ?? null,
@@ -496,6 +510,7 @@ function montarRespostaFinal(args: {
     otimizacao: args.otimizacao ?? null,
     regime: args.regime ?? null,
     garantia: args.garantia ?? null,
+    distribuicaoAcertos,
   };
 }
 
@@ -646,6 +661,11 @@ export async function POST(request: NextRequest) {
     // Lotto design: reduz apostas mantendo o piso de acertos. Default on a
     // partir de agora; estratégia 'cover' força apenas cover/wheel.
     const usarLottoDesign = parseBoolean(body.usarLottoDesign, true);
+    // Filtros pós-design: gera o design primeiro e só depois aplica repetidas/
+    // categorias/tela como poda, registrando quantas apostas cada filtro removeu.
+    // Antes disso os filtros desligavam o Lotto design e caíam no guloso, que
+    // devolvia cobertura parcial (ex.: 99,98%) sem explicar o motivo.
+    const filtrosPosDesign = parseBoolean(body.filtrosPosDesign, true);
     // permitirParcial: quando false (default), devolve 422 se a cobertura final
     // não for 100% (não vende garantia inexistente — corrige L5/L9).
     const permitirParcial = parseBoolean(body.permitirParcial, false);
@@ -983,10 +1003,12 @@ export async function POST(request: NextRequest) {
     // registro, escolhidos por piso ≥ t → menor nº de apostas → menor preço →
     // preferir verificado. O wheel é adicionado como candidato quando aplica.
     // -----------------------------------------------------------------------
+    // Com filtros pós-design (default), o design é gerado mesmo quando há
+    // filtros de tela/repetidas; eles são aplicados como poda logo depois.
+    const semFiltrosParaDesign = !temFiltrosTelaAtivos && !filtroRepetidas;
     const querLottoDesign = usarLottoDesign
       && estrategia !== 'cover'
-      && !temFiltrosTelaAtivos
-      && !filtroRepetidas;
+      && (filtrosPosDesign || semFiltrosParaDesign);
     const cands: Candidato[] = coletarCandidatos(loteria, tc, regime, universoEfetivo, seed)
       .filter(c => querLottoDesign || !['lotto_exato', 'lotto_t_maior', 'lotto_derivado', 'dual_t1'].includes(c.origem));
 
@@ -1001,8 +1023,7 @@ export async function POST(request: NextRequest) {
     if (
       querLottoDesign
       && !temLottoCandidato
-      && !temFiltrosTelaAtivos
-      && !filtroRepetidas
+      && (filtrosPosDesign || semFiltrosParaDesign)
       && regime !== 'turan'
       && tc.v <= 30
       && tc.t > 0
@@ -1221,7 +1242,7 @@ export async function POST(request: NextRequest) {
     const seedsEfetivas = (wheelApostas || coverApostas || lottoApostas) ? 1 : seeds;
     // Cover verificado e sem filtros: a remoção de redundantes e a verificação
     // exaustiva são desnecessárias (e caras para t=11/12).
-    const usaCoverVerificado = coverInfo?.verificado === true && fixos.length === 0 && excluidos.length === 0 && !filtroRepetidas;
+    const usaCoverVerificado = coverInfo?.verificado === true && fixos.length === 0 && excluidos.length === 0 && !filtroRepetidas && !temFiltrosTelaAtivos;
     type CandidatoOtimizacao = {
       seed: number;
       totalApostas: number;
@@ -1506,21 +1527,69 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    let apostas = aplicarFiltroRepetidas(apostasBrutasFinal, filtroRepetidas);
-    const removidasRepetidas = apostasBrutasFinal.length - apostas.length;
+    // -----------------------------------------------------------------------
+    // Filtros PÓS-DESIGN: o design já foi gerado/validado; agora os filtros de
+    // tela são aplicados em sequência sobre as apostas prontas, registrando
+    // quantas cada um removeu. Antes disso os filtros desligavam o Lotto design
+    // e caíam no guloso, devolvendo cobertura parcial sem dizer o motivo.
+    // -----------------------------------------------------------------------
+    const etapasFiltro: EtapaFiltro[] = [];
+    if (filtroRepetidas) {
+      etapasFiltro.push({
+        nome: `Repetidas do último concurso (${filtroRepetidas.min}-${filtroRepetidas.max})`,
+        aceita: (a) => apostaSatisfazRepetidas(a, filtroRepetidas.numeros, filtroRepetidas.min, filtroRepetidas.max),
+      });
+    }
+    if (filtrosCategorias.length) {
+      etapasFiltro.push({
+        nome: 'Filtros de categoria',
+        aceita: (a) => apostaSatisfazCategorias(a, filtrosCategorias),
+      });
+    }
+    if (filtrosExtrasNorm) {
+      etapasFiltro.push({
+        nome: 'Filtros da tela (comparativo/repetidos)',
+        aceita: (a) => apostaSatisfazFiltrosExtras(a, filtrosExtrasNorm),
+      });
+    }
+
+    const filtragem = aplicarFiltrosSequencial(apostasBrutasFinal, etapasFiltro);
+    const removidasRepetidas = filtragem.etapas
+      .filter(e => e.nome.startsWith('Repetidas'))
+      .reduce((s, e) => s + e.removidas, 0);
+    // Design podado: apostas removidas pelos filtros invalidam o piso declarado
+    // do design; a garantia passa a depender da cobertura recalculada abaixo.
+    const designPodado = origemLotto && filtragem.etapas.some(e => e.removidas > 0);
+
     let modoReparo = false;
     let reparoAdicionadas = 0;
-    if (removerRedundantes && apostas.length > 1) {
+    let apostas = filtragem.apostas;
+
+    if (filtragem.vazioEm) {
+      throw new Error(
+        `O filtro "${filtragem.vazioEm}" removeu todas as ${apostasBrutasFinal.length} aposta(s) do fechamento. ` +
+        'Relaxe a faixa desse filtro (ou desligue-o) para sobrar ao menos uma aposta.',
+      );
+    }
+
+    // Redundantes: preserva a cobertura de t-subconjuntos. Pulado no lotto, cuja
+    // remoção usa a semântica de t-subconjuntos e destruiria o piso do design.
+    if (removerRedundantes && apostas.length > 1 && !origemLotto) {
       apostas = removerApostasRedundantes(apostas, universoEfetivo, k, tEfetivo);
     }
 
-    // Reparo: filtros pós-geração (repetidas/categorias) podem remover apostas.
-    // Completamos a cobertura com blocos que ainda satisfaçam todos os filtros.
+    // Reparo: a poda pode ter descoberto t-subconjuntos. Recompomos a cobertura
+    // com blocos que ainda satisfaçam TODOS os filtros.
+    // O reparo por t-subconjuntos é para cobertura clássica. Num lotto design
+    // (mesmo podado) ele é o modelo errado e explode o número de apostas sem
+    // garantir 100% (alguns t-subconjuntos ficam inalcançáveis sob o filtro).
+    // O piso do design podado é re-verificado depois, em verificarLottoDesign.
     if (
       !usaCoverVerificado
+      && !origemLotto
       && apostas.length
       && tEfetivo <= 10
-      && (removidasRepetidas > 0 || filtrosCategorias.length > 0 || filtrosExtrasNorm)
+      && (filtragem.etapas.some(e => e.removidas > 0) || filtrosCategorias.length > 0 || filtrosExtrasNorm)
     ) {
       const aceitarReparo = (a: number[]) => {
         if (filtroRepetidas && !apostaSatisfazRepetidas(a, filtroRepetidas.numeros, filtroRepetidas.min, filtroRepetidas.max)) return false;
@@ -1546,12 +1615,6 @@ export async function POST(request: NextRequest) {
         modoReparo = true;
         reparoAdicionadas = apostas.length - antes;
       }
-    }
-    let removidasFiltrosTela = 0;
-    if (temFiltrosTelaAtivos) {
-      const antes = apostas.length;
-      apostas = apostas.filter(a => aceitarFiltrosTela(a));
-      removidasFiltrosTela = antes - apostas.length;
     }
     if (!apostas.length) {
       throw new Error('Nenhuma aposta sobrou após os filtros. Reduza as restrições.');
@@ -1594,6 +1657,48 @@ export async function POST(request: NextRequest) {
       ? null
       : verificarCobertura(apostas, universoCobertura, k, tEfetivo, fcfg.dezenasPorAposta, fcfg.precoBase);
     const cobertura = (garantiaCondicional ? coberturaRestante : coberturaFull) ?? coberturaRestante ?? coberturaFull!;
+
+    // Design podado pelos filtros: recalcula o piso REAL das apostas restantes
+    // sobre o universo residual (mesma varredura C(v′,m′) do Lotto design).
+    // Não usamos cobertura de t-subconjuntos: um lotto design nunca cobre todos
+    // os t-subconjuntos, e filtros de aposta podem tornar alguns inalcançáveis.
+    // O que interessa é o pior caso de acertos em um sorteio de m dezenas.
+    let pisoPodado: number | null = null;
+    if (designPodado && origemLotto) {
+      try {
+        const kRest = k - fixos.length;
+        const mLivres = fcfg.dezenasSorteadas - fixos.length;
+        const livres = apostas
+          .map(a => a.filter(n => !fixos.includes(n) && !excluidos.includes(n)))
+          .filter(a => a.length === kRest);
+        const alvosPodado = mLivres > 0 ? nCombinacoes(universoRestante.length, mLivres) : 0;
+        if (
+          livres.length
+          && mLivres > 0
+          && mLivres <= universoRestante.length
+          && universoRestante.length <= 30
+          && alvosPodado <= 2_000_000
+        ) {
+          const vr = verificarLottoDesign(livres, universoRestante, kRest, mLivres, 0);
+          pisoPodado = fixos.length + vr.piso;
+          if (lottoInfo) {
+            lottoInfo = {
+              ...lottoInfo,
+              v: universoRestante.length,
+              k: kRest,
+              m: mLivres,
+              blocos: apostas.length,
+              piso: vr.piso,
+              pisoTotal: fixos.length + vr.piso,
+              alvos: vr.alvos,
+              fonte: `${lottoInfo.fonte} (podado por filtros)`,
+              verificado: true,
+            };
+          }
+        }
+      } catch { /* mantém o piso declarado */ }
+    }
+
     // 422 quando não há garantia de 100% e o usuário não permitiu parcial (corrige L5/L9).
     // Para lotto design a garantia é o piso de acertos (piso >= t), não a
     // cobertura de t-subconjuntos; o `escolher` já filtra piso >= t.
@@ -1601,9 +1706,24 @@ export async function POST(request: NextRequest) {
     const coberturaPct = cobertura?.garantiaPercentual ?? 0;
     const custo = relatorioCusto(apostas, k, fcfg.dezenasPorAposta, fcfg.precoBase);
     if (!permitirParcial && !ehLotto && coberturaPct < 100) {
-      const mensagemParcial = querLottoDesign
+      const diagnosticoFiltros = filtragem.etapas.length > 0
+        ? ' Filtros pós-design: ' + filtragem.etapas
+            .map(e => `${e.nome} -${e.removidas} (restam ${e.restantes})`)
+            .join(' · ') + '.'
+        : '';
+      const mensagemParcial = (querLottoDesign
         ? `Cobertura de t-subconjuntos parcial: ${coberturaPct.toFixed(2)}% (alvo 100%). O piso Lotto de ${tEfetivo} acerto(s) em todos os sorteios não foi verificado.`
-        : `Cobertura de t-subconjuntos parcial: ${coberturaPct.toFixed(2)}% (alvo 100%). A garantia de ${tEfetivo} acerto(s) para todos os sorteios não foi confirmada.`;
+        : `Cobertura de t-subconjuntos parcial: ${coberturaPct.toFixed(2)}% (alvo 100%). A garantia de ${tEfetivo} acerto(s) para todos os sorteios não foi confirmada.`)
+        + diagnosticoFiltros;
+      const distribuicaoAcertos = calcularDistribuicaoAcertos({
+        apostas,
+        universo: universoEfetivo,
+        excluidos,
+        fixos,
+        k,
+        m: fcfg.dezenasSorteadas,
+        condicional: garantiaCondicional,
+      });
       return NextResponse.json(
         {
           sucesso: false,
@@ -1620,12 +1740,14 @@ export async function POST(request: NextRequest) {
           totalApostas: apostas.length,
           cobertura,
           coberturaRestante,
+          distribuicaoAcertos,
           custo,
           modo,
           seedUsado: melhor.seed,
           t,
           tEfetivo,
           garantiaCondicional,
+          filtrosAplicados: filtragem.etapas,
           // Sem garantia confirmada: informa a tupla e a condição, mas não
           // rotula como garantia.
           tupla: { v: tc.v, k: tc.k, m: tc.m, t: tc.t },
@@ -1725,8 +1847,24 @@ export async function POST(request: NextRequest) {
       );
     }
     if (fcfg.avisoVolume && !coverInfo && maxApostas === 0 && universoEfetivo.length >= 40) avisos.push(fcfg.avisoVolume);
-    if (filtroRepetidas && removidasRepetidas > 0) {
-      avisos.push(`Filtro de repetidas removeu ${removidasRepetidas} aposta(s); a cobertura exibida já é a recalculada.`);
+    // Diagnóstico dos filtros pós-design: quantas apostas cada um removeu.
+    if (filtragem.etapas.length > 0) {
+      const detalhe = filtragem.etapas
+        .map(e => `${e.nome}: -${e.removidas} (restam ${e.restantes})`)
+        .join(' · ');
+      avisos.push(`Filtros pós-design aplicados sobre ${apostasBrutasFinal.length} aposta(s): ${detalhe}.`);
+    }
+    if (designPodado) {
+      const pisoTxt = pisoPodado !== null
+        ? `Piso re-verificado por força bruta sobre os ${lottoInfo?.alvos?.toLocaleString('pt-BR') ?? 'C(v′,m′)'} sorteios restantes: ${pisoPodado} acerto(s)`
+        : 'Piso não re-verificado (universo grande demais para varredura no request)';
+      const perda = pisoPodado !== null && pisoPodado < t
+        ? ` Os filtros reduziram o piso abaixo do alvo t=${t}.`
+        : '';
+      avisos.push(
+        `O Lotto design foi podado pelos filtros. ${pisoTxt}.${perda} ` +
+        'Isso é diferente de cobertura de t-subconjuntos: um lotto design nunca cobre todos os t-subconjuntos.',
+      );
     }
     if (modoReparo) {
       avisos.push(`Reparo de cobertura: +${reparoAdicionadas} aposta(s) válidas para restaurar 100% dos t-subconjuntos.`);
@@ -1738,9 +1876,6 @@ export async function POST(request: NextRequest) {
       if (filtrosExtrasNorm.comparativo) partes.push('comparativo');
       if (filtrosExtrasNorm.repetidos3) partes.push('repetidos dos 3 sorteios');
       if (partes.length > 0) avisos.push(`Filtros da tela aplicados: ${partes.join(', ')}.`);
-    }
-    if (removidasFiltrosTela > 0) {
-      avisos.push(`Removidas ${removidasFiltrosTela} aposta(s) que não passaram nos filtros da tela.`);
     }
     // No lotto design a cobertura de t-subconjuntos não é 100% por construção:
     // a garantia é sobre os sorteios possíveis, não sobre os t-subconjuntos.
@@ -1847,9 +1982,10 @@ export async function POST(request: NextRequest) {
       garantia: escolhido
         ? {
             tipo: escolhido.origem === 'cover' ? 'cover' : escolhido.origem === 'trivial' ? 'trivial' : 'lotto',
-            ok: escolhido.piso >= t,
-            piso: escolhido.piso,
-            alvos: nCombinacoes(tc.v, tc.m),
+            // Poda por filtros: vale o piso re-verificado, não o declarado.
+            ok: (pisoPodado ?? escolhido.piso) >= t,
+            piso: pisoPodado ?? escolhido.piso,
+            alvos: pisoPodado !== null && lottoInfo ? lottoInfo.alvos : nCombinacoes(tc.v, tc.m),
             falhas: 0,
             tupla: tuplaFinal,
             p: probCondicao,
@@ -1880,6 +2016,7 @@ export async function POST(request: NextRequest) {
       seeds: seedsEfetivas,
       filtroRepetidas,
       removidasRepetidas,
+      filtrosAplicados: etapasFiltro.length > 0 ? filtragem.etapas : undefined,
       aviso: avisos.length ? avisos.join(' | ') : undefined,
       backtest: backtestFinal,
       tempoGeracaoMs: Date.now() - inicioRequisicao,

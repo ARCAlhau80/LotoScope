@@ -7,6 +7,7 @@ import type { DashboardData } from '@/types';
 import type { AnaliseGruposData } from '@/lib/analise-grupos';
 import type { FiltrosSnapshot } from '@/lib/analise-filtros';
 import { LOTERIAS } from '@/lib/lottery-config';
+import type { EstadosSelecao } from '@/lib/selecao-numeros';
 import { DrawnNumbersProvider } from '@/lib/DrawnNumbersContext';
 import TopBar from '@/components/TopBar';
 import HeroSection from '@/components/HeroSection';
@@ -33,6 +34,7 @@ import RankingCombinacoesSection from '@/components/RankingCombinacoesSection';
 import ApostadorSection from '@/components/ApostadorSection';
 import JanelaAlvoSection from '@/components/JanelaAlvoSection';
 import ValidadorEstatisticoSection from '@/components/ValidadorEstatisticoSection';
+import LotecaSection from '@/components/LotecaSection';
 
 function LoadingSkeleton() {
   return (
@@ -86,6 +88,8 @@ function HomePage() {
   const [concurso, setConcurso] = useState<number | undefined>(undefined);
   const [concursosDisponiveis, setConcursosDisponiveis] = useState<number[]>([]);
   const [filtrosGeracao, setFiltrosGeracao] = useState<FiltrosSnapshot | null>(null);
+  // Seleção (fixos/excluídos) compartilhada entre a janela alvo e a grade de geração.
+  const [estadosSelecao, setEstadosSelecao] = useState<EstadosSelecao>({});
 
   useEffect(() => {
     const l = searchParams.get('loteria');
@@ -111,7 +115,17 @@ function HomePage() {
     return () => ctrl.abort();
   }, []);
 
-  useEffect(() => fetchData(janela, loteria, concurso, poissonJanela), [fetchData, janela, loteria, concurso, poissonJanela]);
+  useEffect(() => {
+    // Loteca é loteria esportiva: não usa a tabela numérica do dashboard.
+    if (loteria === 'loteca') {
+      setLoading(false);
+      setError(null);
+      setData(null);
+      setGrupos(null);
+      return;
+    }
+    return fetchData(janela, loteria, concurso, poissonJanela);
+  }, [fetchData, janela, loteria, concurso, poissonJanela]);
 
   const handleJanelaChange = useCallback((valor: number) => {
     setJanela(valor);
@@ -133,6 +147,15 @@ function HomePage() {
     <div className="min-h-screen bg-base">
       <TopBar loteria={loteria} onLoteriaChange={handleLoteriaChange} />
       <main className="max-w-[1360px] mx-auto px-4 sm:px-5 py-4 sm:py-6">
+        {loteria === 'loteca' ? (
+          <>
+            <LotecaSection />
+            <div className="mt-6">
+              <ApostadorSection loteria="loteca" />
+            </div>
+          </>
+        ) : (
+          <>
         {loading && <LoadingSkeleton />}
 
         {error && (
@@ -193,6 +216,8 @@ function HomePage() {
                 concursoBase={data.ultimo_sorteio.concurso}
                 numerosBase={data.ultimo_sorteio.numeros}
                 onConcursoAlvoChange={setConcurso}
+                estados={estadosSelecao}
+                setEstados={setEstadosSelecao}
               />
             </div>
             {!LOTERIAS[loteria]?.is_positional && (
@@ -286,7 +311,7 @@ function HomePage() {
               <PalpiteSection palpite={data.palpite} previsao_combinada={data.previsao_combinada} loteria={loteria} />
             </div>
             <div className="animate-slide-up stagger-2">
-              <JogosDiversosSection loteria={loteria} concursoBase={concurso} concursoAtual={data.ultimo_sorteio.concurso} numerosSorteadosAtual={data.ultimo_sorteio.numeros} previsaoPosicional={data.previsao_posicional} previsaoTendencia={data.previsao_tendencia} previsaoColunas={data.previsao_colunas} quarentena={data.quarentena_posicoes ?? null} grupos={grupos} numerosQuentes={data.numeros_quentes} numerosMornos={data.numeros_mornos} numerosFrios={data.numeros_frios} ciclos={data.ciclos} transicaoQmf={data.transicao_qmf} repeticao3={data.repeticao_3sorteios} onFiltrosAplicados={setFiltrosGeracao} concursosDisponiveis={concursosDisponiveis} onConcursoChange={setConcurso} />
+              <JogosDiversosSection loteria={loteria} concursoBase={concurso} concursoAtual={data.ultimo_sorteio.concurso} numerosSorteadosAtual={data.ultimo_sorteio.numeros} previsaoPosicional={data.previsao_posicional} previsaoTendencia={data.previsao_tendencia} previsaoColunas={data.previsao_colunas} quarentena={data.quarentena_posicoes ?? null} grupos={grupos} numerosQuentes={data.numeros_quentes} numerosMornos={data.numeros_mornos} numerosFrios={data.numeros_frios} ciclos={data.ciclos} transicaoQmf={data.transicao_qmf} repeticao3={data.repeticao_3sorteios} onFiltrosAplicados={setFiltrosGeracao} concursosDisponiveis={concursosDisponiveis} onConcursoChange={setConcurso} estados={estadosSelecao} setEstados={setEstadosSelecao} />
             </div>
             {loteria === 'lotofacil' && data.ranking_combinacoes && (
               <div className="animate-slide-up stagger-8">
@@ -314,6 +339,8 @@ function HomePage() {
             </div>
             </Zone>
           </div>
+        )}
+          </>
         )}
       </main>
       <ChatBot janela={janela} loteria={loteria} concurso={concurso} />

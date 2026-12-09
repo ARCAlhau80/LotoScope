@@ -36,6 +36,9 @@ def main() -> int:
     if cfg is None:
         return _saida(args.json, success=False, error=f"Loteria desconhecida: {args.loteria}")
 
+    if args.loteria == "loteca":
+        return _main_loteca(args)
+
     try:
         jogos_brutos = parse_arquivo_jogos(args.caminho, tem_trevos=cfg.tem_trevos, mes_sorte=getattr(cfg, "mes_sorte", False))
     except (FormatoNaoSuportadoError, JogoInvalidoError) as e:
@@ -132,6 +135,97 @@ def main() -> int:
         return _saida(args.json, success=False, error=str(e))
     except SemJogosError as e:
         return _saida(args.json, success=False, error=str(e))
+    except Exception as e:
+        return _saida(args.json, success=False, error=f"Erro na automação: {e}")
+
+
+def _main_loteca(args) -> int:
+    """Fluxo específico da Loteca (volante de 14 jogos 1/X/2)."""
+    from shared.apostador.parser import parse_jogos_loteca_texto, validar_jogos_loteca
+
+    try:
+        texto = Path(args.caminho).read_text(encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        return _saida(args.json, success=False, error=f"Arquivo não encontrado: {args.caminho}")
+
+    jogos = parse_jogos_loteca_texto(texto)
+    resultado = validar_jogos_loteca(jogos)
+    invalidos = resultado["invalids"]
+    validos = resultado["validos"]
+
+    if invalidos:
+        return _saida(
+            args.json,
+            success=False,
+            error=f"{len(invalidos)} volante(s) inválido(s). Corrija e tente novamente.",
+            invalids=invalidos,
+        )
+    if not validos:
+        return _saida(args.json, success=False, error="Nenhum volante válido no arquivo.")
+
+    if args.dry_run:
+        return _saida(
+            args.json,
+            success=True,
+            dry_run=True,
+            loteria="loteca",
+            total_jogos=len(validos),
+            mensagem=f"Dry-run OK: {len(validos)} volante(s) seriam preenchidos.",
+        )
+
+    try:
+        from shared.apostador.automacao import criar_driver_attach, criar_driver_novo
+
+        if args.attach:
+            if not args.debug_port:
+                return _saida(args.json, success=False, error="--attach requer --debug-port (ex.: 9222)")
+            driver = criar_driver_attach(porta=args.debug_port)
+        else:
+            user_data_dir = args.user_data_dir or str(
+                Path(__file__).resolve().parent / "workflow-graph" / "chrome-profile"
+            )
+            driver = criar_driver_novo(user_data_dir=user_data_dir, headless=args.headless)
+
+        auto = AutomacaoCaixa(driver)
+        erro: Optional[str] = None
+        progresso = []
+        try:
+            auto.abrir_portal()
+            auto.realizar_apostas_loteca(
+                [v["palpites"] for v in validos],
+                progresso_callback=lambda p: progresso.append(p),
+            )
+        except Exception as e:
+            erro = f"Erro na automação: {e}"
+        finally:
+            if erro:
+                print(json.dumps({
+                    "success": False,
+                    "error": erro,
+                    "navegador_aberto": True,
+                    "mensagem": (
+                        "Erro ao preencher (provavelmente não está logado). "
+                        "Navegador mantido ABERTO — faça login no portal da Caixa e finalize manualmente."
+                    ),
+                }, ensure_ascii=False))
+                _aguardar(args)
+                return 1
+            print(json.dumps({
+                "success": True,
+                "loteria": "loteca",
+                "total_jogos": len(validos),
+                "progresso": progresso,
+                "navegador_aberto": True,
+                "mensagem": (
+                    f"{len(validos)} volante(s) preenchido(s). "
+                    "Navegador mantido ABERTO — faça login e finalize a compra no site da Caixa."
+                ),
+            }, ensure_ascii=False))
+            if args.fechar_ao_final:
+                auto.fechar()
+            else:
+                _aguardar(args)
+            return 0
     except Exception as e:
         return _saida(args.json, success=False, error=f"Erro na automação: {e}")
 

@@ -10,7 +10,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from shared.apostador.parser import parse_arquivo_jogos, validar_jogos, FormatoNaoSuportadoError, JogoInvalidoError
+from shared.apostador.parser import (
+    parse_arquivo_jogos,
+    validar_jogos,
+    parse_jogos_loteca_texto,
+    validar_jogos_loteca,
+    FormatoNaoSuportadoError,
+    JogoInvalidoError,
+)
 from shared.lottery_loader import get_loteria
 
 
@@ -20,6 +27,27 @@ def main() -> int:
     parser.add_argument("--loteria", default="lotofacil", help="ID da loteria (default: lotofacil)")
     parser.add_argument("--json", action="store_true", help="Saída em JSON")
     args = parser.parse_args()
+
+    if args.loteria == "loteca":
+        try:
+            texto = Path(args.caminho).read_text(encoding="utf-8", errors="replace")
+        except FileNotFoundError:
+            return _erro(f"Arquivo não encontrado: {args.caminho}")
+        jogos = parse_jogos_loteca_texto(texto)
+        resultado = validar_jogos_loteca(jogos)
+        saida = {
+            "success": True,
+            "loteria": "loteca",
+            "total_jogos": len(jogos),
+            "validos": resultado["validos"],
+            "invalids": resultado["invalids"],
+            "preco_base": 2.0,
+        }
+        if args.json:
+            print(json.dumps(saida, ensure_ascii=False))
+        else:
+            print(f"Loteca: {len(resultado['validos'])} volante(s) válido(s), {len(resultado['invalids'])} inválido(s)")
+        return 0
 
     cfg = get_loteria(args.loteria)
     if cfg is None:

@@ -55,13 +55,22 @@ export async function POST(request: NextRequest) {
     }
 
     const validos = result.validos ?? [];
-    const precoUnit = calcularPrecoAposta(loteria, validos[0]?.numeros?.length ?? cfg.numeros_por_jogo);
-    // Apostas múltiplas (ex.: Dia de Sorte 8-15 dezenas) custam C(n,7) × base.
-    const custoTotal = validos.reduce(
-      (soma: number, jogo: { numeros?: number[] }) =>
-        soma + calcularPrecoAposta(loteria, jogo.numeros?.length ?? cfg.numeros_por_jogo),
-      0,
-    );
+    const ehLoteca = loteria === 'loteca';
+    // Loteca: R$ 2,00 × 2^duplos × 3^triplos por volante.
+    const precoUnit = ehLoteca
+      ? 2
+      : calcularPrecoAposta(loteria, validos[0]?.numeros?.length ?? cfg.numeros_por_jogo);
+    const custoTotal = ehLoteca
+      ? validos.reduce(
+          (soma: number, jogo: { duplos?: number; triplos?: number }) =>
+            soma + 2 * Math.pow(2, jogo.duplos ?? 0) * Math.pow(3, jogo.triplos ?? 0),
+          0,
+        )
+      : validos.reduce(
+          (soma: number, jogo: { numeros?: number[] }) =>
+            soma + calcularPrecoAposta(loteria, jogo.numeros?.length ?? cfg.numeros_por_jogo),
+          0,
+        );
 
     return NextResponse.json({
       success: true,

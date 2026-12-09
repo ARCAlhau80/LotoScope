@@ -5,8 +5,12 @@ import { getLotteryConfig, LOTERIAS, LOTTERY_IDS, calcularPrecoAposta } from '@/
 
 interface JogoValidado {
   id: number;
-  numeros: number[];
+  numeros: (number | string)[];
   trevos?: number[];
+  /** Loteca: prognósticos por jogo (1/X/2). */
+  palpites?: string[][];
+  duplos?: number;
+  triplos?: number;
 }
 
 interface JogoInvalido {
@@ -132,7 +136,11 @@ export default function ApostadorSection({ loteria = 'lotofacil' }: ApostadorSec
   const precoUnit = parseResult?.preco_unitario ?? calcularPrecoAposta(loteriaSelecionada, cfg.numeros_por_aposta ?? cfg.numeros_por_jogo);
   const jogosExibidos = parseResult ? (parseResult.validos ?? []).slice(0, quantidade > 0 ? quantidade : undefined) : [];
   const custoTotal = parseResult
-    ? jogosExibidos.reduce((soma, jogo) => soma + calcularPrecoAposta(loteriaSelecionada, jogo.numeros.length), 0)
+    ? jogosExibidos.reduce((soma, jogo) => soma + (
+        loteriaSelecionada === 'loteca'
+          ? 2 * Math.pow(2, jogo.duplos ?? 0) * Math.pow(3, jogo.triplos ?? 0)
+          : calcularPrecoAposta(loteriaSelecionada, jogo.numeros.length)
+      ), 0)
     : 0;
 
   return (
@@ -181,7 +189,7 @@ export default function ApostadorSection({ loteria = 'lotofacil' }: ApostadorSec
         <input
           ref={fileInputRef}
           type="file"
-          accept=".txt,.csv,.xlsx"
+          accept={loteriaSelecionada === 'loteca' ? '.txt,.csv' : '.txt,.csv,.xlsx'}
           onChange={handleArquivoChange}
           className="hidden"
         />
@@ -243,9 +251,9 @@ export default function ApostadorSection({ loteria = 'lotofacil' }: ApostadorSec
                     <span className="text-xs font-semibold text-ink">Jogo {jogo.id}</span>
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    {jogo.numeros.map(n => (
-                      <span key={n}
-                        className="w-9 h-9 flex items-center justify-center rounded-md text-xs font-bold border bg-[rgba(129,140,248,0.12)] text-accent-2 border-[rgba(129,140,248,0.25)]">
+                    {jogo.numeros.map((n, idx) => (
+                      <span key={`${jogo.id}-${idx}-${n}`}
+                        className="min-w-9 h-9 px-1.5 flex items-center justify-center rounded-md text-xs font-bold border bg-[rgba(129,140,248,0.12)] text-accent-2 border-[rgba(129,140,248,0.25)]">
                         {n}
                       </span>
                     ))}

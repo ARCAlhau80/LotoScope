@@ -8,6 +8,7 @@ from shared.loterias.config_diadesorte import CONFIG_DIADESORTE
 from shared.loterias.config_timemania import CONFIG_TIMEMANIA
 from shared.loterias.config_supersete import CONFIG_SUPERSETE
 from shared.loterias.config_milionaria import CONFIG_MILIONARIA
+from shared.loterias.config_loteca import CONFIG_LOTECA
 from shared.loterias.atualizador_base import AtualizadorBase
 from shared.loterias.atualizador_lotofacil import AtualizadorLotofacil
 from shared.loterias.atualizador_megasena import AtualizadorMegaSena
@@ -18,3 +19,5 @@ from shared.loterias.atualizador_diadesorte import AtualizadorDiaDeSorte
 from shared.loterias.atualizador_timemania import AtualizadorTimemania
 from shared.loterias.atualizador_supersete import AtualizadorSuperSete
 from shared.loterias.atualizador_milionaria import AtualizadorMilionaria
+from shared.loterias.atualizador_loteca import AtualizadorLoteca
+from shared.loterias.atualizador_loteca_classificacao import AtualizadorClassificacaoLoteca
