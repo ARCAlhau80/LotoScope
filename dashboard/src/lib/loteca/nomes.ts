@@ -16,6 +16,13 @@ const EXONIMOS: Record<string, string> = {
   ATENAS: 'ATHENS',
   OLYMP: 'OLYMPIQUE',
   BORDEO: 'BORDEAUX',
+  PRAGA: 'PRAGUE',
+};
+
+/** Nomes completos equivalentes (sigla → nome usado pela ESPN). */
+const ALIAS: Record<string, string> = {
+  PSG: 'PARIS SAINT GERMAIN',
+  'PARIS SG': 'PARIS SAINT GERMAIN',
 };
 
 export function normalizarNomeTime(nome: string): string {
@@ -24,16 +31,19 @@ export function normalizarNomeTime(nome: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .toUpperCase()
     .replace(/[^A-Z0-9 ]/g, ' ');
-  return base
+  const canon = base
     .split(/\s+/)
-    .filter(t => t && !STOP.has(t))
-    .map(t => EXONIMOS[t] ?? t)
+    .filter((t) => t && !STOP.has(t))
+    .map((t) => EXONIMOS[t] ?? t)
     .join(' ')
     .trim();
+  return ALIAS[canon] ?? canon;
 }
 
 export function tokensNome(nome: string): string[] {
-  return normalizarNomeTime(nome).split(' ').filter(t => t.length >= 3);
+  return normalizarNomeTime(nome)
+    .split(' ')
+    .filter((t) => t.length >= 3);
 }
 
 function tokenCasa(a: string, b: string): boolean {
@@ -53,7 +63,7 @@ export function pontuarNome(a: string, b: string): number {
   const ta = tokensNome(a);
   const tb = tokensNome(b);
   if (!ta.length || !tb.length) return 0;
-  const inter = ta.filter(x => tb.some(y => tokenCasa(x, y))).length;
+  const inter = ta.filter((x) => tb.some((y) => tokenCasa(x, y))).length;
   return inter / Math.min(ta.length, tb.length);
 }
 

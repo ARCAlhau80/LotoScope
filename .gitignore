@@ -107,3 +107,6 @@ tools/covergen/obj/
 
 # Testes/browser tools
 .playwright-mcp/
+
+# agent-graph-flow local baselines/state
+.agf/

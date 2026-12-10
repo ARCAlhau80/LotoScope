@@ -2,8 +2,24 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseClassificacaoESPN, resolverConfronto } from './classificacao';
 import { construirEspaco, enumerarBola, indiceDoPonto, pontoDoIndice } from './espaco';
-import { construirModelo, forcaClassificacao, misturarComClassificacao, montarOdds, normalizarNomeTime, preverJogo } from './odds';
-import { custoBilhete, derivarPrognostico, expandirVolante, normalizarRestricao } from './regras';
+import {
+  construirModelo,
+  forcaClassificacao,
+  misturarComClassificacao,
+  montarOdds,
+  normalizarNomeTime,
+  preverJogo,
+} from './odds';
+import {
+  acertosAposta,
+  acertosVolante,
+  contarDuplosTriplos,
+  custoBilhete,
+  derivarPrognostico,
+  expandirVolante,
+  normalizarData,
+  normalizarRestricao,
+} from './regras';
 import type { ClassificacaoTime, ConcursoLoteca, JogoLoteca } from './tipos';
 import { empacotar, gerarSistema } from './sistema';
 import type { Prognostico, RestricaoJogo } from './tipos';
@@ -13,7 +29,7 @@ import { verificarSistema } from './verificar';
 function palpitesComLivres(livres: number[], tamanho: number): RestricaoJogo[] {
   const base: Prognostico[] = ['1', 'X', '2'];
   return Array.from({ length: JOGOS_LOTECA }, (_, i) =>
-    livres.includes(i) ? base.slice(0, tamanho) as Prognostico[] : ['1'] as Prognostico[],
+    livres.includes(i) ? (base.slice(0, tamanho) as Prognostico[]) : (['1'] as Prognostico[]),
   );
 }
 
@@ -36,7 +52,28 @@ test('normaliza e expande volante', () => {
   assert.deepEqual(normalizarRestricao(['x', '2', '2']), ['X', '2']);
   assert.deepEqual(normalizarRestricao([]), ['1']);
   const exp = expandirVolante([['1'], ['1', 'X'], ['2']]);
-  assert.deepEqual(exp, [['1', '1', '2'], ['1', 'X', '2']]);
+  assert.deepEqual(exp, [
+    ['1', '1', '2'],
+    ['1', 'X', '2'],
+  ]);
+});
+
+test('conta duplos e triplos do volante', () => {
+  assert.deepEqual(contarDuplosTriplos([['1'], ['1', 'X'], ['1', 'X', '2'], ['2']]), {
+    duplos: 1,
+    triplos: 1,
+  });
+  assert.deepEqual(contarDuplosTriplos([['1'], ['2']]), { duplos: 0, triplos: 0 });
+});
+
+test('conta acertos por aposta e por volante', () => {
+  assert.equal(acertosAposta(['1', 'X', '2'], ['1', 'X', '1']), 2);
+  assert.equal(acertosVolante([['1'], ['1', 'X'], ['2']], ['1', '2', '2']), 2);
+});
+
+test('normaliza data dd/mm/aaaa com e sem hora', () => {
+  assert.equal(normalizarData('05/12/2026 00:00:00'), '2026-12-05');
+  assert.equal(normalizarData('2026-12-09'), '2026-12-09');
 });
 
 test('espaço: índice e ponto são inversos', () => {
@@ -54,7 +91,7 @@ test('bola de raio 1 tem 1 + soma das alternativas', () => {
   const e = construirEspaco(opcoes);
   const ponto = pontoDoIndice(e, 0);
   const vistos = new Set<number>();
-  enumerarBola(e, ponto, 1, idx => vistos.add(idx));
+  enumerarBola(e, ponto, 1, (idx) => vistos.add(idx));
   assert.equal(vistos.size, 3);
   assert.equal(e.total, 4);
 });
@@ -67,7 +104,7 @@ test('verificação: 1 aposta não cobre raio 1; 2 cobrem', () => {
   assert.equal(um.completo, false);
 
   const outro = base.slice();
-  outro[0] = opcoes[0].find(p => p !== outro[0]) as Prognostico;
+  outro[0] = opcoes[0].find((p) => p !== outro[0]) as Prognostico;
   const dois = verificarSistema([base, outro], 13, opcoes, { espaco: e });
   assert.equal(dois.completo, true);
   assert.equal(dois.cobertos, e.total);
@@ -87,7 +124,7 @@ test('geração: 4 jogos livres (3 opções) fecha garantia 13', () => {
   for (const v of r.sistema.volantes) {
     for (const ap of expandirVolante(v.palpites)) expansao.add(ap.join(''));
   }
-  const original = new Set(r.sistema.apostas.map(a => a.join('')));
+  const original = new Set(r.sistema.apostas.map((a) => a.join('')));
   assert.deepEqual([...expansao].sort(), [...original].sort());
 });
 
@@ -109,7 +146,7 @@ function concursoFake(numero: number, data: string, gc: number, gf: number): Con
     concursoProximo: null,
     dataProximo: null,
     jogos,
-    resultados: jogos.map(j => j.resultado as Prognostico),
+    resultados: jogos.map((j) => j.resultado as Prognostico),
     finalizado: true,
     premios: [],
     origem: 'caixa',
@@ -167,7 +204,9 @@ test('mistura com classificação desloca para o mais forte e soma 1', () => {
 
 test('força da classificação cresce com o aproveitamento', () => {
   assert.equal(forcaClassificacao(null), 0.5);
-  assert.ok(forcaClassificacao(classif('A', 'bra.1', 1, 60, 30)) > forcaClassificacao(classif('B', 'bra.1', 20, 10, 30)));
+  assert.ok(
+    forcaClassificacao(classif('A', 'bra.1', 1, 60, 30)) > forcaClassificacao(classif('B', 'bra.1', 20, 10, 30)),
+  );
 });
 
 function jogoFake(mandante: string, visitante: string): JogoLoteca {
@@ -209,24 +248,28 @@ test('resolve Athletico-PR pelo nome com H', () => {
 
 test('parseia classificação da ESPN', () => {
   const json = {
-    children: [{
-      standings: {
-        entries: [{
-          team: { displayName: 'Flamengo' },
-          stats: [
-            { name: 'gamesPlayed', value: 38 },
-            { name: 'wins', value: 24 },
-            { name: 'ties', value: 10 },
-            { name: 'losses', value: 4 },
-            { name: 'points', value: 82 },
-            { name: 'pointsFor', value: 76 },
-            { name: 'pointsAgainst', value: 33 },
-            { name: 'pointDifferential', value: 43 },
-            { name: 'rank', value: 1 },
+    children: [
+      {
+        standings: {
+          entries: [
+            {
+              team: { displayName: 'Flamengo' },
+              stats: [
+                { name: 'gamesPlayed', value: 38 },
+                { name: 'wins', value: 24 },
+                { name: 'ties', value: 10 },
+                { name: 'losses', value: 4 },
+                { name: 'points', value: 82 },
+                { name: 'pointsFor', value: 76 },
+                { name: 'pointsAgainst', value: 33 },
+                { name: 'pointDifferential', value: 43 },
+                { name: 'rank', value: 1 },
+              ],
+            },
           ],
-        }],
+        },
       },
-    }],
+    ],
   };
   const r = parseClassificacaoESPN(json, 'bra.1', '2026');
   assert.equal(r.length, 1);

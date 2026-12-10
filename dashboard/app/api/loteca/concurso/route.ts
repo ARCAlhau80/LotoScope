@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchConcursoAtual, fetchConcursoCaixa, limparCacheLoteca } from '@/lib/loteca/caixa';
+import { enriquecerComPlacarESPN, limparCachePlacarESPN } from '@/lib/loteca/espn-placar';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -7,7 +8,10 @@ export const maxDuration = 60;
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    if (searchParams.get('refresh') === '1') limparCacheLoteca();
+    if (searchParams.get('refresh') === '1') {
+      limparCacheLoteca();
+      limparCachePlacarESPN();
+    }
     const raw = searchParams.get('concurso');
     const concurso = raw ? Number(raw) : undefined;
     if (raw && (!Number.isInteger(concurso) || (concurso as number) <= 0)) {
@@ -15,7 +19,10 @@ export async function GET(request: NextRequest) {
     }
     // Sem parâmetro: devolve o concurso ATUAL/aberto (programação), não o
     // último sorteado — é o que o apostador precisa para fazer o volante.
-    const data = concurso ? await fetchConcursoCaixa(concurso) : await fetchConcursoAtual();
+    const base = concurso ? await fetchConcursoCaixa(concurso) : await fetchConcursoAtual();
+    // Durante a execução, completa com o placar parcial da ESPN. O resultado
+    // oficial (Caixa) continua sendo a fonte de verdade.
+    const data = await enriquecerComPlacarESPN(base).catch(() => base);
     return NextResponse.json({ sucesso: true, ...data });
   } catch (error: any) {
     return NextResponse.json(

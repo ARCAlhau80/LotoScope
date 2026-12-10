@@ -6,6 +6,9 @@ export const PROGNOSTICOS: readonly Prognostico[] = ['1', 'X', '2'] as const;
 
 export const JOGOS_LOTECA = 14;
 
+/** Situação de um jogo conforme a fonte de placar (ESPN). */
+export type SituacaoJogo = 'agendado' | 'em_andamento' | 'encerrado';
+
 export interface JogoLoteca {
   /** Ordem oficial no volante (1..14). */
   sequencial: number;
@@ -19,6 +22,10 @@ export interface JogoLoteca {
   resultado: Prognostico | null;
   /** true quando a Caixa definiu o resultado por sorteio (jogo não realizado). */
   sorteado: boolean;
+  /** Situação do jogo quando o placar veio de fonte externa (ESPN). */
+  situacao?: SituacaoJogo;
+  /** Minuto/relógio ao vivo (ex.: "67'") quando em andamento. */
+  minuto?: string | null;
 }
 
 export interface PremioFaixaLoteca {
@@ -46,6 +53,12 @@ export interface ConcursoLoteca {
   dataFimRealizacaoJogos?: string | null;
   /** true quando o concurso veio da programação (ainda não sorteado). */
   programado?: boolean;
+  /** true quando os placares por jogo vieram de fonte externa (ESPN). */
+  parcial?: boolean;
+  /** Quantos jogos já têm resultado definido (oficial ou parcial). */
+  jogosEncerrados?: number;
+  /** Quantos jogos estão em andamento no momento da consulta. */
+  jogosAoVivo?: number;
 }
 
 /** Conjunto de prognósticos permitidos por jogo (1, 2 ou 3 valores). */

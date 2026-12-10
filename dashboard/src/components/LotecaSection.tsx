@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BacktestLotecaResultado } from '@/lib/loteca/backtest';
 import { resolverConfronto } from '@/lib/loteca/classificacao';
 import type { OddsJogo } from '@/lib/loteca/odds';
-import { acertosAposta, custoBilhete, PRECO_SIMPLES } from '@/lib/loteca/regras';
-import type { ClassificacaoTime, ConcursoLoteca, Prognostico, RestricaoJogo, SistemaLoteca, VolanteLoteca } from '@/lib/loteca/tipos';
+import { custoBilhete, PRECO_SIMPLES } from '@/lib/loteca/regras';
+import type { ClassificacaoTime, ConcursoLoteca, Prognostico, RestricaoJogo, SistemaLoteca } from '@/lib/loteca/tipos';
 import { JOGOS_LOTECA, PROGNOSTICOS } from '@/lib/loteca/tipos';
+import { Card, LinhaConferencia, LinhaOdds, NUM, PainelParcial, Volante } from './loteca/LotecaUi';
 
 interface RespostaSistema {
   sucesso: boolean;
@@ -52,20 +53,14 @@ interface RespostaConferir {
 
 type ModoClassificacao = 'auto' | 'on' | 'off';
 
-const NUM = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 function palpitesIniciais(): RestricaoJogo[] {
   return Array.from({ length: JOGOS_LOTECA }, () => ['1'] as RestricaoJogo);
-}
-
-function rotuloConjunto(p: RestricaoJogo): string {
-  return p.length === 1 ? p[0] : p.join('');
 }
 
 function favoritosDe(odds: Record<string, OddsJogo> | null): RestricaoJogo[] {
   return Array.from({ length: JOGOS_LOTECA }, (_, i) => {
     const o = odds?.[String(i + 1)];
-    return o ? [o.favorito] as RestricaoJogo : ['1'] as RestricaoJogo;
+    return o ? ([o.favorito] as RestricaoJogo) : (['1'] as RestricaoJogo);
   });
 }
 
@@ -109,7 +104,10 @@ export default function LotecaSection() {
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
 
   const [sistema, setSistema] = useState<SistemaLoteca | null>(null);
-  const [integral, setIntegral] = useState<{ totalApostas: number; custo: number } | null>(null);
+  const [integral, setIntegral] = useState<{
+    totalApostas: number;
+    custo: number;
+  } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [gerando, setGerando] = useState(false);
   const [erroGeracao, setErroGeracao] = useState<string | null>(null);
@@ -162,36 +160,41 @@ export default function LotecaSection() {
     }
   }, []);
 
-  const carregar = useCallback(async (concurso?: number) => {
-    setLoading(true);
-    setError(null);
-    setSistema(null);
-    setIntegral(null);
-    setAviso(null);
-    setBacktest(null);
-    setOdds(null);
-    setOddsFonte(null);
-    setOddsUsouClassificacao(false);
-    customizadoRef.current = false;
-    try {
-      const qs = concurso ? `?concurso=${concurso}` : '';
-      const res = await fetch(`/api/loteca/concurso${qs}`);
-      const json = await res.json();
-      if (!res.ok || !json.sucesso) throw new Error(json.error || `HTTP ${res.status}`);
-      setDados(json as ConcursoLoteca);
-      setConcursoInput(String(json.concurso));
-      setPalpites(palpitesIniciais());
-      void carregarOdds(json.concurso);
-      void carregarClassificacao(json.data ?? null);
-    } catch (e: any) {
-      setError(e?.message || 'Falha ao carregar a Loteca.');
-      setDados(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [carregarOdds, carregarClassificacao]);
+  const carregar = useCallback(
+    async (concurso?: number) => {
+      setLoading(true);
+      setError(null);
+      setSistema(null);
+      setIntegral(null);
+      setAviso(null);
+      setBacktest(null);
+      setOdds(null);
+      setOddsFonte(null);
+      setOddsUsouClassificacao(false);
+      customizadoRef.current = false;
+      try {
+        const qs = concurso ? `?concurso=${concurso}` : '';
+        const res = await fetch(`/api/loteca/concurso${qs}`);
+        const json = await res.json();
+        if (!res.ok || !json.sucesso) throw new Error(json.error || `HTTP ${res.status}`);
+        setDados(json as ConcursoLoteca);
+        setConcursoInput(String(json.concurso));
+        setPalpites(palpitesIniciais());
+        void carregarOdds(json.concurso);
+        void carregarClassificacao(json.data ?? null);
+      } catch (e: any) {
+        setError(e?.message || 'Falha ao carregar a Loteca.');
+        setDados(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [carregarOdds, carregarClassificacao],
+  );
 
-  useEffect(() => { void carregar(); }, [carregar]);
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
 
   useEffect(() => {
     let cancelado = false;
@@ -204,9 +207,13 @@ export default function LotecaSection() {
           setFuturos(Array.isArray(json.futuros) ? json.futuros : []);
           setUltimoConcurso(Number(json.ultimo) || null);
         }
-      } catch { /* seletor fica só com o campo manual */ }
+      } catch {
+        /* seletor fica só com o campo manual */
+      }
     })();
-    return () => { cancelado = true; };
+    return () => {
+      cancelado = true;
+    };
   }, []);
 
   const { duplos, triplos } = useMemo(() => {
@@ -225,22 +232,22 @@ export default function LotecaSection() {
 
   const alternar = useCallback((jogo: number, p: Prognostico) => {
     customizadoRef.current = true;
-    setPalpites(prev => {
-      const next = prev.map(x => [...x] as RestricaoJogo);
+    setPalpites((prev) => {
+      const next = prev.map((x) => [...x] as RestricaoJogo);
       const atual = new Set(next[jogo]);
       if (atual.has(p)) {
         if (atual.size > 1) atual.delete(p);
       } else {
         atual.add(p);
       }
-      next[jogo] = PROGNOSTICOS.filter(x => atual.has(x));
+      next[jogo] = PROGNOSTICOS.filter((x) => atual.has(x));
       return next;
     });
   }, []);
 
   const definirSimples = useCallback((jogo: number, p: Prognostico) => {
     customizadoRef.current = true;
-    setPalpites(prev => prev.map((x, i) => (i === jogo ? [p] as RestricaoJogo : x)));
+    setPalpites((prev) => prev.map((x, i) => (i === jogo ? ([p] as RestricaoJogo) : x)));
   }, []);
 
   const usarFavoritos = useCallback(() => {
@@ -291,70 +298,73 @@ export default function LotecaSection() {
     }
   }, [sistema]);
 
-  const baixarTxt = useCallback((tipo: 'volantes' | 'simples') => {
-    if (!sistema) return;
-    const linhas: string[] = [
-      `# LotoScope - Loteca - Concurso ${dados?.concurso ?? ''}`,
-      `# Garantia: ${sistema.garantia} (${sistema.condicional ? 'condicional ao volante' : 'incondicional'}) | ${sistema.totalApostas} apostas | R$ ${NUM(sistema.custo)}`,
-      tipo === 'volantes'
-        ? '# Um volante por linha. Duplos/triplos aparecem juntos (ex.: 1X). 1=mandante, X=empate, 2=visitante.'
-        : '# Apostas simples (uma linha por aposta). 1=mandante, X=empate, 2=visitante.',
-    ];
-    if (tipo === 'volantes') {
-      for (const v of sistema.volantes) linhas.push(v.palpites.map(p => p.join('')).join(' '));
-    } else {
-      for (const a of sistema.apostas) linhas.push(a.join(' '));
-    }
-    const blob = new Blob([linhas.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `loteca-${dados?.concurso ?? 'concurso'}-${tipo}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }, [sistema, dados]);
-
-  const conferir = useCallback(async (params: {
-    apostas?: Prognostico[][];
-    volantes?: RestricaoJogo[][];
-    manual?: string;
-    resultado?: string;
-  }) => {
-    setConferindo(true);
-    setErroConferir(null);
-    setConferencia(null);
-    try {
-      const body: any = {};
-      const resManual = (params.resultado ?? confResultado).trim().toUpperCase();
-      if (resManual.length === JOGOS_LOTECA && /^[1X2]+$/.test(resManual)) {
-        body.resultado = resManual;
+  const baixarTxt = useCallback(
+    (tipo: 'volantes' | 'simples') => {
+      if (!sistema) return;
+      const linhas: string[] = [
+        `# LotoScope - Loteca - Concurso ${dados?.concurso ?? ''}`,
+        `# Garantia: ${sistema.garantia} (${sistema.condicional ? 'condicional ao volante' : 'incondicional'}) | ${sistema.totalApostas} apostas | R$ ${NUM(sistema.custo)}`,
+        tipo === 'volantes'
+          ? '# Um volante por linha. Duplos/triplos aparecem juntos (ex.: 1X). 1=mandante, X=empate, 2=visitante.'
+          : '# Apostas simples (uma linha por aposta). 1=mandante, X=empate, 2=visitante.',
+      ];
+      if (tipo === 'volantes') {
+        for (const v of sistema.volantes) linhas.push(v.palpites.map((p) => p.join('')).join(' '));
       } else {
-        const n = Number(confConcurso) || ultimoConcurso || 0;
-        if (!n) throw new Error('Informe o concurso ou um resultado manual de 14 posições.');
-        body.concurso = n;
+        for (const a of sistema.apostas) linhas.push(a.join(' '));
       }
-      if (params.manual) {
-        body.apostas = [params.manual.trim().toUpperCase()];
-      } else {
-        if (params.apostas?.length) body.apostas = params.apostas;
-        if (params.volantes?.length) body.volantes = params.volantes;
-      }
-      const res = await fetch('/api/loteca/conferir', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+      const blob = new Blob([linhas.join('\n') + '\n'], {
+        type: 'text/plain;charset=utf-8',
       });
-      const json = await res.json();
-      if (!res.ok || !json.sucesso) throw new Error(json.error || `HTTP ${res.status}`);
-      setConferencia(json as RespostaConferir);
-    } catch (e: any) {
-      setErroConferir(e?.message || 'Falha ao conferir a aposta.');
-    } finally {
-      setConferindo(false);
-    }
-  }, [confConcurso, confResultado, ultimoConcurso]);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `loteca-${dados?.concurso ?? 'concurso'}-${tipo}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    },
+    [sistema, dados],
+  );
+
+  const conferir = useCallback(
+    async (params: { apostas?: Prognostico[][]; volantes?: RestricaoJogo[][]; manual?: string; resultado?: string }) => {
+      setConferindo(true);
+      setErroConferir(null);
+      setConferencia(null);
+      try {
+        const body: any = {};
+        const resManual = (params.resultado ?? confResultado).trim().toUpperCase();
+        if (resManual.length === JOGOS_LOTECA && /^[1X2]+$/.test(resManual)) {
+          body.resultado = resManual;
+        } else {
+          const n = Number(confConcurso) || ultimoConcurso || 0;
+          if (!n) throw new Error('Informe o concurso ou um resultado manual de 14 posições.');
+          body.concurso = n;
+        }
+        if (params.manual) {
+          body.apostas = [params.manual.trim().toUpperCase()];
+        } else {
+          if (params.apostas?.length) body.apostas = params.apostas;
+          if (params.volantes?.length) body.volantes = params.volantes;
+        }
+        const res = await fetch('/api/loteca/conferir', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.sucesso) throw new Error(json.error || `HTTP ${res.status}`);
+        setConferencia(json as RespostaConferir);
+      } catch (e: any) {
+        setErroConferir(e?.message || 'Falha ao conferir a aposta.');
+      } finally {
+        setConferindo(false);
+      }
+    },
+    [confConcurso, confResultado, ultimoConcurso],
+  );
 
   useEffect(() => {
     if (!confConcurso && ultimoConcurso) setConfConcurso(String(ultimoConcurso));
@@ -380,11 +390,21 @@ export default function LotecaSection() {
   }, [syncQtd]);
 
   const melhorAcertoAtual = useMemo(() => {
-    if (!dados?.finalizado || !sistema) return null;
-    const res = dados.resultados;
+    if (!dados || !sistema) return null;
+    const conhecidos = dados.jogos.map((j) => j.resultado);
+    const totalConhecidos = conhecidos.filter(Boolean).length;
+    if (totalConhecidos === 0) return null;
     let melhor = 0;
-    for (const ap of sistema.apostas) melhor = Math.max(melhor, acertosAposta(ap, res));
-    return melhor;
+    for (const ap of sistema.apostas) {
+      let n = 0;
+      for (let i = 0; i < ap.length; i++) if (conhecidos[i] && ap[i] === conhecidos[i]) n++;
+      melhor = Math.max(melhor, n);
+    }
+    return {
+      melhor,
+      totalConhecidos,
+      completo: totalConhecidos === JOGOS_LOTECA,
+    };
   }, [dados, sistema]);
 
   const opcoesConcursos = useMemo(() => {
@@ -405,11 +425,7 @@ export default function LotecaSection() {
     return [...map.values()].sort((a, b) => a.liga.localeCompare(b.liga) || a.posicao - b.posicao);
   }, [classificacao, dados]);
 
-  const maxConcurso = Math.max(
-    ultimoConcurso ?? 0,
-    ...(futuros.length ? futuros : [0]),
-    dados?.concurso ?? 0,
-  );
+  const maxConcurso = Math.max(ultimoConcurso ?? 0, ...(futuros.length ? futuros : [0]), dados?.concurso ?? 0);
 
   return (
     <div className="animate-fade-in space-y-4">
@@ -435,11 +451,14 @@ export default function LotecaSection() {
             </button>
             <select
               value={dados?.concurso ?? ''}
-              onChange={e => { const n = Number(e.target.value); if (Number.isInteger(n) && n > 0) void carregar(n); }}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (Number.isInteger(n) && n > 0) void carregar(n);
+              }}
               className="px-2 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg min-w-[110px]"
               title="Navegar pelos concursos"
             >
-              {opcoesConcursos.map(c => (
+              {opcoesConcursos.map((c) => (
                 <option key={c} value={c}>
                   {c}
                   {futuros.includes(c) ? ' (futuro)' : c === ultimoConcurso ? ' (último sorteado)' : ''}
@@ -456,12 +475,15 @@ export default function LotecaSection() {
             </button>
             <input
               value={concursoInput}
-              onChange={e => setConcursoInput(e.target.value)}
+              onChange={(e) => setConcursoInput(e.target.value)}
               placeholder="nº"
               className="w-20 px-2 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg focus:outline-none focus:border-[#818cf8]"
             />
             <button
-              onClick={() => { const n = Number(concursoInput); if (Number.isInteger(n) && n > 0) void carregar(n); }}
+              onClick={() => {
+                const n = Number(concursoInput);
+                if (Number.isInteger(n) && n > 0) void carregar(n);
+              }}
               className="px-3 py-2 rounded-lg text-xs font-semibold text-accent-2 border border-[rgba(129,140,248,0.35)] hover:bg-[#818cf8]/10"
             >
               Buscar
@@ -481,13 +503,16 @@ export default function LotecaSection() {
             <span>
               {dados.finalizado
                 ? '✅ resultado publicado'
-                : dados.programado
-                  ? '📅 programação (aguardando resultado)'
-                  : '⏳ aguardando resultado'}
+                : dados.parcial
+                  ? `⚽ parcial · ${dados.jogosEncerrados ?? 0}/${JOGOS_LOTECA} encerrados${dados.jogosAoVivo ? ` · ${dados.jogosAoVivo} ao vivo` : ''}`
+                  : dados.programado
+                    ? '📅 programação (aguardando resultado)'
+                    : '⏳ aguardando resultado'}
             </span>
-            {dados.programado && dados.dataFimApostas ? (
-              <span className="text-amber-200">Apostas até {dados.dataFimApostas}</span>
+            {dados.parcial && !dados.finalizado ? (
+              <span className="text-amber-200">placar via ESPN · resultado oficial pendente</span>
             ) : null}
+            {dados.programado && dados.dataFimApostas ? <span className="text-amber-200">Apostas até {dados.dataFimApostas}</span> : null}
             {dados.programado && (dados.dataInicioRealizacaoJogos || dados.dataFimRealizacaoJogos) ? (
               <span>
                 Jogos {dados.dataInicioRealizacaoJogos ?? '?'} a {dados.dataFimRealizacaoJogos ?? '?'}
@@ -495,14 +520,16 @@ export default function LotecaSection() {
             ) : null}
             {dados.concursoProximo ? (
               <button onClick={() => void carregar(dados.concursoProximo as number)} className="text-accent-2 hover:underline">
-                Próximo oficial: {dados.concursoProximo}{dados.dataProximo ? ` (${dados.dataProximo})` : ''}
+                Próximo oficial: {dados.concursoProximo}
+                {dados.dataProximo ? ` (${dados.dataProximo})` : ''}
               </button>
             ) : null}
             {oddsLoading ? (
               <span className="text-muted">calculando odds...</span>
             ) : odds ? (
               <span className="text-accent-2">
-                odds: {oddsFonte}{oddsFonte === 'modelo' ? ' (histórico)' : ' (casas de aposta)'}
+                odds: {oddsFonte}
+                {oddsFonte === 'modelo' ? ' (histórico)' : ' (casas de aposta)'}
                 {oddsUsouClassificacao && classificacaoFonte ? ` · classificação: ${classificacaoFonte.toUpperCase()}` : ''}
               </span>
             ) : oddsErro ? (
@@ -517,7 +544,7 @@ export default function LotecaSection() {
                 min={1}
                 max={300}
                 value={syncQtd}
-                onChange={e => setSyncQtd(Math.max(1, Math.min(300, Number(e.target.value) || 1)))}
+                onChange={(e) => setSyncQtd(Math.max(1, Math.min(300, Number(e.target.value) || 1)))}
                 className="w-16 px-2 py-1 rounded bg-white/5 border border-white/10 text-fg"
                 title="Quantos concursos recentes salvar no banco"
               />
@@ -540,9 +567,7 @@ export default function LotecaSection() {
         </div>
       )}
 
-      {error && !loading && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">{error}</div>
-      )}
+      {error && !loading && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">{error}</div>}
 
       {dados && !loading && (
         <>
@@ -566,7 +591,8 @@ export default function LotecaSection() {
               {dados.jogos.map((jogo, i) => {
                 const conjunto = palpites[i] ?? ['1'];
                 const oficial = jogo.resultado;
-                const acertou = dados.finalizado && oficial ? conjunto.includes(oficial) : null;
+                const acertou = oficial ? conjunto.includes(oficial) : null;
+                const temPlacar = jogo.golCasa != null && jogo.golFora != null;
                 const odd = odds?.[String(jogo.sequencial)];
                 const conf = classificacao ? resolverConfronto(jogo, classificacao) : null;
                 return (
@@ -576,27 +602,40 @@ export default function LotecaSection() {
                       <div className={`text-right text-sm ${acertou === true ? 'text-emerald-300' : 'text-fg'}`}>
                         {jogo.mandante}
                         {conf ? (
-                          <span className="ml-1 text-[10px] font-normal text-muted" title={`${conf.casa.time} · ${conf.casa.liga} · ${conf.casa.pontos} pts em ${conf.casa.jogos} jogos`}>
+                          <span
+                            className="ml-1 text-[10px] font-normal text-muted"
+                            title={`${conf.casa.time} · ${conf.casa.liga} · ${conf.casa.pontos} pts em ${conf.casa.jogos} jogos`}
+                          >
                             {conf.casa.posicao}º·{conf.casa.pontos}
                           </span>
                         ) : null}
                       </div>
                       <div className="text-[11px] text-muted text-center min-w-[46px]">
-                        {dados.finalizado && jogo.golCasa != null && jogo.golFora != null
-                          ? `${jogo.golCasa}×${jogo.golFora}`
-                          : '×'}
-                        {oficial ? <div className="text-[10px] text-accent-2">{oficial}{jogo.sorteado ? ' (sorteio)' : ''}</div> : null}
+                        {temPlacar ? `${jogo.golCasa}×${jogo.golFora}` : '×'}
+                        {oficial ? (
+                          <div className="text-[10px] text-accent-2">
+                            {oficial}
+                            {jogo.sorteado ? ' (sorteio)' : ''}
+                          </div>
+                        ) : null}
+                        {jogo.situacao === 'em_andamento' ? (
+                          <div className="text-[10px] text-amber-300">● {jogo.minuto ?? 'ao vivo'}</div>
+                        ) : null}
+                        {jogo.situacao === 'encerrado' && !dados.finalizado ? <div className="text-[9px] text-muted">parcial</div> : null}
                       </div>
                       <div className={`text-sm ${acertou === true ? 'text-emerald-300' : 'text-fg'}`}>
                         {jogo.visitante}
                         {conf ? (
-                          <span className="ml-1 text-[10px] font-normal text-muted" title={`${conf.fora.time} · ${conf.fora.liga} · ${conf.fora.pontos} pts em ${conf.fora.jogos} jogos`}>
+                          <span
+                            className="ml-1 text-[10px] font-normal text-muted"
+                            title={`${conf.fora.time} · ${conf.fora.liga} · ${conf.fora.pontos} pts em ${conf.fora.jogos} jogos`}
+                          >
                             {conf.fora.posicao}º·{conf.fora.pontos}
                           </span>
                         ) : null}
                       </div>
                       <div className="flex gap-1">
-                        {PROGNOSTICOS.map(p => {
+                        {PROGNOSTICOS.map((p) => {
                           const ativo = conjunto.includes(p);
                           const ehOficial = dados.finalizado && oficial === p;
                           const favorito = odd?.favorito === p;
@@ -630,10 +669,7 @@ export default function LotecaSection() {
 
           {timesDoConcurso.length > 0 && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-              <button
-                onClick={() => setMostrarClassificacao(v => !v)}
-                className="text-xs font-semibold text-ink"
-              >
+              <button onClick={() => setMostrarClassificacao((v) => !v)} className="text-xs font-semibold text-ink">
                 {mostrarClassificacao ? '▾' : '▸'} Classificação formal
                 <span className="ml-2 font-normal text-muted">
                   {classificacaoFonte ? classificacaoFonte.toUpperCase() : ''} · {timesDoConcurso.length} times do concurso
@@ -655,15 +691,19 @@ export default function LotecaSection() {
                       </tr>
                     </thead>
                     <tbody>
-                      {timesDoConcurso.map(t => (
+                      {timesDoConcurso.map((t) => (
                         <tr key={`${t.liga}|${t.time}`} className="border-t border-white/5">
                           <td className="py-0.5 pr-3 text-muted">{t.liga}</td>
                           <td className="py-0.5 pr-3 text-fg font-medium">{t.posicao}º</td>
                           <td className="py-0.5 pr-3 text-fg">{t.time}</td>
                           <td className="py-0.5 pr-3">{t.pontos}</td>
                           <td className="py-0.5 pr-3">{t.jogos}</td>
-                          <td className="py-0.5 pr-3">{t.vitorias}-{t.empates}-{t.derrotas}</td>
-                          <td className="py-0.5 pr-3">{t.golsPro}:{t.golsContra}</td>
+                          <td className="py-0.5 pr-3">
+                            {t.vitorias}-{t.empates}-{t.derrotas}
+                          </td>
+                          <td className="py-0.5 pr-3">
+                            {t.golsPro}:{t.golsContra}
+                          </td>
                           <td className="py-0.5">{t.saldo > 0 ? `+${t.saldo}` : t.saldo}</td>
                         </tr>
                       ))}
@@ -681,10 +721,14 @@ export default function LotecaSection() {
                 <span className="text-[11px] text-muted">Garantia de acertos</span>
                 <select
                   value={garantia}
-                  onChange={e => setGarantia(Number(e.target.value))}
+                  onChange={(e) => setGarantia(Number(e.target.value))}
                   className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg"
                 >
-                  {[14, 13, 12, 11, 10, 9].map(g => <option key={g} value={g}>{g} acertos</option>)}
+                  {[14, 13, 12, 11, 10, 9].map((g) => (
+                    <option key={g} value={g}>
+                      {g} acertos
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="flex flex-col gap-1">
@@ -692,7 +736,7 @@ export default function LotecaSection() {
                 <input
                   type="number"
                   value={seed}
-                  onChange={e => setSeed(Number(e.target.value) || 0)}
+                  onChange={(e) => setSeed(Number(e.target.value) || 0)}
                   className="w-20 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg"
                 />
               </label>
@@ -702,7 +746,7 @@ export default function LotecaSection() {
                   type="number"
                   value={maxApostas}
                   min={0}
-                  onChange={e => setMaxApostas(Math.max(0, Number(e.target.value) || 0))}
+                  onChange={(e) => setMaxApostas(Math.max(0, Number(e.target.value) || 0))}
                   className="w-24 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg"
                 />
               </label>
@@ -710,7 +754,7 @@ export default function LotecaSection() {
                 <span className="text-[11px] text-muted">Classificação no modelo</span>
                 <select
                   value={usarClassificacao}
-                  onChange={e => {
+                  onChange={(e) => {
                     const v = e.target.value as ModoClassificacao;
                     setUsarClassificacao(v);
                     usarClassificacaoRef.current = v;
@@ -726,27 +770,29 @@ export default function LotecaSection() {
               </label>
               <div className="ml-auto flex items-center gap-3">
                 <div className="text-right text-xs text-muted">
-                  <div>Seu volante: <strong className="text-fg">{apostasIntegral.toLocaleString('pt-BR')}</strong> apostas</div>
+                  <div>
+                    Seu volante: <strong className="text-fg">{apostasIntegral.toLocaleString('pt-BR')}</strong> apostas
+                  </div>
                   <div>R$ {NUM(custoIntegral)}</div>
                 </div>
                 <button
                   onClick={() => void gerar()}
                   disabled={gerando}
                   className="px-4 py-2 rounded-lg text-sm font-semibold text-white transition-all disabled:opacity-50"
-                  style={{ background: 'linear-gradient(135deg,#6366f1,#818cf8)' }}
+                  style={{
+                    background: 'linear-gradient(135deg,#6366f1,#818cf8)',
+                  }}
                 >
                   {gerando ? 'Gerando...' : 'Gerar sistema reduzido'}
                 </button>
               </div>
             </div>
             <div className="mt-2 text-[11px] text-muted">
-              {duplos} duplo(s) · {triplos} triplo(s) · preço oficial R$ {PRECO_SIMPLES.toFixed(2)} por aposta simples
-              (2^duplos × 3^triplos).
+              {duplos} duplo(s) · {triplos} triplo(s) · preço oficial R$ {PRECO_SIMPLES.toFixed(2)} por aposta simples (2^duplos ×
+              3^triplos).
             </div>
             {erroGeracao && (
-              <div className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-xs text-rose-200">
-                {erroGeracao}
-              </div>
+              <div className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-xs text-rose-200">{erroGeracao}</div>
             )}
           </div>
 
@@ -755,11 +801,10 @@ export default function LotecaSection() {
             <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
               {semFechamento && (
                 <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-100">
-                  Você marcou <strong>1 prognóstico por jogo</strong> (nenhum duplo/triplo). Isso é{' '}
-                  <strong>1 aposta simples</strong> — não é um fechamento. Para gerar um sistema reduzido, crie
-                  duplos/triplos: clique de novo em um prognóstico para um <strong>duplo</strong> (2 opções) ou marque
-                  os três para um <strong>triplo</strong>. Ex.: 5 duplos → volante de 32 apostas; o sistema reduzido
-                  costuma cair para ~8 apostas garantindo 13 acertos <em>dentro</em> do volante.
+                  Você marcou <strong>1 prognóstico por jogo</strong> (nenhum duplo/triplo). Isso é <strong>1 aposta simples</strong> — não
+                  é um fechamento. Para gerar um sistema reduzido, crie duplos/triplos: clique de novo em um prognóstico para um{' '}
+                  <strong>duplo</strong> (2 opções) ou marque os três para um <strong>triplo</strong>. Ex.: 5 duplos → volante de 32
+                  apostas; o sistema reduzido costuma cair para ~8 apostas garantindo 13 acertos <em>dentro</em> do volante.
                 </div>
               )}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -779,23 +824,26 @@ export default function LotecaSection() {
 
               {semFechamento ? (
                 <div className="text-xs text-muted">
-                  Cobertura: 1 ponto (o seu palpite). Se acertar os 14, são 14 acertos; cada erro reduz 1.
-                  Para ter garantia de 13 com margem, marque duplos/triplos.
+                  Cobertura: 1 ponto (o seu palpite). Se acertar os 14, são 14 acertos; cada erro reduz 1. Para ter garantia de 13 com
+                  margem, marque duplos/triplos.
                 </div>
               ) : (
                 <div className="text-xs text-muted">
                   Cobertura verificada: <strong className="text-fg">{sistema.cobertura.cobertos.toLocaleString('pt-BR')}</strong>
-                  {' / '}{sistema.cobertura.total.toLocaleString('pt-BR')}
-                  {' '}({sistema.cobertura.completo ? '100%' : `${((sistema.cobertura.cobertos / Math.max(1, sistema.cobertura.total)) * 100).toFixed(2)}%`})
-                  {sistema.cobertura.piorAcertos >= 0 ? ` · pior caso: ${sistema.cobertura.piorAcertos} acertos` : ''}
+                  {' / '}
+                  {sistema.cobertura.total.toLocaleString('pt-BR')} (
+                  {sistema.cobertura.completo
+                    ? '100%'
+                    : `${((sistema.cobertura.cobertos / Math.max(1, sistema.cobertura.total)) * 100).toFixed(2)}%`}
+                  ){sistema.cobertura.piorAcertos >= 0 ? ` · pior caso: ${sistema.cobertura.piorAcertos} acertos` : ''}
                   {sistema.jogosLivres.length > 0 ? ` · jogos livres: ${sistema.jogosLivres.join(', ')}` : ''}
                 </div>
               )}
 
               {!semFechamento && (
                 <div className="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2">
-                  Garantia CONDICIONAL ao volante: vale para qualquer resultado <em>dentro</em> dos palpites marcados
-                  (simples precisam estar certos; duplos/triplos precisam conter o resultado). Cobrir 13 acertos em
+                  Garantia CONDICIONAL ao volante: vale para qualquer resultado <em>dentro</em> dos palpites marcados (simples precisam
+                  estar certos; duplos/triplos precisam conter o resultado). Cobrir 13 acertos em
                   <em> todos</em> os resultados possíveis exigiria ~165 mil apostas simples (inviável).
                   {aviso ? ` · ${aviso}` : ''}
                 </div>
@@ -805,7 +853,9 @@ export default function LotecaSection() {
                 <div>
                   <div className="text-xs font-semibold text-ink mb-2">Volantes para preencher ({sistema.volantes.length})</div>
                   <div className="max-h-80 overflow-y-auto space-y-1">
-                    {sistema.volantes.map((v, idx) => <Volante key={idx} indice={idx + 1} volante={v} />)}
+                    {sistema.volantes.map((v, idx) => (
+                      <Volante key={idx} indice={idx + 1} volante={v} />
+                    ))}
                   </div>
                 </div>
               )}
@@ -814,7 +864,9 @@ export default function LotecaSection() {
                 <button
                   onClick={() => baixarTxt('volantes')}
                   className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-all hover:brightness-110"
-                  style={{ background: 'linear-gradient(135deg,#10b981,#34d399)' }}
+                  style={{
+                    background: 'linear-gradient(135deg,#10b981,#34d399)',
+                  }}
                 >
                   ⬇ Baixar .txt (volantes)
                 </button>
@@ -831,10 +883,11 @@ export default function LotecaSection() {
                 >
                   {rodandoBacktest ? 'Rodando backtest...' : 'Backtest (últimos 20 concursos)'}
                 </button>
-                {melhorAcertoAtual !== null && (
+                {melhorAcertoAtual && (
                   <span className="text-xs text-muted">
                     Melhor acerto deste sistema no concurso {dados.concurso}:{' '}
-                    <strong className="text-fg">{melhorAcertoAtual}</strong>
+                    <strong className="text-fg">{melhorAcertoAtual.melhor}</strong>
+                    {melhorAcertoAtual.completo ? null : ` em ${melhorAcertoAtual.totalConhecidos}/${JOGOS_LOTECA} jogos conhecidos`}
                   </span>
                 )}
               </div>
@@ -845,16 +898,26 @@ export default function LotecaSection() {
                     Backtest · {backtest.concursos} concursos · custo R$ {NUM(backtest.custoPorConcurso)}/concurso
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted">
-                    <span>Média: <strong className="text-fg">{backtest.media.toFixed(2)}</strong></span>
-                    <span>Melhor: <strong className="text-fg">{backtest.melhor}</strong></span>
-                    <span>Pior: <strong className="text-fg">{backtest.pior}</strong></span>
-                    {backtest.faixas.map(f => (
-                      <span key={f.faixa}>≥{f.acertos}: <strong className="text-fg">{f.concursos}</strong> ({f.percentual.toFixed(1)}%)</span>
+                    <span>
+                      Média: <strong className="text-fg">{backtest.media.toFixed(2)}</strong>
+                    </span>
+                    <span>
+                      Melhor: <strong className="text-fg">{backtest.melhor}</strong>
+                    </span>
+                    <span>
+                      Pior: <strong className="text-fg">{backtest.pior}</strong>
+                    </span>
+                    {backtest.faixas.map((f) => (
+                      <span key={f.faixa}>
+                        ≥{f.acertos}: <strong className="text-fg">{f.concursos}</strong> ({f.percentual.toFixed(1)}%)
+                      </span>
                     ))}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
-                    {backtest.distribuicao.map(d => (
-                      <span key={d.acertos}>{d.acertos} acertos: {d.ocorrencias}× ({d.percentual.toFixed(1)}%)</span>
+                    {backtest.distribuicao.map((d) => (
+                      <span key={d.acertos}>
+                        {d.acertos} acertos: {d.ocorrencias}× ({d.percentual.toFixed(1)}%)
+                      </span>
                     ))}
                   </div>
                 </div>
@@ -868,7 +931,7 @@ export default function LotecaSection() {
               <span className="text-xs font-semibold text-ink">Conferir contra um concurso</span>
               <input
                 value={confConcurso}
-                onChange={e => setConfConcurso(e.target.value.replace(/[^0-9]/g, ''))}
+                onChange={(e) => setConfConcurso(e.target.value.replace(/[^0-9]/g, ''))}
                 placeholder="nº"
                 className="w-24 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg"
               />
@@ -876,7 +939,9 @@ export default function LotecaSection() {
                 onClick={() => void conferir({ apostas: sistema?.apostas })}
                 disabled={!sistema || conferindo}
                 className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white disabled:opacity-50"
-                style={{ background: 'linear-gradient(135deg,#6366f1,#818cf8)' }}
+                style={{
+                  background: 'linear-gradient(135deg,#6366f1,#818cf8)',
+                }}
               >
                 {conferindo ? 'Conferindo...' : 'Conferir sistema'}
               </button>
@@ -892,7 +957,14 @@ export default function LotecaSection() {
             <div className="flex flex-wrap items-center gap-2">
               <input
                 value={confResultado}
-                onChange={e => setConfResultado(e.target.value.toUpperCase().replace(/[^1X2]/g, '').slice(0, JOGOS_LOTECA))}
+                onChange={(e) =>
+                  setConfResultado(
+                    e.target.value
+                      .toUpperCase()
+                      .replace(/[^1X2]/g, '')
+                      .slice(0, JOGOS_LOTECA),
+                  )
+                }
                 placeholder="resultado manual 1X2… (14)"
                 className="w-56 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg font-mono tracking-widest"
               />
@@ -904,7 +976,14 @@ export default function LotecaSection() {
             <div className="flex flex-wrap items-center gap-2">
               <input
                 value={apostaManual}
-                onChange={e => setApostaManual(e.target.value.toUpperCase().replace(/[^1X2]/g, '').slice(0, JOGOS_LOTECA))}
+                onChange={(e) =>
+                  setApostaManual(
+                    e.target.value
+                      .toUpperCase()
+                      .replace(/[^1X2]/g, '')
+                      .slice(0, JOGOS_LOTECA),
+                  )
+                }
                 placeholder="aposta manual 1X2… (14)"
                 className="w-56 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg font-mono tracking-widest"
               />
@@ -915,9 +994,7 @@ export default function LotecaSection() {
               >
                 Conferir aposta manual
               </button>
-              <span className="text-[10px] text-muted">
-                Comparação por posição (jogo 1..14), independente dos times.
-              </span>
+              <span className="text-[10px] text-muted">Comparação por posição (jogo 1..14), independente dos times.</span>
             </div>
 
             {erroConferir && (
@@ -934,7 +1011,7 @@ export default function LotecaSection() {
                   <span className="text-xs text-muted">
                     melhor acerto: <strong className="text-fg">{conferencia.melhorAcerto}</strong>
                   </span>
-                  {conferencia.faixas.map(f => (
+                  {conferencia.faixas.map((f) => (
                     <span key={f.acertos} className="text-xs text-muted">
                       {f.acertos === 14 ? '14 acertos' : '≥13'}: <strong className="text-fg">{f.quantidade}</strong>
                     </span>
@@ -942,16 +1019,19 @@ export default function LotecaSection() {
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {conferencia.resultado.map((r, i) => (
-                    <span key={i} className="w-7 h-7 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-200 flex items-center justify-center">
+                    <span
+                      key={i}
+                      className="w-7 h-7 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-200 flex items-center justify-center"
+                    >
                       {r}
                     </span>
                   ))}
                 </div>
                 <div className="max-h-64 overflow-y-auto space-y-1">
-                  {conferencia.apostas.map(a => (
+                  {conferencia.apostas.map((a) => (
                     <LinhaConferencia key={`a${a.indice}`} rotulo={`Aposta ${a.indice}`} palpites={a.palpites} acertos={a.acertos} />
                   ))}
-                  {conferencia.volantes.map(v => (
+                  {conferencia.volantes.map((v) => (
                     <LinhaConferencia key={`v${v.indice}`} rotulo={`Volante ${v.indice}`} palpites={v.palpites} acertos={v.acertos} />
                   ))}
                 </div>
@@ -959,21 +1039,28 @@ export default function LotecaSection() {
             )}
           </div>
 
+          <PainelParcial concurso={dados} />
+
           {/* Resultado oficial */}
           {dados.finalizado && dados.resultados.length === JOGOS_LOTECA && (
             <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
               <div className="text-xs font-semibold text-emerald-200 mb-1">Resultado oficial</div>
               <div className="flex flex-wrap gap-1.5">
                 {dados.resultados.map((r, i) => (
-                  <span key={i} className="w-7 h-7 rounded-md bg-white/5 border border-white/10 text-xs font-bold text-fg flex items-center justify-center">
+                  <span
+                    key={i}
+                    className="w-7 h-7 rounded-md bg-white/5 border border-white/10 text-xs font-bold text-fg flex items-center justify-center"
+                  >
                     {r}
                   </span>
                 ))}
               </div>
               {dados.premios.length > 0 && (
                 <div className="mt-2 text-[11px] text-muted">
-                  {dados.premios.map(p => (
-                    <div key={p.faixa}>{p.descricao}: {p.ganhadores.toLocaleString('pt-BR')} ganhador(es) · R$ {NUM(p.valor)}</div>
+                  {dados.premios.map((p) => (
+                    <div key={p.faixa}>
+                      {p.descricao}: {p.ganhadores.toLocaleString('pt-BR')} ganhador(es) · R$ {NUM(p.valor)}
+                    </div>
                   ))}
                 </div>
               )}
@@ -981,98 +1068,6 @@ export default function LotecaSection() {
           )}
         </>
       )}
-    </div>
-  );
-}
-
-function LinhaOdds({ odd }: { odd: OddsJogo }) {
-  const itens: { p: '1' | 'X' | '2'; odd: number; prob: number }[] = [
-    { p: '1', odd: odd.oddCasa, prob: odd.casa },
-    { p: 'X', odd: odd.oddEmpate, prob: odd.empate },
-    { p: '2', odd: odd.oddFora, prob: odd.fora },
-  ];
-  return (
-    <div className="mt-1 ml-8 flex flex-wrap items-center gap-3 text-[10px] text-muted">
-      <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10">
-        odds: {odd.fonte}{odd.neutro ? ' · neutro' : ''}
-      </span>
-      {itens.map(it => (
-        <span key={it.p} className={odd.favorito === it.p ? 'text-accent-2 font-semibold' : ''}>
-          {it.p} {it.odd.toFixed(2)} <span className="opacity-70">({(it.prob * 100).toFixed(0)}%)</span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function Card({ titulo, valor, sub, destaque }: { titulo: string; valor: string; sub?: string; destaque?: 'ok' | 'warn' }) {
-  return (
-    <div className="rounded-xl bg-white/5 p-3 text-center">
-      <div className="text-[10px] text-muted">{titulo}</div>
-      <div className={`text-base font-bold ${destaque === 'warn' ? 'text-amber-200' : 'text-fg'}`}>{valor}</div>
-      {sub && <div className={`text-[10px] ${destaque === 'warn' ? 'text-amber-200' : 'text-muted'}`}>{sub}</div>}
-    </div>
-  );
-}
-
-function rotuloPalpite(p: Prognostico | RestricaoJogo): string {
-  return Array.isArray(p) ? (p.length === 1 ? p[0] : p.join('')) : p;
-}
-
-function LinhaConferencia({
-  rotulo,
-  palpites,
-  acertos,
-}: {
-  rotulo: string;
-  palpites: (Prognostico | RestricaoJogo)[];
-  acertos: number;
-}) {
-  const cor = acertos >= 14 ? 'text-emerald-300' : acertos >= 13 ? 'text-amber-200' : 'text-muted';
-  return (
-    <div className="flex items-center gap-2 rounded border border-white/10 bg-white/[0.02] px-2 py-1">
-      <span className="text-[10px] text-muted w-16 shrink-0">{rotulo}</span>
-      <div className="flex flex-wrap gap-0.5">
-        {palpites.map((p, i) => (
-          <span
-            key={i}
-            className="min-w-[18px] h-5 px-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-bold text-fg flex items-center justify-center"
-            title={`Jogo ${i + 1}`}
-          >
-            {rotuloPalpite(p)}
-          </span>
-        ))}
-      </div>
-      <span className={`ml-auto text-xs font-bold ${cor}`}>{acertos}</span>
-    </div>
-  );
-}
-
-function Volante({ indice, volante }: { indice: number; volante: VolanteLoteca }) {
-  const custo = custoBilhete(volante.duplos, volante.triplos);
-  return (
-    <div className="rounded-lg border border-white/10 bg-white/[0.02] px-2 py-1.5">
-      <div className="flex items-center justify-between text-[11px] text-muted mb-1">
-        <span className="font-semibold text-ink">#{indice}</span>
-        <span>
-          {volante.triplos > 0 ? `${volante.triplos}T ` : ''}
-          {volante.duplos > 0 ? `${volante.duplos}D ` : ''}
-          · {volante.apostasSimples} apostas · R$ {NUM(custo)}
-        </span>
-      </div>
-      <div className="flex flex-wrap gap-1">
-        {volante.palpites.map((p, i) => (
-          <span
-            key={i}
-            className={`min-w-[24px] h-6 px-1 rounded text-[11px] font-bold flex items-center justify-center border ${
-              p.length > 1 ? 'bg-[#818cf8]/20 text-accent-2 border-[#818cf8]/40' : 'bg-white/5 text-fg border-white/10'
-            }`}
-            title={`Jogo ${i + 1}`}
-          >
-            {rotuloConjunto(p)}
-          </span>
-        ))}
-      </div>
     </div>
   );
 }

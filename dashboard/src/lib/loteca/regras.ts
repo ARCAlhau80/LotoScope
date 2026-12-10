@@ -26,7 +26,7 @@ export function normalizarData(valor: unknown): string | null {
   if (valor == null) return null;
   if (valor instanceof Date) return isNaN(valor.getTime()) ? null : valor.toISOString().slice(0, 10);
   const s = String(valor).trim();
-  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:[ T].*)?$/);
   if (br) return `${br[3]}-${br[2]}-${br[1]}`;
   const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
@@ -43,10 +43,13 @@ export function normalizarRestricao(valor: unknown): RestricaoJogo {
     if (p === '1' || p === 'X' || p === '2') vistos.add(p as Prognostico);
   }
   if (vistos.size === 0) return ['1'];
-  return PROGNOSTICOS.filter(p => vistos.has(p));
+  return PROGNOSTICOS.filter((p) => vistos.has(p));
 }
 
-export function contarDuplosTriplos(palpites: RestricaoJogo[]): { duplos: number; triplos: number } {
+export function contarDuplosTriplos(palpites: RestricaoJogo[]): {
+  duplos: number;
+  triplos: number;
+} {
   let duplos = 0;
   let triplos = 0;
   for (const p of palpites) {
