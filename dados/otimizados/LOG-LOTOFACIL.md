@@ -15,7 +15,7 @@ Custo: R$ 3,50 por aposta de 15 dezenas.
 | 01/01/2027 | 2 fixos (L(23,13,13,9)): LDDr QLatino 21-dez-2023 | **23** | **R$ 80,50** | (9, 0, 1144066) | substitui 33 blocos; LB 7 |
 | 01/01/2027 | 3 fixos (L(22,12,12,8)): LDDr Alessandro Jurcovich 23-mag-2018 | **15** | **R$ 52,50** | (8, 0, 646646) | substitui 26 blocos; LB 5 |
 | 01/01/2027 | 5 fixos (L(20,10,10,6)): LDDr known design rebuilt 16-mag-2018 | **6** | **R$ 21,00** | (6, 0, 184756) | substitui 10 blocos; LB 4 |
-| 01/01/2027 | 4 fixos (L(21,11,11,7)): WLS wlsm2big16 (F4G seed 23, 336 s → 14; F4I seed 31, 300 s → 13) | **13** | **R$ 45,50** | (7, 0, 352716) | substitui 20 blocos; recorde LDDr 11 (WeEf sem arquivo livre) |
+| 01/01/2027 | 4 fixos (L(21,11,11,7)): WLS wlsm2big16 (F4G seed 23 → 14; F4I seed 31 → 13; F4P seed 44, 376 s → 12) | **12** | **R$ 42,00** | (7, 0, 352716) | substitui 20 blocos; recorde LDDr 11 (WeEf sem arquivo livre) |
 
 - `C(15,11)=1365` excedia o witness byte de 8 bits do `wlsm2big`; compilei `wlsm2big16.cpp` com witness `uint16`.
 - Rodada de 300 s (4 processos × 4 threads) chegou a 52 blocos parciais com **1 único sorteio descoberto** em 3 seeds.
