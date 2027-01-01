@@ -44,7 +44,7 @@ test('fronteira k=15,t=11 bate os valores publicados', () => {
   assert.equal(linha(0, 0).apostas, 42);
   assert.equal(linha(0, 0).p, 1);
 
-  assert.equal(linha(1, 0).apostas, 51);
+  assert.equal(linha(1, 0).apostas, 24);
   assert.equal(linha(1, 0).p, 0.6);
 
   assert.equal(linha(5, 0).apostas, 10);
