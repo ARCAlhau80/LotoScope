@@ -320,6 +320,7 @@ int main(int argc, char** argv) {
     double saveSecs = getenv("SAVE_SECS") ? atof(getenv("SAVE_SECS")) : 0, lastSave = -1e9, lastStatus = 0; int lastFullB = -1, lastSavedB = INT32_MAX;
     const char* dumpDir = getenv("DUMP_DIR");
     int dumpMax = getenv("DUMP_MAX") ? atoi(getenv("DUMP_MAX")) : 0;  // 0 = desligado
+    int lastDumpedBest = INT32_MAX;
     long best = unc.size();
     fprintf(stderr, "init: loaded %d blocks, C(v,m)=%llu, uncovered %ld\n", loaded, (unsigned long long)NM, best);
     auto start = chrono::steady_clock::now();
@@ -442,6 +443,29 @@ int main(int argc, char** argv) {
         }
         if (true) {   // checked every step: one step can take long on expensive instances
             double el = chrono::duration<double>(chrono::steady_clock::now() - start).count();
+            if (dumpDir && dumpMax > 0 && !unc.empty() && (int)unc.size() <= dumpMax
+                && (int)unc.size() < lastDumpedBest) {
+                char fn[512];
+                snprintf(fn, sizeof(fn), "%s/best_b%d_step%ld_u%zu.txt", dumpDir, b, step, unc.size());
+                FILE* fd = fopen(fn, "w");
+                if (fd) {
+                    int pts[128];
+                    fprintf(fd, "%d\n", b);
+                    for (int i = 0; i < b; ++i) {
+                        int n = pts_of(bm[i], pts);
+                        sort(pts, pts + n);
+                        for (int q = 0; q < n; ++q) fprintf(fd, "%d%c", pts[q] + 1, q + 1 == n ? '\n' : ' ');
+                    }
+                    fprintf(fd, "%zu\n", unc.size());
+                    for (size_t q = 0; q < unc.size(); ++q) {
+                        int n = pts_of(uncM[q], pts);
+                        sort(pts, pts + n);
+                        for (int w = 0; w < n; ++w) fprintf(fd, "%d%c", pts[w] + 1, w + 1 == n ? '\n' : ' ');
+                    }
+                    fclose(fd);
+                }
+                lastDumpedBest = (int)unc.size();
+            }
             if (el > secs || stopFlag) break;
             if (el - lastStatus >= 30) { lastStatus = el; fprintf(stderr, "status %.0fs: b=%d uncovered=%zu steps=%ld\n", el, b, unc.size(), step);
 #ifdef PROF

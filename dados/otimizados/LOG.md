@@ -14,6 +14,11 @@ Custo: R$ 6,00 por bloco (Mega-Sena).
 | 01/01/2027 | Fase 1 rodada 1 | C seed 41 (`BUMP_GROWTH=10 cands=2000 tenure=10`, ~382 s) | **8.322** | R$ 49.932 | (4, 0, 50063860) | **novo melhor**; best 3 uncovered |
 | 01/01/2027 | Fase 1 rodada 1 | D seed 51 (`LAZY=1`, ~338 s) | 8.323 | — | — | melhorou 1 |
 | 01/01/2027 | Fase 2 | dumps de near-miss (`wlsm2big_dump.exe`) + `fechar_nearmiss_v60.py` | em andamento | — | — | buscar troca 1→1 nos estados quase fechados |
+| 01/01/2027 | Fase 2 | 13 dumps `U=23..48` + 13 dumps `U=4..10`; fechamento 1→1 exaustivo (U=4, todos os 8321 blocos) e 2→2 nos 26 blocos de baixa cobertura | 8.322 | — | — | nenhum fechamento viável |
+| 01/01/2027 | Fase 3 rodada 2 | M seed 141 | 8.322 | — | — | best 5 uncovered |
+| 01/01/2027 | Fase 3 rodada 2 | N seed 151 (config C, 600 s, 4 threads) | **8.318** | R$ 49.908 | (4, 0, 50063860) | **novo melhor**; best 6 uncovered |
+| 01/01/2027 | Fase 3 rodada 2 | O seed 161 | 8.322 | — | — | best 4 uncovered |
+| 01/01/2027 | Fase 3 rodada 2 | P seed 171 (`LAZY=1`) | 8.322 | — | — | best 4 uncovered |
 
 Recorde público conhecido: **8.305** blocos. Limite inferior provado: **3.427**.
 Melhor local atual: **8.322** blocos (`dados/otimizados/60-6-6-4_8322.txt`).
