@@ -12,7 +12,10 @@ Requisitos:
 - O driver (Selenium) é injetável para permitir testes com driver fake.
 """
 
-from typing import Any, Callable, Dict, List, Optional
+import json
+import re
+import time
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 PORTAL_URL = "https://www.loteriasonline.caixa.gov.br/silce-web/#/home"
 PORTAL_BASE = PORTAL_URL.split("#/")[0]
@@ -37,6 +40,21 @@ LOTERIAS_ROTA: Dict[str, str] = {
 # fallback quando a rota padrão da modalidade retorna "indisponível".
 LOTERIAS_ROTA_ESPECIAL: Dict[str, str] = {
     "lotofacil": "lotofacil/especial",
+    "megasena": "mega-sena/especial",
+}
+
+# Mapeamento id da loteria -> código `modalidade` usado pelo portal no carrinho.
+LOTERIAS_MODALIDADE: Dict[str, str] = {
+    "lotofacil": "LOTOFACIL",
+    "megasena": "MEGA_SENA",
+    "quina": "QUINA",
+    "duplasena": "DUPLA_SENA",
+    "lotomania": "LOTOMANIA",
+    "timemania": "TIMEMANIA",
+    "diadesorte": "DIA_DE_SORTE",
+    "supersete": "SUPER_7",
+    "maismilionaria": "MAIS_MILIONARIA",
+    "loteca": "LOTECA",
 }
 
 DEFAULT_TIMEOUT = 30.0
@@ -104,23 +122,107 @@ class AutomacaoCaixa:
     def abrir_portal(self) -> None:
         self.driver.get(PORTAL_URL)
 
-    def navegar_para_loteria(self, loteria: str) -> None:
+    def _url_atual(self) -> str:
+        try:
+            return self.driver.current_url or ""
+        except Exception:
+            return ""
+
+    def _spa_carregado(self) -> bool:
+        """True se a página atual do portal já tem o SPA Angular carregado."""
+        try:
+            return bool(self.driver.execute_script(
+                "return !!(window.angular && document.querySelector('[ng-app], [ng-controller], .ng-scope'));"
+            ))
+        except Exception:
+            return False
+
+    def _aguardar_saida_fila(self, timeout: float = 300.0) -> None:
+        """Aguarda a Sala de Espera Virtual (FilaBRA) redirecionar de volta ao portal."""
+        fim = time.time() + timeout
+        while time.time() < fim:
+            atual = self._url_atual().lower()
+            if "filabra" not in atual:
+                return
+            time.sleep(2.0)
+
+    def _url_para_rota(self, rota: str) -> str:
+        """Monta a URL da rota preservando os tokens de fila/sessão da URL atual."""
+        rota_hash = f"#/{rota}"
+        atual = self._url_atual()
+        if atual.startswith(PORTAL_BASE) and "filabra" not in atual.lower():
+            base = atual.split("#", 1)[0]
+        else:
+            base = PORTAL_BASE
+        return base + rota_hash
+
+    def _navegar_rota(self, rota: str) -> None:
+        """Navega para a rota do SPA sem perder a sessão/fila já ativa.
+
+        - Se a fila virtual (FilaBRA) estiver aberta, aguarda o redirecionamento.
+        - Se a página atual já está na rota desejada, NÃO recarrega (mantém a
+          sessão logada e o token qfqid/qfts da URL).
+        - Se o SPA já está carregado no portal, troca apenas o hash.
+        """
+        rota_hash = f"#/{rota}"
+        if "filabra" in self._url_atual().lower():
+            self._aguardar_saida_fila()
+        atual = self._url_atual()
+        if atual.startswith(PORTAL_BASE):
+            if rota_hash in atual:
+                return
+            if self._spa_carregado():
+                try:
+                    self.driver.execute_script("window.location.hash = arguments[0];", rota_hash)
+                    time.sleep(0.4)
+                    return
+                except Exception:
+                    pass
+            self.driver.get(self._url_para_rota(rota))
+        else:
+            self.driver.get(PORTAL_BASE + rota_hash)
+        if "filabra" in self._url_atual().lower():
+            self._aguardar_saida_fila()
+            atual = self._url_atual()
+            if atual.startswith(PORTAL_BASE) and rota_hash not in atual:
+                if self._spa_carregado():
+                    try:
+                        self.driver.execute_script("window.location.hash = arguments[0];", rota_hash)
+                        time.sleep(0.4)
+                    except Exception:
+                        pass
+
+    def navegar_para_loteria(self, loteria: str, rota_especial: bool = False) -> None:
+        if rota_especial:
+            rota_esp = LOTERIAS_ROTA_ESPECIAL.get(loteria)
+            if not rota_esp:
+                raise LoteriaNaoSuportadaError(f"Concurso especial não suportado para: {loteria}")
+            self._navegar_rota(rota_esp)
+            if self.resolver_age_gate():
+                self.driver.get(self._url_para_rota(rota_esp))
+                if "filabra" in self._url_atual().lower():
+                    self._aguardar_saida_fila()
+            self.resolver_cookies()
+            return
         rota = LOTERIAS_ROTA.get(loteria)
         if not rota:
             raise LoteriaNaoSuportadaError(f"Loteria não suportada: {loteria}")
-        url = PORTAL_BASE + f"#/{rota}"
-        self.driver.get(url)
+        self._navegar_rota(rota)
         if self.resolver_age_gate():
             # O portal redireciona para a home após confirmar a idade;
             # é preciso navegar novamente para a loteria.
-            self.driver.get(url)
+            self.driver.get(self._url_para_rota(rota))
+            if "filabra" in self._url_atual().lower():
+                self._aguardar_saida_fila()
         if self._modalidade_indisponivel() and loteria in LOTERIAS_ROTA_ESPECIAL:
             # Modalidade indisponível na rota padrão: tenta o concurso
-            # especial (ex.: Lotofácil da Independência).
-            url_especial = PORTAL_BASE + f"#/{LOTERIAS_ROTA_ESPECIAL[loteria]}"
-            self.driver.get(url_especial)
+            # especial (ex.: Lotofácil da Independência / Mega-Sena Especial).
+            rota_especial = LOTERIAS_ROTA_ESPECIAL[loteria]
+            self._navegar_rota(rota_especial)
             if self.resolver_age_gate():
-                self.driver.get(url_especial)
+                self.driver.get(self._url_para_rota(rota_especial))
+                if "filabra" in self._url_atual().lower():
+                    self._aguardar_saida_fila()
         self.resolver_cookies()
 
     def _modalidade_indisponivel(self) -> bool:
@@ -277,9 +379,162 @@ class AutomacaoCaixa:
                     break
                 atual = novo
 
+    # ── Retomada de sessão: apostas já presentes no carrinho ──────────────
+    def _aguardar_overlay(self, timeout: float = 10.0) -> None:
+        """Aguarda o overlay de carregamento (#dimScreen) do SPA desaparecer."""
+        if not hasattr(self.driver, "session_id"):
+            return
+        fim = time.time() + timeout
+        while time.time() < fim:
+            try:
+                overlay = self.driver.find_element("id", "dimScreen")
+                if overlay is None or not overlay.is_displayed():
+                    return
+            except Exception:
+                return
+            time.sleep(0.1)
+
+    @staticmethod
+    def _extrair_jogo(jogo: Any) -> Tuple[List[int], List[int], Optional[int]]:
+        """Normaliza um jogo (dict ou lista de números) em (numeros, trevos, mes)."""
+        if isinstance(jogo, dict):
+            numeros = [int(n) for n in (jogo.get("numeros") or [])]
+            trevos = [int(t) for t in (jogo.get("trevos") or [])]
+            mes = jogo.get("mes")
+            return numeros, trevos, (int(mes) if mes is not None else None)
+        return [int(n) for n in jogo], [], None
+
+    @staticmethod
+    def _chave_aposta(numeros: List[int], trevos: Optional[List[int]] = None,
+                      mes: Optional[int] = None) -> Tuple[Tuple[int, ...], Tuple[int, ...], Optional[int]]:
+        """Chave de identidade da aposta (dezenas e trevos ordenados + mês, se houver)."""
+        nums = tuple(sorted(int(n) for n in (numeros or [])))
+        trv = tuple(sorted(int(t) for t in (trevos or [])))
+        return nums, trv, mes
+
+    def _ler_concurso_atual(self) -> Optional[int]:
+        """Lê o número do concurso exibido na página (ex.: 'Concurso nº 3100')."""
+        try:
+            body = self.driver.find_element("tag name", "body")
+            texto = body.text or ""
+            for padrao in (r"Concurso\s+n[º°o]?\s*:?\s*(\d{2,})", r"Concurso\s*:\s*(\d{2,})"):
+                m = re.search(padrao, texto, re.IGNORECASE)
+                if m:
+                    return int(m.group(1))
+        except Exception:
+            pass
+        return None
+
+    def ler_apostas_no_carrinho(self, loteria: Optional[str] = None,
+                                concurso: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Lê as apostas já inseridas no carrinho (para retomar sem duplicar).
+
+        Fonte principal: localStorage `ngStorage-apostasIncluidas` (lista completa
+        do carrinho, mantida pelo portal). Fallback: escopo Angular
+        `listaApostas` da seção "Apostas recentes".
+
+        Retorna lista de dicts: numeros, trevos, mes, modalidade, concurso.
+        Filtra por modalidade da loteria e, quando informado, pelo concurso atual.
+        """
+        dados_brutos = None
+        try:
+            bruto = self.driver.execute_script(
+                "return window.localStorage ? window.localStorage.getItem('ngStorage-apostasIncluidas') : null;"
+            )
+            if bruto:
+                dados_brutos = json.loads(bruto) if isinstance(bruto, str) else bruto
+        except Exception:
+            dados_brutos = None
+
+        if not isinstance(dados_brutos, list):
+            try:
+                bruto = self.driver.execute_script(
+                    "var el=document.querySelector('.volantes-box');"
+                    "if(!el || !window.angular) return null;"
+                    "var s=window.angular.element(el).scope();"
+                    "return JSON.stringify((s && s.listaApostas) || []);"
+                )
+                if bruto:
+                    dados_brutos = json.loads(bruto) if isinstance(bruto, str) else bruto
+            except Exception:
+                dados_brutos = None
+        if not isinstance(dados_brutos, list):
+            return []
+
+        modalidade_esperada = LOTERIAS_MODALIDADE.get(loteria) if loteria else None
+        apostas: List[Dict[str, Any]] = []
+        for item in dados_brutos:
+            if not isinstance(item, dict):
+                continue
+            numeros = item.get("numerosSelecionados") or item.get("numeros") or []
+            if not numeros:
+                continue
+            trevos = item.get("numerosSelecionadosMaisMilionariaTrevo") or item.get("trevos") or []
+            mes_obj = item.get("mesDeSorte")
+            mes = mes_obj.get("numero") if isinstance(mes_obj, dict) else item.get("mes")
+            mes = int(mes) if mes not in (None, 0, "") else None
+
+            modalidade = str(item.get("modalidade") or item.get("descricaoModalidade") or "")
+            if modalidade_esperada and modalidade and modalidade.upper() != modalidade_esperada:
+                continue
+
+            concurso_item = item.get("concursoAlvo", item.get("concurso"))
+            try:
+                concurso_item = int(concurso_item) if concurso_item is not None else None
+            except (TypeError, ValueError):
+                concurso_item = None
+            if concurso is not None and concurso_item is not None and concurso_item != concurso:
+                continue
+
+            apostas.append({
+                "numeros": [int(n) for n in numeros],
+                "trevos": [int(t) for t in trevos] if trevos else [],
+                "mes": mes,
+                "modalidade": modalidade,
+                "concurso": concurso_item,
+            })
+        return apostas
+
+    def _contar_apostas_no_carrinho(self) -> Optional[int]:
+        """Contagem rápida de apostas no carrinho (ou None se indisponível)."""
+        try:
+            n = self.driver.execute_script(
+                "try{var a=JSON.parse(window.localStorage.getItem('ngStorage-apostasIncluidas')||'[]');"
+                "return Array.isArray(a)?a.length:null;}catch(e){return null;}"
+            )
+            return int(n) if n is not None else None
+        except Exception:
+            return None
+
+    def _aguardar_aposta_no_carrinho(self, contagem_antes: Optional[int],
+                                     timeout: float = 8.0) -> bool:
+        """Aguarda o portal registrar a aposta recém-adicionada no carrinho."""
+        if contagem_antes is None:
+            return True
+        esperado = contagem_antes + 1
+        fim = time.time() + timeout
+        while time.time() < fim:
+            atual = self._contar_apostas_no_carrinho()
+            if atual is not None and atual >= esperado:
+                return True
+            time.sleep(0.15)
+        atual = self._contar_apostas_no_carrinho()
+        return atual is not None and atual >= esperado
+
+    def _aposta_esta_no_carrinho(self, chave: Tuple, loteria: str,
+                                 concurso: Optional[int]) -> bool:
+        try:
+            for aposta in self.ler_apostas_no_carrinho(loteria=loteria, concurso=concurso):
+                if self._chave_aposta(aposta["numeros"], aposta.get("trevos"), aposta.get("mes")) == chave:
+                    return True
+        except Exception:
+            pass
+        return False
+
     def preencher_volante(self, loteria: str, numeros: List[int], trevos: Optional[List[int]] = None) -> None:
         from selenium.webdriver.common.by import By
 
+        self._aguardar_overlay()
         self.fechar_alertas()
         self.ajustar_qtd_dezenas(loteria, len(numeros))
         for num in numeros:
@@ -296,6 +551,8 @@ class AutomacaoCaixa:
     def adicionar_ao_carrinho(self, loteria: str) -> None:
         from selenium.webdriver.common.by import By
 
+        self._aguardar_overlay()
+        self.fechar_alertas()
         el = self._esperar_elemento(By.ID, self._id_carrinho(loteria))
         self._rolar_ate_elemento(el)
         el.click()
@@ -303,6 +560,7 @@ class AutomacaoCaixa:
     def limpar_volante(self, loteria: str) -> None:
         from selenium.webdriver.common.by import By
 
+        self._aguardar_overlay()
         el = self._esperar_elemento(By.ID, self._id_limpar(loteria))
         self._rolar_ate_elemento(el)
         el.click()
@@ -370,35 +628,100 @@ class AutomacaoCaixa:
     def realizar_apostas(
         self,
         loteria: str,
-        jogos: List[List[int]],
+        jogos: List[Any],
         progresso_callback: Optional[Callable[[Dict], None]] = None,
         apagar_antes_de_cada_jogo: bool = True,
-    ) -> None:
+        rota_especial: bool = False,
+        retomar: bool = True,
+    ) -> Dict[str, Any]:
         """Preenche cada jogo no volante e adiciona ao carrinho.
 
         Para ANTES do pagamento/conferência e mantém o navegador ABERTO para o
         usuário conferir e finalizar. Exige sessão logada no perfil do Chrome.
+        `rota_especial=True` força a rota do concurso especial (ex.: Mega-Sena
+        Especial em #/mega-sena/especial).
+
+        Retomada (`retomar=True`, padrão): lê as apostas já presentes no
+        carrinho do portal, ignora os jogos já inseridos (comparando dezenas/
+        trevos ordenados e o concurso atual) e continua a partir do primeiro
+        restante, limpando eventual volante parcialmente preenchido.
+        Retorna um resumo: {"total", "inseridos", "ignorados"}.
         """
         if not jogos:
             raise SemJogosError("Nenhum jogo fornecido para aposta")
 
-        self.navegar_para_loteria(loteria)
+        self.navegar_para_loteria(loteria, rota_especial=rota_especial)
+
+        concurso_atual: Optional[int] = None
+        chaves_no_carrinho: Set[Tuple] = set()
+        if retomar:
+            concurso_atual = self._ler_concurso_atual()
+            for aposta in self.ler_apostas_no_carrinho(loteria=loteria, concurso=concurso_atual):
+                chaves_no_carrinho.add(
+                    self._chave_aposta(aposta["numeros"], aposta.get("trevos"), aposta.get("mes"))
+                )
+
+        total = len(jogos)
+        inseridos = 0
+        ignorados = 0
+
         for idx, jogo in enumerate(jogos, start=1):
-            if apagar_antes_de_cada_jogo:
+            numeros, trevos, mes = self._extrair_jogo(jogo)
+            chave = self._chave_aposta(numeros, trevos, mes)
+
+            if retomar and chave in chaves_no_carrinho:
+                ignorados += 1
+                if progresso_callback:
+                    progresso_callback({
+                        "jogo": idx,
+                        "total": total,
+                        "status": "ignorado",
+                        "motivo": "ja_no_carrinho",
+                    })
+                continue
+
+            ultimo_erro: Optional[Exception] = None
+            for tentativa in range(2):
                 try:
-                    self.limpar_volante(loteria)
-                except Exception:
-                    pass
-            if isinstance(jogo, dict):
-                numeros = jogo.get("numeros", [])
-                trevos = jogo.get("trevos") or []
-            else:
-                numeros = jogo
-                trevos = None
-            self.preencher_volante(loteria, numeros, trevos)
-            self.adicionar_ao_carrinho(loteria)
+                    if apagar_antes_de_cada_jogo or tentativa > 0:
+                        try:
+                            self.limpar_volante(loteria)
+                        except Exception:
+                            pass
+                    self.preencher_volante(loteria, numeros, trevos)
+                    contagem_antes = self._contar_apostas_no_carrinho() if retomar else None
+                    self.adicionar_ao_carrinho(loteria)
+                    if retomar and not self._aguardar_aposta_no_carrinho(contagem_antes):
+                        raise RuntimeError("Aposta não apareceu no carrinho após adicionar")
+                    ultimo_erro = None
+                    break
+                except Exception as e:
+                    ultimo_erro = e
+                    # Confere se a aposta entrou apesar do erro (evita duplicar).
+                    if retomar and self._aposta_esta_no_carrinho(chave, loteria, concurso_atual):
+                        ultimo_erro = None
+                        break
+                    if tentativa == 0:
+                        self._aguardar_overlay()
+                        time.sleep(0.8)
+                        continue
+                    raise
+
+            if ultimo_erro is not None:
+                raise ultimo_erro
+            chaves_no_carrinho.add(chave)
+            inseridos += 1
             if progresso_callback:
-                progresso_callback({"jogo": idx, "total": len(jogos), "status": "preenchido"})
+                progresso_callback({"jogo": idx, "total": total, "status": "preenchido"})
+
+        if retomar and inseridos == 0:
+            # Todos os jogos já estavam no carrinho: limpa eventual volante parcial.
+            try:
+                self.limpar_volante(loteria)
+            except Exception:
+                pass
+
+        return {"total": total, "inseridos": inseridos, "ignorados": ignorados}
 
     def fechar(self) -> None:
         """Fecha o navegador. Use apenas para abortar/limpar, não após sucesso."""

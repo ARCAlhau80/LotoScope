@@ -28,6 +28,7 @@ import {
   limiteInferiorLottoDesign,
   LIMITE_ALVOS_LOTTO_COMPLEMENTO,
   ordenarApostas,
+  ordenarApostasComTrevos,
   type OrdenacaoApostas,
   gerarApostasCandidatas,
   custoPorAposta,
@@ -39,16 +40,29 @@ import {
 import { getFechamentoConfig, normalizarKt, LIMITE_COBERTURA_COMPLETA, temFechamento, loteriasComFechamento } from '@/lib/fechamento/config';
 import { buscarCover } from '@/lib/fechamento/covers';
 import { buscarLottoDesign, mapearLottoDesign } from '@/lib/fechamento/lotto';
+import {
+  blocosTrevos,
+  expandirComTrevos,
+  montarTrevosInfo,
+  type TrevosInfo,
+} from '@/lib/fechamento/trevos';
+import {
+  otimizarAntiRedundancia,
+  type MetricasRedundancia,
+} from '@/lib/fechamento/redundancia';
 import { canonizar, classificar, type Regime, type TuplaCanonica, apostaTrivial, limiteInferior, blocosDualT1, designDualT1 } from '@/lib/fechamento/canonico';
 import { coletarCandidatos, escolher, type Candidato } from '@/lib/fechamento/selecao';
 import { aplicarFiltrosSequencial, type EtapaFiltro } from '@/lib/fechamento/filtros-pos-design';
 import { probabilidadeGarantia } from '@/lib/fechamento/fronteira';
+import { calcularEspalhamento } from '@/lib/fechamento/espalhamento';
 import { calcularDistribuicaoAcertos } from '@/lib/distribuicao-acertos';
 import { carregarResultados } from '@/lib/database';
 import { resolverFechamentoSolver, type CpSatFechamentoResult, type SolverFechamento } from '@/lib/cp-sat';
+import { atualizarProgresso, finalizarProgresso, iniciarProgresso, type FechamentoProgresso } from '@/lib/fechamento/progresso';
+import { otimizarCoveringWLS } from '@/lib/fechamento/busca-local-wls';
 
 export const runtime = 'nodejs';
-export const maxDuration = 180;
+// Sem maxDuration: no dev local a requisição roda até terminar.
 
 /**
  * Teto de sorteios possíveis que o lotto design enumera no request.
@@ -158,6 +172,7 @@ function montarResposta(opts: any, apostas: number[][], cobertura: any, custo: a
     apostas,
     cobertura,
     custo,
+    espalhamento: calcularEspalhamento(apostas, universoEfetivo.length, Math.min(...universoEfetivo)),
   };
 }
 
@@ -436,7 +451,21 @@ function montarRespostaFinal(args: {
     otimo?: boolean;
     /** blocos / limite inferior quando não é ótimo. */
     gap?: number | null;
+    /** Garantia da camada de trevos (quando a loteria tem trevos). */
+    trevos?: { alvo: number; piso: number; coberto: boolean } | null;
   };
+  /** Pares de trevos alinhados com `apostas` (ex.: +Milionária). */
+  trevos?: number[][] | null;
+  /** Resumo/verificação da garantia de trevos. */
+  trevosInfo?: TrevosInfo | null;
+  /** Diagnóstico da otimização anti-redundância de jogos simples (k > base). */
+  redundancia?: {
+    antes: MetricasRedundancia;
+    depois: MetricasRedundancia;
+    movimentos: number;
+    verificado: boolean;
+    tempoMs: number;
+  } | null;
 }) {
   // Só faz sentido quando há exclusão: sem ela a garantia não é condicional.
   const pisoCondicional = args.pisoCondicional !== undefined
@@ -451,8 +480,15 @@ function montarRespostaFinal(args: {
           args.dezenasSorteadas,
         )
       : null;
-  // A ordem aleatória usa a seed da geração: mesma seed, mesma ordem.
-  const apostasOrdenadas = ordenarApostas(args.apostas, args.ordenacaoApostas ?? 'geracao', args.seedUsado);
+  // A ordem aleatória usa a seed da geração: mesma seed, mesma ordem. Os trevos
+  // (quando existem) acompanham a mesma permutação para não trocar o bilhete.
+  const ordenadas = ordenarApostasComTrevos(
+    args.apostas,
+    args.trevos ?? null,
+    args.ordenacaoApostas ?? 'geracao',
+    args.seedUsado,
+  );
+  const apostasOrdenadas = ordenadas.apostas;
   const distribuicaoAcertos = calcularDistribuicaoAcertos({
     apostas: args.apostas,
     universo: args.universo,
@@ -489,6 +525,14 @@ function montarRespostaFinal(args: {
     wheelUsado: args.wheelUsado,
     totalApostas: apostasOrdenadas.length,
     apostas: apostasOrdenadas,
+    espalhamento: calcularEspalhamento(
+      args.apostas,
+      args.universo.length,
+      args.universo.length > 0 ? Math.min(...args.universo) : 1,
+    ),
+    trevos: ordenadas.trevos,
+    trevosInfo: args.trevosInfo ?? null,
+    redundancia: args.redundancia ?? null,
     cobertura: args.cobertura,
     coberturaRestante: args.coberturaRestante,
     limiteInferior: args.limiteInferior,
@@ -604,8 +648,26 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const inicioRequisicao = Date.now();
+  let progressoId: string | null = null;
+  const marcar = async (
+    dados: Partial<Pick<FechamentoProgresso, 'etapa' | 'mensagem' | 'atual' | 'total' | 'pct'>>,
+    yieldMs = 10,
+  ) => {
+    if (!progressoId) return;
+    atualizarProgresso(progressoId, dados);
+    // Dá uma volta no event loop para a rota de progresso (GET) responder
+    // antes de entrar em uma etapa síncrona pesada.
+    await new Promise<void>(resolve => setTimeout(resolve, yieldMs));
+  };
   try {
     const body = (await request.json()) as any;
+    progressoId = typeof body?.progressoId === 'string' && body.progressoId ? body.progressoId : null;
+    iniciarProgresso(progressoId, {
+      etapa: 'Preparando',
+      mensagem: 'Normalizando parâmetros do fechamento...',
+      pct: 2,
+    });
+    await marcar({ etapa: 'Preparando', mensagem: 'Normalizando parâmetros do fechamento...', pct: 2 });
     const universo = Array.isArray(body.universo)
       ? body.universo.map((n: any) => Number(n)).filter((n: number) => Number.isInteger(n) && n > 0)
       : undefined;
@@ -628,6 +690,65 @@ export async function POST(request: NextRequest) {
       );
     }
     const fcfg = getFechamentoConfig(loteria);
+    // Camada de trevos (+Milionária): covering C(total, porAposta, s) em
+    // produto com o covering de dezenas. Fator = nº de pares de trevos por
+    // bloco de dezenas (s=0 → 1, s=1 → 3, s=2 → 15).
+    const temTrevos = Boolean(fcfg.trevosTotal && fcfg.trevosPorAposta);
+    const trevosAlvo = temTrevos
+      ? Math.max(0, Math.min(
+          fcfg.trevosAlvoMax ?? fcfg.trevosPorAposta!,
+          parseNumero(body.trevosAlvo, fcfg.trevosAlvoPadrao ?? 0),
+        ))
+      : 0;
+    const blocosTrevosFixo = temTrevos
+      ? blocosTrevos(fcfg.trevosTotal!, fcfg.trevosPorAposta!, trevosAlvo)
+      : null;
+    const fatorTrevos = blocosTrevosFixo ? blocosTrevosFixo.length : 1;
+    const expandirTrevos = (apostasDezenas: number[][]) => {
+      if (!temTrevos || !blocosTrevosFixo) {
+        return {
+          apostas: apostasDezenas,
+          trevos: null as number[][] | null,
+          trevosInfo: null as TrevosInfo | null,
+        };
+      }
+      const { apostas, trevos } = expandirComTrevos(apostasDezenas, blocosTrevosFixo);
+      const trevosInfo = montarTrevosInfo({
+        totalTrevos: fcfg.trevosTotal!,
+        porAposta: fcfg.trevosPorAposta!,
+        alvo: trevosAlvo,
+        blocos: blocosTrevosFixo.length,
+        trevos,
+      });
+      return { apostas, trevos, trevosInfo };
+    };
+    const avisoTrevos = (info: TrevosInfo | null): string[] => {
+      if (!info) return [];
+      if (info.alvo <= 0) {
+        return [`Trevos: sem garantia de trevos (s=0); ${info.fator} par(es) de trevos por bloco de dezenas.`];
+      }
+      return [
+        `Trevos: garantia de pelo menos ${info.piso} trevo(s) por sorteio (alvo s=${info.alvo}), ` +
+        `verificada nos ${info.alvos} sorteios possíveis de trevos (${info.cobertos}/${info.alvos}); ` +
+        `o design de dezenas foi multiplicado por ${info.fator} par(es) de trevos (produto cartesiano).`,
+      ];
+    };
+    const rodarBacktestCandidato = (
+      apostasDezenas: number[][],
+      resultados: Awaited<ReturnType<typeof carregarResultados>>,
+    ): BacktestFechamentoResult => {
+      const ex = temTrevos ? expandirTrevos(apostasDezenas) : null;
+      return backtestFechamento({
+        apostas: ex ? ex.apostas : apostasDezenas,
+        resultados,
+        k,
+        faixasPremio: fcfg.faixasPremio,
+        premios: fcfg.premios,
+        dezenasBase: fcfg.dezenasPorAposta,
+        precoBase: fcfg.precoBase,
+        ...(ex?.trevos ? { trevos: ex.trevos, premiosTrevos: fcfg.premiosTrevos } : {}),
+      });
+    };
     const filtrosCategorias = parseFiltrosCategorias(body.filtrosCategorias);
     // Separação de responsabilidades: a grade posicional (colunas/linhas) é
     // exclusiva do gerador diversificado. Aplicá-la a um design verificado
@@ -655,7 +776,29 @@ export async function POST(request: NextRequest) {
       const s = String(body.estrategia ?? 'auto').toLowerCase();
       return s === 'cover' || s === 'lotto' ? s : 'auto';
     })();
-    const maxApostas = parseNumero(body.maxApostas, estrategia === 'cover' ? 200 : 0);
+    const maxApostasSolicitado = parseNumero(body.maxApostas, estrategia === 'cover' ? 200 : 0);
+    // maxApostas é o teto do TOTAL de apostas (já com o produto de trevos).
+    // Cada bloco de dezenas vira `fatorTrevos` apostas, então o teto do design
+    // de dezenas é floor(max / fator). 0 = ilimitado.
+    if (
+      temTrevos
+      && maxApostasSolicitado > 0
+      && !maxApostasIlimitado(maxApostasSolicitado)
+      && maxApostasSolicitado < fatorTrevos
+    ) {
+      return NextResponse.json(
+        {
+          sucesso: false,
+          error:
+            `Máx. apostas=${maxApostasSolicitado} não comporta nem um bloco de dezenas com a garantia de trevos s=${trevosAlvo} ` +
+            `(cada bloco é multiplicado por ${fatorTrevos} pares de trevos). Use ao menos ${fatorTrevos} apostas ou s=0.`,
+        },
+        { status: 400 },
+      );
+    }
+    const maxApostas = maxApostasSolicitado > 0 && fatorTrevos > 1
+      ? Math.max(1, Math.floor(maxApostasSolicitado / fatorTrevos))
+      : maxApostasSolicitado;
     const seed = parseNumero(body.seed, 7);
     const otimizado = body.otimizado !== false;
     // Lotto design: reduz apostas mantendo o piso de acertos. Default on a
@@ -680,12 +823,14 @@ export async function POST(request: NextRequest) {
     const usarWheel = parseBoolean(body.usarWheel, true);
     const usarSimulatedAnnealing = parseBoolean(body.usarSimulatedAnnealing, false);
     const usarCache = parseBoolean(body.usarCache, true);
+    const otimizarRedundancia = parseBoolean(body.otimizarRedundancia, false);
     const removerRedundantes = parseBoolean(body.removerRedundantes, true);
     const priorizarPremios = parseBoolean(body.priorizarPremios, false);
     const usarCpSat = parseBoolean(body.usarCpSat, false);
+    const usarWls = parseBoolean(body.usarWls, false);
     const solverBody = String(body.solver ?? 'cp_sat').toLowerCase();
     const solver: SolverFechamento = solverBody === 'scip' ? 'SCIP' : solverBody === 'cbc' ? 'CBC' : 'cp_sat';
-    const cpSatTimeLimit = Math.max(1, Math.min(60, parseNumero(body.cpSatTimeLimit, 10)));
+    const cpSatTimeLimit = Math.max(1, parseNumero(body.cpSatTimeLimit, 10));
     const incluirBacktest = parseBoolean(body.incluirBacktest, false);
     const otimizarSeeds = parseBoolean(body.otimizarSeeds, false);
     const quantidadeSeeds = Math.max(2, Math.min(50, parseNumero(body.quantidadeSeeds, 20)));
@@ -694,26 +839,28 @@ export async function POST(request: NextRequest) {
       criterioRaw === 'diversidade' || criterioRaw === 'backtest' || criterioRaw === 'equilibrado'
         ? criterioRaw
         : 'custo';
-    const limiteTempoMs = Math.max(0, parseNumero(body.limiteTempoMs, 120_000));
-    const seedsSolicitadas = Math.max(1, Math.min(10, parseNumero(body.buscarMelhorSeed, 1)));
+    const limiteTempoMs = Math.max(0, parseNumero(body.limiteTempoMs, 0));
+    const seedsSolicitadas = Math.max(1, parseNumero(body.buscarMelhorSeed, 1));
     // "Priorizar prêmios" só faz sentido comparando pelo menos 2 seeds.
     const seedsBase = priorizarPremios ? Math.max(2, seedsSolicitadas) : seedsSolicitadas;
     // Otimização explícita testa mais seeds; fora dela mantém o teto antigo.
     const seeds = otimizarSeeds
       ? quantidadeSeeds
       : (maxApostas === 0 ? Math.min(seedsBase, 5) : seedsBase);
-    const limitePorSeed = otimizarSeeds
-      ? Math.max(5_000, Math.floor(limiteTempoMs / seeds))
-      : seeds > 1 && limiteTempoMs > 0
-        ? Math.max(15_000, Math.floor(limiteTempoMs / seeds))
-        : limiteTempoMs;
+    const limitePorSeed = limiteTempoMs <= 0
+      ? 0
+      : otimizarSeeds
+        ? Math.max(5_000, Math.floor(limiteTempoMs / seeds))
+        : seeds > 1
+          ? Math.max(15_000, Math.floor(limiteTempoMs / seeds))
+          : limiteTempoMs;
 
     const universoEfetivo = universo?.length ? universo : Array.from({ length: fcfg.totalNumeros }, (_, i) => i + 1);
     const universoCobertura: number[] = universoEfetivo.filter((n: number) => !excluidos.includes(n));
     const universoRestante = universoEfetivo.filter((n: number) => !fixos.includes(n) && !excluidos.includes(n));
     const filtrosExtrasNorm = normalizarFiltrosExtras(filtrosExtras, fixos, excluidos, universoEfetivo);
     const temFiltrosTelaAtivos = filtrosCategorias.length > 0 || filtrosExtrasNorm !== undefined;
-    const limitePorSeedEfetivo = filtrosExtrasNorm
+    const limitePorSeedEfetivo = filtrosExtrasNorm && limitePorSeed > 0
       ? Math.min(limitePorSeed, 12_000)
       : limitePorSeed;
     const aceitarFiltrosTela = (aposta: number[]) =>
@@ -745,13 +892,15 @@ export async function POST(request: NextRequest) {
         );
       }
       const precoAposta = custoPorAposta(k, fcfg.dezenasPorAposta, fcfg.precoBase);
-      if (total > LIMITE_COBERTURA_COMPLETA) {
+      const totalFinal = total * fatorTrevos;
+      if (totalFinal > LIMITE_COBERTURA_COMPLETA) {
         return NextResponse.json(
           {
             sucesso: false,
             error:
-              `Cobertura completa exige C(${vRestante},${kRestante}) = ${total.toLocaleString('pt-BR')} apostas ` +
-              `(R$ ${(total * precoAposta).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}), ` +
+              `Cobertura completa exige C(${vRestante},${kRestante}) = ${total.toLocaleString('pt-BR')} apostas de dezenas` +
+              (fatorTrevos > 1 ? ` × ${fatorTrevos} trevos = ${totalFinal.toLocaleString('pt-BR')} apostas` : '') +
+              ` (R$ ${(totalFinal * precoAposta).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}), ` +
               `acima do limite de ${LIMITE_COBERTURA_COMPLETA.toLocaleString('pt-BR')}. ` +
               'Reduza o universo ou o alvo t para gerar a cobertura completa.',
           },
@@ -765,7 +914,9 @@ export async function POST(request: NextRequest) {
         limite: total,
         seed,
       });
-      const apostas = combinacoesLivres.map(c => [...fixos, ...c].sort((a, b) => a - b));
+      const apostasDezenas = combinacoesLivres.map(c => [...fixos, ...c].sort((a, b) => a - b));
+      const expansao = expandirTrevos(apostasDezenas);
+      const apostas = expansao.apostas;
       const custo = relatorioCusto(apostas, k, fcfg.dezenasPorAposta, fcfg.precoBase);
       const cobertura = {
         coberta: true,
@@ -778,7 +929,9 @@ export async function POST(request: NextRequest) {
         custoEstimado: custo.custoTotal,
       };
       const avisos: string[] = [
-        `Cobertura completa: C(${vRestante},${kRestante}) = ${total.toLocaleString('pt-BR')} apostas.`,
+        `Cobertura completa: C(${vRestante},${kRestante}) = ${total.toLocaleString('pt-BR')} bloco(s) de dezenas` +
+        (fatorTrevos > 1 ? ` × ${fatorTrevos} trevos = ${totalFinal.toLocaleString('pt-BR')} apostas.` : '.'),
+        ...avisoTrevos(expansao.trevosInfo),
       ];
       if (fixos.length > 0) {
         avisos.push(`Os ${fixos.length} fixo(s) entram em todas as apostas; a garantia total é condicional a eles.`);
@@ -816,9 +969,11 @@ export async function POST(request: NextRequest) {
         modo: 'cobertura_completa',
         wheelUsado: false,
         apostas,
+        trevos: expansao.trevos,
+        trevosInfo: expansao.trevosInfo,
         cobertura,
         coberturaRestante: cobertura,
-        limiteInferior: total,
+        limiteInferior: totalFinal,
         custo,
         seedUsado: seed,
         seeds: 1,
@@ -860,7 +1015,9 @@ export async function POST(request: NextRequest) {
       : [];
 
     // Cache só quando não há backtest/multi-seed/filtro de repetidas/condicional.
-    const podeCache = usarCache && !incluirBacktest && !priorizarPremios && seeds === 1 && !filtroRepetidas && !garantiaCondicional && !filtrosCategorias.length && !usarLottoDesign && !forcarLimitePratico;
+    // Cache guarda só as apostas de dezenas; com trevos (+Milionária) o
+    // produto exige a camada paralela, então desliga o cache.
+    const podeCache = usarCache && !temTrevos && !incluirBacktest && !priorizarPremios && seeds === 1 && !filtroRepetidas && !garantiaCondicional && !filtrosCategorias.length && !usarLottoDesign && !forcarLimitePratico;
     const chaveCache = podeCache
       ? `${loteria}_${gerarChaveCache({ v: universoEfetivo.length, k, t: tEfetivo, maxApostas, seed, otimizado, fixos, excluidos })}_r${removerRedundantes ? 1 : 0}`
       : null;
@@ -915,6 +1072,11 @@ export async function POST(request: NextRequest) {
       garantiaCondicional,
     );
     const regime: Regime = classificar(tc);
+    await marcar({
+      etapa: 'Analisando perfil',
+      mensagem: `Regime ${regime} · tupla C(${tc.v},${tc.k},${tc.m},${tc.t})`,
+      pct: 6,
+    });
     if (regime === 'impossivel') {
       return NextResponse.json(
         {
@@ -928,7 +1090,9 @@ export async function POST(request: NextRequest) {
     // R1 fixos_bastam e R2 trivial: 1 aposta, sem percorrer a cadeia de geração.
     if (regime === 'fixos_bastam' || regime === 'trivial') {
       const aposta = apostaTrivial(tc, seed).sort((a, b) => a - b);
-      const custo = relatorioCusto([aposta], k, fcfg.dezenasPorAposta, fcfg.precoBase);
+      const expansaoTrivial = expandirTrevos([aposta]);
+      const apostasTriviais = expansaoTrivial.apostas;
+      const custo = relatorioCusto(apostasTriviais, k, fcfg.dezenasPorAposta, fcfg.precoBase);
       const { p: pTrivial, condicional: condTrivial } = probabilidadeGarantia(
         fcfg.totalNumeros,
         fcfg.dezenasSorteadas,
@@ -953,16 +1117,21 @@ export async function POST(request: NextRequest) {
         multicenario,
         modo: regime === 'trivial' ? 'trivial_1_aposta' : 'fixos_bastam',
         wheelUsado: false,
-        apostas: [aposta],
-        cobertura: { coberta: true, tSubsetsTotal: 1, tSubsetsCobertos: 1, garantiaPercentual: 100, apostasValidas: 1, apostasInvalidas: 0, totalApostas: 1, custoEstimado: custo.custoTotal },
+        apostas: apostasTriviais,
+        trevos: expansaoTrivial.trevos,
+        trevosInfo: expansaoTrivial.trevosInfo,
+        cobertura: { coberta: true, tSubsetsTotal: 1, tSubsetsCobertos: 1, garantiaPercentual: 100, apostasValidas: apostasTriviais.length, apostasInvalidas: 0, totalApostas: apostasTriviais.length, custoEstimado: custo.custoTotal },
         coberturaRestante: null,
-        limiteInferior: limiteInferior(tc, regime),
+        limiteInferior: limiteInferior(tc, regime) * fatorTrevos,
         custo,
         seedUsado: seed,
         seeds: 1,
         filtroRepetidas: null,
         removidasRepetidas: 0,
-        aviso: regime === 'trivial' ? 'Piso trivial: 1 aposta garante o alvo (pigeonhole).' : 'Os próprios fixos já garantem o alvo t.',
+        aviso: [
+          regime === 'trivial' ? 'Piso trivial: 1 aposta garante o alvo (pigeonhole).' : 'Os próprios fixos já garantem o alvo t.',
+          ...avisoTrevos(expansaoTrivial.trevosInfo),
+        ].join(' | '),
         backtest: null,
         tempoGeracaoMs: Date.now() - inicioRequisicao,
         cpSat: null,
@@ -983,6 +1152,13 @@ export async function POST(request: NextRequest) {
           condicional: condTrivial,
           otimo: true,
           gap: null,
+          trevos: expansaoTrivial.trevosInfo
+            ? {
+                alvo: expansaoTrivial.trevosInfo.alvo,
+                piso: expansaoTrivial.trevosInfo.piso,
+                coberto: expansaoTrivial.trevosInfo.coberto,
+              }
+            : null,
         },
       }));
     }
@@ -1009,6 +1185,11 @@ export async function POST(request: NextRequest) {
     const querLottoDesign = usarLottoDesign
       && estrategia !== 'cover'
       && (filtrosPosDesign || semFiltrosParaDesign);
+    await marcar({
+      etapa: 'Buscando design',
+      mensagem: 'Procurando coverings e lotto designs no registro...',
+      pct: 12,
+    });
     const cands: Candidato[] = coletarCandidatos(loteria, tc, regime, universoEfetivo, seed)
       .filter(c => querLottoDesign || !['lotto_exato', 'lotto_t_maior', 'lotto_derivado', 'dual_t1'].includes(c.origem));
 
@@ -1036,8 +1217,13 @@ export async function POST(request: NextRequest) {
       const alvosComplemento = tc.k >= tc.m
         ? nCombinacoes(tc.v, tc.v - tc.m)
         : Number.POSITIVE_INFINITY;
-      const limiteBuilder = Math.max(2_000, Math.min(120_000, limitePorSeedEfetivo));
+      const limiteBuilder = limitePorSeedEfetivo > 0 ? limitePorSeedEfetivo : 0;
       let construido: ReturnType<typeof construirLottoDesign> | ReturnType<typeof construirLottoDesignComplemento> | null = null;
+      await marcar({
+        etapa: 'Construindo lotto design',
+        mensagem: `Buscando L(${tc.v},${tc.k},${tc.m},${tc.t}) sob demanda (pode levar alguns segundos)...`,
+        pct: 18,
+      }, 250);
       if (alvosDiretos <= LIMITE_ALVOS_LOTTO) {
         construido = construirLottoDesign({
           universo: tc.universo,
@@ -1187,50 +1373,31 @@ export async function POST(request: NextRequest) {
     // O(apostas × C(k,t) + C(v,t))), então o antigo estimador O(apostas × C(v,t))
     // bloqueava casos perfeitamente viáveis (ex.: Lotofácil 23,15,14).
     let limitePoolForcado: number | undefined;
+    let avisoLimitePratico: string | null = null;
     const vGuard = universoRestante.length;
     const kGuard = k - fixos.length;
     let minimoGuard = 0;
     let alvosGuard = 0;
     let custoVerificacaoGuard = 0;
+    let minimoGuardFinal = 0;
     if (vGuard >= tEfetivo && kGuard >= tEfetivo) {
       // LB do regime real (covering para cover, volume para lotto, 1 para trivial)
       minimoGuard = limiteInferior(tc, regime);
+      minimoGuardFinal = minimoGuard * fatorTrevos;
       alvosGuard = nCombinacoes(vGuard, tEfetivo);
       custoVerificacaoGuard = minimoGuard * nCombinacoes(kGuard, tEfetivo) + alvosGuard;
     }
     if (!wheelApostas && !coverApostas && !lottoApostas) {
-      if (!forcarLimitePratico && (minimoGuard > LIMITE_APOSTAS_PRATICO || custoVerificacaoGuard > LIMITE_VERIFICACAO_PRATICA)) {
-        const custoMinimo = minimoGuard * custoPorAposta(k, fcfg.dezenasPorAposta, fcfg.precoBase);
-        const motivos: string[] = [];
-        if (minimoGuard > LIMITE_APOSTAS_PRATICO) {
-          motivos.push(
-            `o mínimo de ${minimoGuard.toLocaleString('pt-BR')} apostas supera o limite prático de ` +
-            `${LIMITE_APOSTAS_PRATICO.toLocaleString('pt-BR')}`,
-          );
-        }
-        if (custoVerificacaoGuard > LIMITE_VERIFICACAO_PRATICA) {
-          motivos.push(
-            `a verificação estimada (~${custoVerificacaoGuard.toLocaleString('pt-BR')} operações) supera o limite`,
-          );
-        }
-        return NextResponse.json(
-          {
-            sucesso: false,
-            error:
-              `Garantia de ${tEfetivo} acerto(s) com ${vGuard} dezena(s) e apostas de ${kGuard} exigiria ` +
-              `pelo menos ${minimoGuard.toLocaleString('pt-BR')} apostas ` +
-              `(R$ ${custoMinimo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}). ` +
-              `Trava: ${motivos.join(' e ')}. ` +
-              'Reduza o universo (mais exclusões/fixos) ou o alvo t. ' +
-              'Para gerar mesmo assim, marque "Forçar geração acima do limite prático".' +
-              (tEfetivo === kGuard
-                ? ' Para t=k, use também "Cobertura completa" se o total couber no limite de 200.000 apostas.'
-                : ''),
-          },
-          { status: 400 },
-        );
+      const excedeLimitePratico = minimoGuardFinal > LIMITE_APOSTAS_PRATICO
+        || custoVerificacaoGuard > LIMITE_VERIFICACAO_PRATICA;
+      const custoMinimo = minimoGuardFinal * custoPorAposta(k, fcfg.dezenasPorAposta, fcfg.precoBase);
+      if (excedeLimitePratico) {
+        avisoLimitePratico =
+          `Limite prático ignorado: mínimo de ${minimoGuardFinal.toLocaleString('pt-BR')} aposta(s) ` +
+          `(R$ ${custoMinimo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}) e ~${custoVerificacaoGuard.toLocaleString('pt-BR')} ` +
+          'operações de verificação. A execução continua mesmo que demore ou não seja viável financeiramente.';
       }
-      if (forcarLimitePratico && maxApostasIlimitado(maxApostas) && minimoGuard > 0) {
+      if ((forcarLimitePratico || excedeLimitePratico) && maxApostasIlimitado(maxApostas) && minimoGuard > 0) {
         limitePoolForcado = Math.min(
           LIMITE_POOL_CANDIDATOS_MAX,
           Math.max(LIMITE_POOL_CANDIDATOS_ILIMITADO, minimoGuard * 3),
@@ -1238,7 +1405,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const otimizadoEfetivo = forcarLimitePratico && minimoGuard > 20_000 ? false : otimizado;
+    const usarForcado = forcarLimitePratico || (
+      minimoGuardFinal > LIMITE_APOSTAS_PRATICO || custoVerificacaoGuard > LIMITE_VERIFICACAO_PRATICA
+    );
+    const otimizadoEfetivo = usarForcado && minimoGuard > 20_000 ? false : otimizado;
     const seedsEfetivas = (wheelApostas || coverApostas || lottoApostas) ? 1 : seeds;
     // Cover verificado e sem filtros: a remoção de redundantes e a verificação
     // exaustiva são desnecessárias (e caras para t=11/12).
@@ -1274,9 +1444,32 @@ export async function POST(request: NextRequest) {
     // Origem lotto do escolhido (definida dentro do loop, usada depois para pular remoção de redundantes).
     let origemLotto = false;
 
+    await marcar({
+      etapa: 'Construindo fechamento',
+      mensagem: escolhido?.origem === 'cover'
+        ? 'Carregando covering verificado e montando apostas...'
+        : wheelApostas
+          ? 'Carregando wheel pré-computado...'
+          : lottoApostas
+            ? 'Montando lotto design...'
+            : `Executando guloso${otimizadoEfetivo ? ' + busca local' : ''} (seed 1/${seedsEfetivas})...`,
+      atual: seedsEfetivas > 1 ? 1 : null,
+      total: seedsEfetivas > 1 ? seedsEfetivas : null,
+      pct: 34,
+    }, 300);
+
     for (let i = 0; i < seedsEfetivas; i++) {
       const seedAtual = seed + i;
       const buscaSeedAtual = buscaSeed + i;
+      if (!escolhido && !wheelApostas && !coverApostas && !lottoApostas) {
+        await marcar({
+          etapa: 'Construindo fechamento',
+          mensagem: `Executando guloso${otimizadoEfetivo ? ' + busca local' : ''} — seed ${i + 1}/${seedsEfetivas}...`,
+          atual: i + 1,
+          total: seedsEfetivas,
+          pct: 34 + Math.round((i / Math.max(1, seedsEfetivas)) * 20),
+        }, 300);
+      }
 
       let apostasBrutas: number[][];
       origemLotto = escolhido?.origem === 'lotto_exato' || escolhido?.origem === 'lotto_t_maior' || escolhido?.origem === 'lotto_derivado' || escolhido?.origem === 'dual_t1';
@@ -1346,37 +1539,13 @@ export async function POST(request: NextRequest) {
         ? Math.max(0, sobreposicaoMediaApostas(candidato) - fixos.length)
         : null;
       const backtest = priorizarPremios && resultadosHistoricos
-        ? backtestFechamento({
-            apostas: candidato,
-            resultados: resultadosHistoricos,
-            k,
-            faixasPremio: fcfg.faixasPremio,
-            premios: fcfg.premios,
-            dezenasBase: fcfg.dezenasPorAposta,
-            precoBase: fcfg.precoBase,
-          })
+        ? rodarBacktestCandidato(candidato, resultadosHistoricos)
         : null;
       const backtestTreino = precisaBacktestOtim && resultadosTreino
-        ? backtestFechamento({
-            apostas: candidato,
-            resultados: resultadosTreino,
-            k,
-            faixasPremio: fcfg.faixasPremio,
-            premios: fcfg.premios,
-            dezenasBase: fcfg.dezenasPorAposta,
-            precoBase: fcfg.precoBase,
-          })
+        ? rodarBacktestCandidato(candidato, resultadosTreino)
         : null;
       const backtestHoldout = precisaBacktestOtim && resultadosHoldout.length > 0
-        ? backtestFechamento({
-            apostas: candidato,
-            resultados: resultadosHoldout,
-            k,
-            faixasPremio: fcfg.faixasPremio,
-            premios: fcfg.premios,
-            dezenasBase: fcfg.dezenasPorAposta,
-            precoBase: fcfg.precoBase,
-          })
+        ? rodarBacktestCandidato(candidato, resultadosHoldout)
         : null;
 
       const candidatoInfo = {
@@ -1446,6 +1615,62 @@ export async function POST(request: NextRequest) {
       throw new Error('Não foi possível gerar apostas com os filtros informados. Reduza as restrições.');
     }
 
+    await marcar({
+      etapa: 'Refinando solução',
+      mensagem: 'Avaliando busca local/WLS e remoção de redundâncias...',
+      pct: 56,
+    });
+
+    // WLS opcional (estilo wls/breakout weights): tenta reduzir o número de
+    // blocos preservando 100% da cobertura, só aceitando se a verificação passar.
+    let wlsInfo: { iniciais: number; finais: number; movimentos: number; tempoMs: number } | null = null;
+    if (
+      usarWls
+      && !wheelApostas && !coverApostas && !origemLotto
+      && !filtroRepetidas && !temFiltrosTelaAtivos && !garantiaCondicional
+      && tEfetivo <= 5
+    ) {
+      try {
+        const fixosSetWls = new Set(fixos);
+        const excluidosSetWls = new Set(excluidos);
+        const kRestanteWls = k - fixos.length;
+        const livresWls = melhor.apostas
+          .map(a => a.filter(n => !fixosSetWls.has(n) && !excluidosSetWls.has(n)))
+          .filter(a => a.length === kRestanteWls);
+        if (kRestanteWls >= tEfetivo && universoRestante.length >= kRestanteWls && livresWls.length > 0) {
+          const wls = otimizarCoveringWLS({
+            universo: universoRestante,
+            k: kRestanteWls,
+            t: tEfetivo,
+            blocos: livresWls,
+            maxIteracoes: 6000,
+            limiteTempoMs: limitePorSeedEfetivo > 0
+              ? Math.max(500, Math.min(8000, limitePorSeedEfetivo))
+              : 0,
+            seed,
+          });
+          if (wls.coberta && wls.blocos.length < melhor.apostas.length) {
+            const mapeadas = wls.blocos.map(b => [...fixos, ...b].sort((x, y) => x - y));
+            const cobWls = verificarCobertura(mapeadas, universoCobertura, k, tEfetivo, fcfg.dezenasPorAposta, fcfg.precoBase);
+            if (cobWls.coberta) {
+              melhor.apostas = mapeadas;
+              melhor.apostasBrutas = mapeadas;
+              melhor.cobertura = cobWls;
+              melhor.custo = relatorioCusto(mapeadas, k, fcfg.dezenasPorAposta, fcfg.precoBase);
+              wlsInfo = {
+                iniciais: wls.blocosIniciais,
+                finais: wls.blocosFinais,
+                movimentos: wls.movimentos,
+                tempoMs: wls.tempoMs,
+              };
+            }
+          }
+        }
+      } catch {
+        // Dimensões fora do limite do WLS interativo: mantém a solução heurística.
+      }
+    }
+
     const candidatosOrdenados = [...candidatosOtimizacao].sort((a, b) => {
       if (a.cobertura !== b.cobertura) return b.cobertura - a.cobertura;
       if (a.totalApostas !== b.totalApostas) return a.totalApostas - b.totalApostas;
@@ -1493,6 +1718,11 @@ export async function POST(request: NextRequest) {
         .filter(a => a.length === kRestante);
       if (totalAlvosSolver <= 200_000 && kRestante >= tEfetivo && universoRestante.length >= kRestante && extras.length > 1 && extras.length > limiteInferiorSolver) {
         const pool = tEfetivo <= 3 ? Math.max(500, extras.length + 200) : tEfetivo === 4 ? 400 : 300;
+        await marcar({
+          etapa: 'Solver CP-SAT',
+          mensagem: `Otimizando com ${solver.toUpperCase()} (limite ${cpSatTimeLimit}s, 4 threads)...`,
+          pct: 62,
+        });
         const cp = await resolverFechamentoSolver({
           universo: universoRestante,
           k: kRestante,
@@ -1507,6 +1737,11 @@ export async function POST(request: NextRequest) {
           solver,
         });
         if (cp) {
+          await marcar({
+            etapa: 'Solver CP-SAT',
+            mensagem: `Solver retornou ${cp.status}${cp.objective != null ? ` · ${cp.objective} aposta(s)` : ''}.`,
+            pct: 68,
+          });
           let usado = false;
           if (cp.bets.length > 0 && cp.bets.length < apostasBrutasFinal.length) {
             const apostasCp = cp.bets.map(b => [...fixos, ...b].sort((a, b) => a - b));
@@ -1533,6 +1768,11 @@ export async function POST(request: NextRequest) {
     // quantas cada um removeu. Antes disso os filtros desligavam o Lotto design
     // e caíam no guloso, devolvendo cobertura parcial sem dizer o motivo.
     // -----------------------------------------------------------------------
+    await marcar({
+      etapa: 'Filtros e redundância',
+      mensagem: 'Aplicando filtros pós-design e removendo apostas redundantes...',
+      pct: 72,
+    });
     const etapasFiltro: EtapaFiltro[] = [];
     if (filtroRepetidas) {
       etapasFiltro.push({
@@ -1607,7 +1847,9 @@ export async function POST(request: NextRequest) {
         seed,
         candidatosPool: 5000,
         aceitarBloco: (a) => aceitarReparo([...fixos, ...a]),
-        limiteTempoMs: Math.max(2000, Math.min(8000, limitePorSeedEfetivo)),
+        limiteTempoMs: limitePorSeedEfetivo > 0
+          ? Math.max(2000, Math.min(8000, limitePorSeedEfetivo))
+          : 0,
       });
       if (reparado.length > apostas.length) {
         const antes = apostas.length;
@@ -1650,6 +1892,65 @@ export async function POST(request: NextRequest) {
       modo += ' + simulated_annealing';
     }
 
+    // Otimização anti-redundância para apostas múltiplas (k > aposta simples):
+    // reduz jogos simples repetidos mantendo a garantia do lotto design.
+    // Protótipo restrito a Lotofácil/Mega-Sena, sem fixos e universo <= 30.
+    type RedundanciaInfo = {
+      antes: MetricasRedundancia;
+      depois: MetricasRedundancia;
+      movimentos: number;
+      verificado: boolean;
+      tempoMs: number;
+    };
+    let redundanciaInfo: RedundanciaInfo | null = null;
+    let avisoRedundancia: string | null = null;
+    const podeOtimizarRedundancia = otimizarRedundancia
+      && (loteria === 'lotofacil' || loteria === 'megasena')
+      && k > fcfg.dezenasPorAposta
+      && fixos.length === 0
+      && universoRestante.length <= 30
+      && (origemLotto || Boolean(lottoInfo));
+    if (podeOtimizarRedundancia) {
+      const resRed = otimizarAntiRedundancia({
+        blocos: apostas,
+        universo: universoRestante,
+        k,
+        m: fcfg.dezenasSorteadas,
+        t: tEfetivo,
+        base: fcfg.dezenasPorAposta,
+        seed,
+        limiteTempoMs: limitePorSeedEfetivo > 0
+          ? Math.min(20_000, Math.max(2_000, limitePorSeedEfetivo))
+          : 0,
+        maxIteracoes: 200,
+      });
+      redundanciaInfo = {
+        antes: resRed.antes,
+        depois: resRed.depois,
+        movimentos: resRed.movimentos,
+        verificado: resRed.verificado,
+        tempoMs: resRed.tempoMs,
+      };
+      if (resRed.verificado && resRed.depois.repetidos < resRed.antes.repetidos) {
+        apostas = resRed.blocos;
+        avisoRedundancia =
+          `Otimização anti-redundância (k=${k} > base ${fcfg.dezenasPorAposta}): jogos simples repetidos ` +
+          `${resRed.antes.repetidos} → ${resRed.depois.repetidos} ` +
+          `(distintos ${resRed.antes.jogosDistintos} → ${resRed.depois.jogosDistintos}; ` +
+          `${resRed.movimentos} troca(s) de bloco; garantia preservada).`;
+      } else if (resRed.motivo) {
+        avisoRedundancia = `Otimização anti-redundância não aplicada: ${resRed.motivo}.`;
+      } else {
+        avisoRedundancia =
+          `Otimização anti-redundância: nenhuma troca que reduza os ${resRed.antes.repetidos} jogo(s) simples repetido(s).`;
+      }
+    }
+
+    await marcar({
+      etapa: 'Verificando cobertura',
+      mensagem: 'Conferindo cobertura de t-subconjuntos e garantia condicional...',
+      pct: 80,
+    }, 250);
     // A verificação plena custa apostas × C(k,t): só calcula quando é a métrica
     // que será exibida (sem garantia condicional, ou sem cobertura do restante).
     const coberturaRestante = calcularCoberturaRestante(apostas, universoEfetivo, fixos, excluidos, k, tEfetivo);
@@ -1704,7 +2005,17 @@ export async function POST(request: NextRequest) {
     // cobertura de t-subconjuntos; o `escolher` já filtra piso >= t.
     const ehLotto = escolhido?.origem === 'lotto_exato' || escolhido?.origem === 'lotto_t_maior' || escolhido?.origem === 'lotto_derivado' || escolhido?.origem === 'dual_t1' || Boolean(lottoInfo);
     const coberturaPct = cobertura?.garantiaPercentual ?? 0;
+    // Camada de trevos (+Milionária): expande o design de dezenas em produto
+    // com o covering de trevos ANTES de custo/resposta. A cobertura de dezenas
+    // já foi verificada acima sobre os blocos únicos; a camada paralela é
+    // verificada exaustivamente em `expandirTrevos` (15 sorteios de trevos).
+    const apostasDezenasFinal = apostas;
+    const expansaoFinal = expandirTrevos(apostasDezenasFinal);
+    apostas = expansaoFinal.apostas;
+    if (lottoInfo) lottoInfo = { ...lottoInfo, blocos: apostas.length };
     const custo = relatorioCusto(apostas, k, fcfg.dezenasPorAposta, fcfg.precoBase);
+    if (cobertura) cobertura.custoEstimado = custo.custoTotal;
+    if (coberturaRestante) coberturaRestante.custoEstimado = custo.custoTotal;
     if (!permitirParcial && !ehLotto && coberturaPct < 100) {
       const diagnosticoFiltros = filtragem.etapas.length > 0
         ? ' Filtros pós-design: ' + filtragem.etapas
@@ -1737,6 +2048,9 @@ export async function POST(request: NextRequest) {
           // garantia. O cliente deve mostrá-las com o aviso e nunca rotulá-las
           // como fechamento garantido.
           apostas,
+          trevos: expansaoFinal.trevos,
+          trevosInfo: expansaoFinal.trevosInfo,
+          redundancia: redundanciaInfo,
           totalApostas: apostas.length,
           cobertura,
           coberturaRestante,
@@ -1764,7 +2078,10 @@ export async function POST(request: NextRequest) {
         { status: 422 },
       );
     }
-    const lbRegime = escolhido?.limiteInferior ?? lottoInfo?.limiteInferior ?? calcularLimiteInferior(loteria, universoEfetivo, fixos, excluidos, k, tEfetivo);
+    const lbBase = escolhido?.limiteInferior ?? lottoInfo?.limiteInferior ?? calcularLimiteInferior(loteria, universoEfetivo, fixos, excluidos, k, tEfetivo);
+    // O produto com trevos multiplica também o limite inferior (o covering de
+    // trevos usado é o mínimo para o alvo escolhido).
+    const lbRegime = lbBase * fatorTrevos;
     // Piso real quando a exclusão se confirma: o universo encolhe e o pior caso
     // pode garantir mais acertos do que o alvo nominal t.
     const pisoCondicional = excluidos.length > 0
@@ -1773,23 +2090,25 @@ export async function POST(request: NextRequest) {
 
     let backtestFinal: BacktestFechamentoResult | null = null;
     if (resultadosHistoricos && (incluirBacktest || priorizarPremios)) {
-      backtestFinal = backtestFechamento({
-        apostas,
-        resultados: resultadosHistoricos,
-        k,
-        faixasPremio: fcfg.faixasPremio,
-        premios: fcfg.premios,
-        dezenasBase: fcfg.dezenasPorAposta,
-        precoBase: fcfg.precoBase,
-      });
+      backtestFinal = rodarBacktestCandidato(apostasDezenasFinal, resultadosHistoricos);
     }
 
     const avisos: string[] = [];
     if (avisoFiltrosPosicionaisIgnorados) avisos.push(avisoFiltrosPosicionaisIgnorados);
+    if (avisoRedundancia) avisos.push(avisoRedundancia);
+    if (wlsInfo) {
+      avisos.push(
+        `Busca local WLS: ${wlsInfo.iniciais} → ${wlsInfo.finais} bloco(s) ` +
+        `(${wlsInfo.movimentos} troca(s), ${wlsInfo.tempoMs} ms, cobertura 100% verificada).`,
+      );
+    }
+    avisos.push(...avisoTrevos(expansaoFinal.trevosInfo));
+    if (avisoLimitePratico) avisos.push(avisoLimitePratico);
     if (forcarLimitePratico) {
       avisos.push(
-        'Modo forçado: os limites práticos de apostas/verificação foram ignorados; ' +
-        'a geração pode demorar e a cobertura pode ficar parcial. Use "Baixar .txt" para exportar.',
+        'Modo forçado: os limites práticos de apostas/verificação foram ' +
+        'ignorados; a geração pode demorar e a cobertura pode ficar parcial. Use ' +
+        '"Baixar .txt" para exportar.',
       );
     }
     if (avisoHistorico) avisos.push(avisoHistorico);
@@ -1963,7 +2282,14 @@ export async function POST(request: NextRequest) {
     const gap = otimo || lbRegime <= 0 ? null : Math.round((apostas.length / lbRegime) * 100) / 100;
     const tuplaFinal = { v: tc.v, k: tc.k, m: tc.m, t: tc.t };
 
-    return NextResponse.json(montarRespostaFinal({
+    await marcar({
+      etapa: 'Finalizando',
+      mensagem: multicenario
+        ? 'Calculando garantia multicenário e distribuição de acertos...'
+        : 'Calculando distribuição de acertos e montando resposta...',
+      pct: 90,
+    }, 300);
+    const respostaFinal = montarRespostaFinal({
       loteria,
       universo: universoEfetivo,
       fixos,
@@ -1992,6 +2318,13 @@ export async function POST(request: NextRequest) {
             condicional: garantiaEhCondicional,
             otimo,
             gap,
+            trevos: expansaoFinal.trevosInfo
+              ? {
+                  alvo: expansaoFinal.trevosInfo.alvo,
+                  piso: expansaoFinal.trevosInfo.piso,
+                  coberto: expansaoFinal.trevosInfo.coberto,
+                }
+              : null,
           }
         : lottoInfo
           ? {
@@ -2005,9 +2338,19 @@ export async function POST(request: NextRequest) {
               condicional: garantiaEhCondicional,
               otimo,
               gap,
+              trevos: expansaoFinal.trevosInfo
+                ? {
+                    alvo: expansaoFinal.trevosInfo.alvo,
+                    piso: expansaoFinal.trevosInfo.piso,
+                    coberto: expansaoFinal.trevosInfo.coberto,
+                  }
+                : null,
             }
           : undefined,
       apostas,
+      trevos: expansaoFinal.trevos,
+      trevosInfo: expansaoFinal.trevosInfo,
+      redundancia: redundanciaInfo,
       cobertura,
       coberturaRestante,
       limiteInferior: lbRegime,
@@ -2026,8 +2369,20 @@ export async function POST(request: NextRequest) {
       lottoIgnorado,
       pisoCondicional,
       otimizacao,
-    }));
+    });
+    finalizarProgresso(progressoId, {
+      status: 'concluido',
+      etapa: 'Concluído',
+      mensagem: 'Fechamento concluído.',
+      resumo: { modo, totalApostas: apostas.length, tempoMs: Date.now() - inicioRequisicao },
+    });
+    return NextResponse.json(respostaFinal);
   } catch (error: any) {
+    finalizarProgresso(progressoId, {
+      status: 'erro',
+      etapa: 'Erro',
+      erro: error?.message || 'Erro desconhecido',
+    });
     return NextResponse.json({ sucesso: false, error: error?.message || "Erro desconhecido" }, { status: 400 });
   }
 }

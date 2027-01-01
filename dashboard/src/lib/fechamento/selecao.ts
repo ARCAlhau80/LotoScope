@@ -88,7 +88,9 @@ export function coletarCandidatos(
     cands.push({
       origem: 'cover',
       apostas: blocos.map(b => [...fixos, ...b].sort((a, b) => a - b)),
-      piso: t,
+      // `t` é o alvo do universo reduzido (t' = t - fixos na garantia
+      // condicional). O piso total inclui os fixos, como no candidato lotto.
+      piso: t + fixos.length,
       verificado: cover.verificado ?? false,
       fonte: cover.fonte,
       limiteInferior: cover.limiteInferior,

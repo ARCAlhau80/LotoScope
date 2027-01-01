@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Chart as ChartType } from 'chart.js';
 import type { PrevisaoItem } from '@/types';
+import AvisoExploratorio from './AvisoExploratorio';
 
 export default function PrevisaoSection({ previsao, poissonJanela, onPoissonJanelaChange, sorteadoAtual }: {
   previsao: Record<string, PrevisaoItem[]>;
@@ -122,6 +123,7 @@ export default function PrevisaoSection({ previsao, poissonJanela, onPoissonJane
           </datalist>
         </label>
       </h3>
+      <AvisoExploratorio />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="rounded-xl p-5 border border-white/6 bg-white/3">
           <h4 className="text-sm font-semibold text-ink mb-3">Probabilidade por Posição</h4>

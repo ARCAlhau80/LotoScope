@@ -1,0 +1,258 @@
+
+====================================================================================
+1) DISTRIBUICAO HISTORICA DE LINHAS VAZIAS POR CONCURSO
+====================================================================================
+Concursos: 3099 | 1 (1996-03-11) a 3099 (2026-12-15)
+Dezenas por concurso: 6 | Linhas: 6 (cada uma com 10 dezenas: 1-10, 11-20, ..., 51-60)
+Total de dezenas sorteadas: 18594 | por linha: [3134, 3057, 3030, 3179, 3121, 3073]
+Teste de uniformidade das linhas: chi2=4.94, df=5, p=0.4232 (esperado 3099.0 acertos por linha)
+Maior desvio: linha 4 com 3179 acertos (+2.6% vs esperado); menor: linha 3 com 3030 (-2.2%)
+
+Distribuicao de linhas VAZIAS por concurso:
+  Vazias |  Obs  |   Obs %  | Teorico % | Exp. contagem
+  -------+-------+----------+-----------+--------------
+       0 |    60 |    1.94% |     2.00% |         61.9
+       1 |   849 |   27.40% |    26.97% |        835.7
+       2 |  1598 |   51.57% |    50.79% |       1573.8
+       3 |   560 |   18.07% |    19.10% |        591.9
+       4 |    32 |    1.03% |     1.15% |         35.6
+
+Aderencia a teoria: chi2=2.81, df=6, p=0.833
+Media de vazias: 1.889 (teoria 1.904) | mediana 2
+Acumulado: P(>=1 vazias)=98.06% | P(>=2 vazias)=70.67% | P(>=3 vazias)=19.10% | P(>=4 vazias)=1.03% | P(>=5 vazias)=0.00% | P(>=6 vazias)=0.00%
+
+Perfis de ocupacao (quantas dezenas por linha ocupada; ex.: 2-2-1-1):
+  Perfil        |  Obs  |   Obs %  | Teorico % | Exp. |  Desvio
+  --------------+-------+----------+-----------+------+---------
+  2-2-1-1       |  1116 |   36.01% |   36.404% | 1128.1 |  -0.45
+  2-1-1-1-1     |   849 |   27.40% |   26.966% | 835.7 |  +0.54
+  3-1-1-1       |   482 |   15.55% |   14.382% | 445.7 |  +1.86
+  3-2-1         |   379 |   12.23% |   12.943% | 401.1 |  -1.18
+  2-2-2         |   110 |    3.55% |    3.640% | 112.8 |  -0.27
+  4-1-1         |    71 |    2.29% |    2.517% |  78.0 |  -0.80
+  1-1-1-1-1-1   |    60 |    1.94% |    1.997% |  61.9 |  -0.24
+  4-2           |    19 |    0.61% |    0.566% |  17.5 |  +0.35
+  3-3           |    10 |    0.32% |    0.431% |  13.4 |  -0.92
+  5-1           |     3 |    0.10% |    0.151% |   4.7 |  -0.78
+GOF perfis (cauda agrupada): chi2=6.81, df=8, p=0.557
+Ocupacao maxima em um concurso: max=1: 60 (1.94%) | max=2: 2075 (66.96%) | max=3: 871 (28.11%) | max=4: 90 (2.90%) | max=5: 3 (0.10%)
+Concursos com linha repetida (>=2 dezenas na mesma linha): 3039 (98.06%)
+
+====================================================================================
+2) CONCURSOS COM NUMERO FINAL 0  x  COMPOSICAO (LINHAS)
+====================================================================================
+Concursos cujo NUMERO termina em 0: 309 de 3099 (9.97%)
+  Media de linhas vazias                     final0=  1.919 | demais=  1.885 | dif= +0.034 | p(perm)=0.4661
+  Media de acertos na linha 6 (51-60)        final0=  0.948 | demais=  0.996 | dif= -0.048 | p(perm)=0.3711
+  P(linha 6 sorteada)                        final0=  0.670 | demais=  0.675 | dif= -0.005 | p(perm)=0.9028
+  P(linha 6 com >=2 acertos)                 final0=  0.223 | demais=  0.261 | dif= -0.038 | p(perm)=0.1474
+  P(alguma linha repetida >=2)               final0=  0.981 | demais=  0.981 | dif= -0.000 | p(perm)=1.0000
+  Media da ocupacao maxima                   final0=  2.320 | demais=  2.323 | dif= -0.003 | p(perm)=0.9548
+  P(alguma linha com >=3)                    final0=  0.314 | demais=  0.311 | dif= +0.003 | p(perm)=0.9478
+
+Distribuicao de linhas vazias nos concursos final 0 vs demais:
+  Vazias | final0 obs | final0 % | demais % | geral %
+       0 |          6 |    1.94% |    1.94% |    1.94%
+       1 |         82 |   26.54% |   27.49% |   27.40%
+       2 |        156 |   50.49% |   51.68% |   51.57%
+       3 |         61 |   19.74% |   17.89% |   18.07%
+       4 |          4 |    1.29% |    1.00% |    1.03%
+       5 |          0 |    0.00% |    0.00% |    0.00%
+Homogeneidade da distribuicao de vazias (0,1,2,3+): chi2=0.84, df=3, p=0.840
+
+Acertos por linha nos concursos final 0 (esperado 309.0 por linha):
+  Linha | Acertos | Esper. | Aparece final0 | Aparece demais | dif (pp) | p (2x2)
+      1 |     304 |  309.0 |        68.61% |         70.25% |   -1.64 | 0.5496
+      2 |     315 |  309.0 |        66.99% |         67.99% |   -1.00 | 0.7202
+      3 |     314 |  309.0 |        67.96% |         67.35% |   +0.61 | 0.8272
+      4 |     323 |  309.0 |        71.20% |         69.10% |   +2.09 | 0.4490
+      5 |     305 |  309.0 |        66.34% |         69.25% |   -2.90 | 0.2951
+      6 |     293 |  309.0 |        66.99% |         67.53% |   -0.54 | 0.8485
+Uniformidade entre linhas no final 0: chi2=1.79, df=5, p=0.8770
+(com 6 testes individuais, Bonferroni exige p<0.0083; nenhum resultado deve ser lido isoladamente)
+
+Perfis de ocupacao nos concursos final 0 (top 6):
+  2-2-1-1       obs= 113 (36.57%) | geral=36.01% | esperado se igual=111.3
+  2-1-1-1-1     obs=  82 (26.54%) | geral=27.40% | esperado se igual=84.7
+  3-2-1         obs=  45 (14.56%) | geral=12.23% | esperado se igual=37.8
+  3-1-1-1       obs=  43 (13.92%) | geral=15.55% | esperado se igual=48.1
+  2-2-2         obs=  11 (3.56%) | geral=3.55% | esperado se igual=11.0
+  1-1-1-1-1-1   obs=   6 (1.94%) | geral=1.94% | esperado se igual=6.0
+Homogeneidade dos perfis (7 principais + outros): chi2=3.15, df=7, p=0.871
+
+--- Leitura B: a linha 6 (dezenas 51-60) ---
+  Acertos |  Obs  |   Obs %  | Teorico % | Exp.
+        0 |  1008 |   32.53% |   31.74% | 983.6
+        1 |  1293 |   41.72% |   42.32% | 1311.5
+        2 |   631 |   20.36% |   20.70% | 641.5
+        3 |   151 |    4.87% |    4.70% | 145.6
+        4 |    15 |    0.48% |    0.51% |  15.9
+        5 |     1 |    0.03% |    0.03% |   0.8
+Acertos totais linha 6: 3073 vs esperado 3099.0 (z=-0.53, p=0.593)
+Aparece em 2091 concursos (67.47%); teoria 68.26% | GOF ocupacao linha 6: p=0.867
+Linhas vazias medias por acertos da linha 6:
+  linha6=0: n=1008 | linhas vazias medias=2.208
+  linha6=1: n=1293 | linhas vazias medias=1.523
+  linha6=2: n= 631 | linhas vazias medias=1.951
+  linha6=3: n= 151 | linhas vazias medias=2.477
+  linha6=4: n=  15 | linhas vazias medias=3.267
+  linha6=5: n=   1 | linhas vazias medias=4.000
+
+====================================================================================
+3) LINHA MUITO CHEIA EM UM CONCURSO -> COMPORTAMENTO NO CONCURSO SEGUINTE
+====================================================================================
+Transicoes (concurso t -> t+1) por numero de acertos h da linha em t.
+Teoria (sorteio independente): media=1.000, P(0)=31.74%, P(>=1)=68.26%, P(>=2)=25.94%
+  h em t |    N   | media t+1 | P(0) t+1 | P(>=1) | P(>=2) | P(>=3) | P(>=2) teor
+       0 |   5851 |     1.011 |   30.87% | 69.13% | 25.86% |  5.49% |     25.94%
+       1 |   7956 |     1.000 |   31.40% | 68.60% | 25.70% |  5.17% |     25.94%
+       2 |   3807 |     0.988 |   32.57% | 67.43% | 25.87% |  5.20% |     25.94%
+       3 |    881 |     0.990 |   31.44% | 68.56% | 25.43% |  4.65% |     25.94%
+       4 |     90 |     0.856 |   34.44% | 65.56% | 16.67% |  3.33% |     25.94%
+       5 |      3 |     1.000 |    0.00% | 100.00% |  0.00% |  0.00% |     25.94%
+  h>=5: N=3 | media=1.000 | P(0)=0.00%
+Homogeneidade da distribuicao do proximo concurso (0,1,2+) entre h=0..4: chi2=8.72, df=8, p=0.366
+
+Linha 'muito cheia' (h>=3): N=974 transicoes | media t+1=0.977 (-2.3% vs 1.000) | P(0)=31.62% | P(>=2)=24.54%
+  z da media vs 1.000 = -0.83 | P(0) IC95% = [28.78%, 34.61%]
+Linha h>=4: N=93 | media=0.860 | P(0)=33.33%
+Teste t (media t+1 | h>=3 vs h<=2): t=-0.86, p=0.392
+Teste z para P(0) (h>=3 vs h<=2): z=+0.10, p=0.923
+
+Linha MAIS CHEIA do concurso (todas as linhas empatadas na maxima; empates contam juntos):
+  max | N transicoes | media t+1 | P(0) t+1
+    2 |         3409 |     0.979 |   33.15%
+    3 |          881 |     0.990 |   31.44%
+    4 |           90 |     0.856 |   34.44%
+    5 |            3 |     1.000 |    0.00%
+Concursos com alguma linha >=3: 964 (31.11%) | com >=4: 93 (3.00%) | com >=5: 3
+
+====================================================================================
+4) TEMPO DE AUSENCIA (GAPS) DAS LINHAS
+====================================================================================
+Teoria: P(linha vazia em um concurso)=q=0.3174 | P(sorteada)=p=0.6826
+Gap geometrico esperado: media de concursos vazios antes de voltar = q/p = 0.465
+  Linha 1: acertos=2172 | gap medio=0.43 | gap max= 5 (201 -> 207) | ausencia atual=2
+  Linha 2: acertos=2104 | gap medio=0.47 | gap max= 5 (2153 -> 2159) | ausencia atual=1
+  Linha 3: acertos=2089 | gap medio=0.48 | gap max= 6 (636 -> 643) | ausencia atual=0
+  Linha 4: acertos=2148 | gap medio=0.44 | gap max= 7 (1786 -> 1794) | ausencia atual=0
+  Linha 5: acertos=2137 | gap medio=0.45 | gap max= 5 (89 -> 95) | ausencia atual=0
+  Linha 6: acertos=2091 | gap medio=0.48 | gap max= 6 (2615 -> 2622) | ausencia atual=0
+
+Gaps completos (entre dois acertos consecutivos): N=12735 | media=0.459 | mediana=0 | P90=1 | P95=2 | P99=3 | max=7
+
+Distribuicao do tamanho do gap (concursos seguidos vazios antes de voltar):
+  Gap |  Obs  |   Obs %  | Geom. % (teoria)
+    0 |  8691 |   68.24% |   68.26%
+    1 |  2776 |   21.80% |   21.67%
+    2 |   878 |    6.89% |    6.88%
+    3 |   273 |    2.14% |    2.18%
+    4 |    94 |    0.74% |    0.69%
+    5 |    18 |    0.14% |    0.22%
+    6 |     4 |    0.03% |    0.07%
+    7 |     1 |    0.01% |    0.02%
+  >= 8 |     0 |    0.00% |    0.01% (cauda)
+
+Sobrevivencia P(gap >= k) observada vs geometrica q^k:
+  k= 1: obs= 31.76% | teoria= 31.74%
+  k= 2: obs=  9.96% | teoria= 10.07%
+  k= 3: obs=  3.06% | teoria=  3.20%
+  k= 4: obs=  0.92% | teoria=  1.02%
+  k= 5: obs=  0.18% | teoria=  0.32%
+  k= 6: obs=  0.04% | teoria=  0.10%
+  k= 7: obs=  0.01% | teoria=  0.03%
+  k= 8: obs=  0.00% | teoria=  0.01%
+
+Risco de voltar no proximo concurso conforme a ausencia atual k (memoryless?):
+  k vazios |     N    | P(sair t+1) | IC95% Wilson        | teoria
+  0 (saiu em t) |    12737 |      68.23% | [67.42%, 69.04%] | 68.26%
+         1 |     4046 |      68.61% | [67.16%, 70.02%] | 68.26%
+         2 |     1269 |      69.27% | [66.67%, 71.74%] | 68.26%
+         3 |      390 |      70.00% | [65.27%, 74.34%] | 68.26%
+         4 |      117 |      80.34% | [72.23%, 86.53%] | 68.26%
+         5 |       23 |      78.26% | [58.10%, 90.34%] | 68.26%
+         6 |        5 |      80.00% | [37.55%, 96.38%] | 68.26%
+        7+ |        1 |     100.00% | [20.65%, 100.00%] | 68.26%
+Homogeneidade da taxa de retorno entre buckets: chi2=10.58, df=7, p=0.158
+Interpretacao: dado que a linha ja esta ausente ha k concursos, ela volta no proximo com ~68.26%; nao ha 'compensacao'.
+
+====================================================================================
+5) E POSSIVEL PREVER LINHAS QUE NAO SERAO SORTEADAS?
+====================================================================================
+Probabilidade de uma linha fixa ficar vazia: q=0.317409 (31.74%)
+Baseline para k linhas escolhidas a priori:
+  k | P(todas k vazias) | P(>=1 vazia entre k) | Media de vazias | Media de dezenas sorteadas nas k
+  1 |            31.74% |               31.74% |           0.317 |  1.00
+  2 |             7.67% |               55.81% |           0.635 |  2.00
+  3 |             1.19% |               73.41% |           0.952 |  3.00
+  4 |             0.08% |               85.63% |           1.270 |  4.00
+  (k=5: P(todas 5 vazias)=0.0004% | media de dezenas sorteadas nas 5 = 5.00)
+Distribuicao teorica de linhas vazias por concurso: media 1.904 | P(0 vazias)=2.00% | P(>=3 vazias)=20.25%
+
+--- Backtest walk-forward (historico disponivel ate t para prever t+1) ---
+Periodo do backtest: 3068 concursos (t=30..3097 -> prevendo 31..3098)
+
+Resumo por estrategia (acertos = linhas corretamente previstas como vazias):
+  Estrategia            | k=1: %vazia | k=1: media | k=2: %todas | k=3: %todas | k=4: %todas | k=4: media
+  ----------------------+------------+------------+-------------+-------------+-------------+------------
+  maior_ausencia        |     29.50% |      0.295 |       6.91% |       1.17% |       0.10% |      1.261
+  menor_ausencia        |     32.04% |      0.320 |       8.67% |       1.56% |       0.13% |      1.266
+  mais_quente_ultimo    |     32.43% |      0.324 |       8.15% |       1.43% |       0.10% |      1.267
+  mais_frio_ultimo      |     30.35% |      0.303 |       6.84% |       1.14% |       0.03% |      1.243
+  mais_quente_10        |     30.74% |      0.307 |       6.91% |       1.24% |       0.00% |      1.264
+  mais_frio_10          |     31.16% |      0.312 |       7.56% |       1.30% |       0.16% |      1.270
+  mais_frequente_hist   |     31.65% |      0.316 |       8.47% |       1.27% |       0.10% |      1.249
+  mais_raro_hist        |     31.94% |      0.319 |       7.46% |       1.08% |       0.10% |      1.269
+  aleatorio             |     32.27% |      0.323 |       8.44% |       1.21% |       0.00% |      1.266
+Baseline teorico: k=1 media 0.317 | k=2 todas vazias 7.67% | k=3 todas vazias 1.19% | k=4 todas vazias 0.08%
+Detalhe k=1..4 para cada estrategia (media de acertos vs esperado k*q):
+  maior_ausencia        k=1: 0.295 (z=-2.72, p=0.006) k=2: 0.617 (z=-1.61, p=0.107) k=3: 0.947 (z=-0.40, p=0.691) k=4: 1.261 (z=-0.66, p=0.508)
+  menor_ausencia        k=1: 0.320 (z=+0.36, p=0.722) k=2: 0.647 (z=+1.06, p=0.287) k=3: 0.955 (z=+0.24, p=0.810) k=4: 1.266 (z=-0.29, p=0.773)
+  mais_quente_ultimo    k=1: 0.324 (z=+0.82, p=0.414) k=2: 0.637 (z=+0.21, p=0.832) k=3: 0.957 (z=+0.34, p=0.733) k=4: 1.267 (z=-0.22, p=0.827)
+  mais_frio_ultimo      k=1: 0.303 (z=-1.68, p=0.093) k=2: 0.615 (z=-1.82, p=0.069) k=3: 0.932 (z=-1.63, p=0.104) k=4: 1.243 (z=-2.01, p=0.044)
+  mais_quente_10        k=1: 0.307 (z=-1.21, p=0.228) k=2: 0.622 (z=-1.17, p=0.242) k=3: 0.947 (z=-0.45, p=0.654) k=4: 1.264 (z=-0.42, p=0.678)
+  mais_frio_10          k=1: 0.312 (z=-0.69, p=0.488) k=2: 0.633 (z=-0.19, p=0.847) k=3: 0.946 (z=-0.52, p=0.604) k=4: 1.270 (z=-0.01, p=0.995)
+  mais_frequente_hist   k=1: 0.316 (z=-0.11, p=0.913) k=2: 0.620 (z=-1.29, p=0.196) k=3: 0.930 (z=-1.70, p=0.089) k=4: 1.249 (z=-1.47, p=0.141)
+  mais_raro_hist        k=1: 0.319 (z=+0.24, p=0.811) k=2: 0.639 (z=+0.39, p=0.695) k=3: 0.960 (z=+0.58, p=0.565) k=4: 1.269 (z=-0.08, p=0.939)
+  aleatorio             k=1: 0.323 (z=+0.63, p=0.532) k=2: 0.648 (z=+1.13, p=0.259) k=3: 0.962 (z=+0.72, p=0.470) k=4: 1.266 (z=-0.29, p=0.769)
+Obs.: ~32 comparacoes; espera-se ~1-2 p<0.05 so por azar. Nenhum ganho pratico aparece.
+     O unico p<0.05 expressivo (maior_ausencia k=1, p=0.006) e ABAIXO do baseline (pior que azar),
+     coerente com o bucket streak>=4 ter retorno acima do esperado; achado pos-hoc, nao validado nos modelos.
+
+--- Testes de memoria / autocorrelacao ---
+P(proximo vazia | vazia agora)=30.87% vs P(proximo vazia | ocupada agora)=31.77% | phi=-0.0090 | chi2 p=0.227
+Correlacao (acertos t vs t+1) por linha: min=-0.0417 max=+0.0119 | agregada=-0.0118 (p=0.109)
+Correlacao (n linhas vazias t vs t+1): r=+0.0004 (p=0.982)
+
+--- P(linha vazia em t+1) por buckets de features (historico causal) ---
+  Feature: streak (ausencia atual da linha)
+    streak=0     n= 12737 | P(vazia t+1)=31.77% [30.96%, 32.58%]
+    streak=1     n=  4046 | P(vazia t+1)=31.39% [29.98%, 32.84%]
+    streak=2     n=  1269 | P(vazia t+1)=30.73% [28.26%, 33.33%]
+    streak=3     n=   390 | P(vazia t+1)=30.00% [25.66%, 34.73%]
+    streak=4     n=   117 | P(vazia t+1)=19.66% [13.47%, 27.77%]
+    streak=5-6   n=    28 | P(vazia t+1)=21.43% [10.21%, 39.54%]
+    streak=7+    n=     1 | P(vazia t+1)=0.00% [0.00%, 79.35%]
+  Feature: acertos da linha em t (h)
+    h=0          n=  5851 | P(vazia t+1)=30.87% [29.70%, 32.06%]
+    h=1          n=  7956 | P(vazia t+1)=31.40% [30.39%, 32.43%]
+    h=2          n=  3807 | P(vazia t+1)=32.57% [31.10%, 34.08%]
+    h=3          n=   881 | P(vazia t+1)=31.44% [28.46%, 34.58%]
+    h=4+         n=    93 | P(vazia t+1)=33.33% [24.58%, 43.41%]
+  Feature: acertos da linha nos ultimos 10 concursos (media teorica 10)
+    0-5          n=   781 | P(vazia t+1)=31.24% [28.09%, 34.58%]
+    6-8          n=  4840 | P(vazia t+1)=31.43% [30.13%, 32.75%]
+    9-11         n=  7681 | P(vazia t+1)=32.14% [31.11%, 33.20%]
+    12-14        n=  4260 | P(vazia t+1)=30.77% [29.41%, 32.18%]
+    15+          n=  1026 | P(vazia t+1)=29.92% [27.20%, 32.79%]
+
+--- Modelos supervisionados (walk-forward, features causais) ---
+  Fold 1: teste 697..1296 (3600 casos) | Logit AUC=0.4887 logloss=0.6224 | HGB AUC=0.5023 logloss=0.6245
+  Fold 2: teste 1297..1896 (3600 casos) | Logit AUC=0.4922 logloss=0.6243 | HGB AUC=0.5016 logloss=0.6250
+  Fold 3: teste 1897..2496 (3600 casos) | Logit AUC=0.4762 logloss=0.6291 | HGB AUC=0.4749 logloss=0.6281
+  Fold 4: teste 2497..3097 (3606 casos) | Logit AUC=0.5155 logloss=0.6239 | HGB AUC=0.5149 logloss=0.6242
+  AUC medio: Logit=0.4932 | HGB=0.4984 (baseline aleatorio = 0.5000)
+  Log-loss de referencia (so a taxa base q): 0.6249
+  Coefs padronizados (logit, base completa): streak=-0.038, hits_t=+0.003, hits_3=+0.028, hits_5=-0.039, hits_10=-0.001, hits_30=-0.009, freq_hist=+0.001, row_id=+0.008
+
+JSON salvo em dados\analise_linhas_megasena.json

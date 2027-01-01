@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inverterExclusoes } from './selecao-exclusoes';
+import { inverterExclusoes, inverterSelecao } from './selecao-exclusoes';
 
 const todos = (total = 60, min = 1) => Array.from({ length: total }, (_, i) => i + min);
 const primeiros = (itens: number[], quantidade: number) => itens.slice(0, quantidade);
@@ -36,6 +36,46 @@ test('preserva fixos e nunca os coloca entre os excluídos', () => {
 
 test('sem exclusões não inventa seleção', () => {
   assert.deepEqual(inverterExclusoes(todos(), [], [], primeiros), []);
+});
+
+test('inverte fixos e excluídos mantendo tamanhos e sem sobreposição', () => {
+  const fixos = [1, 2, 3];
+  const excluidos = [4, 5];
+  const r = inverterSelecao(todos(25), fixos, excluidos, primeiros);
+  assert.deepEqual(r.fixos, [6, 7, 8]);
+  assert.deepEqual(r.excluidos, [9, 10]);
+  assert.equal(r.fixos.length, fixos.length);
+  assert.equal(r.excluidos.length, excluidos.length);
+  assert.ok(r.fixos.every(n => !r.excluidos.includes(n)));
+});
+
+test('inverte apenas fixos quando não há exclusões', () => {
+  const r = inverterSelecao(todos(25), [1, 2, 3], [], primeiros);
+  assert.deepEqual(r.fixos, [4, 5, 6]);
+  assert.deepEqual(r.excluidos, []);
+});
+
+test('inverte apenas excluídos quando não há fixos', () => {
+  const r = inverterSelecao(todos(25), [], [1, 2, 3], primeiros);
+  assert.deepEqual(r.fixos, []);
+  assert.deepEqual(r.excluidos, [4, 5, 6]);
+});
+
+test('com universo quase todo selecionado completa cada grupo com o próprio grupo', () => {
+  const fixos = [1, 2, 3, 4];
+  const excluidos = [5, 6, 7, 8];
+  const r = inverterSelecao(todos(10), fixos, excluidos, primeiros);
+  // 9 e 10 estavam livres; os fixos usam as livres e completam com as próprias,
+  // e os excluídos mantêm as suas.
+  assert.deepEqual(r.fixos, [1, 2, 9, 10]);
+  assert.deepEqual(r.excluidos, [5, 6, 7, 8]);
+  assert.equal(r.fixos.length, fixos.length);
+  assert.equal(r.excluidos.length, excluidos.length);
+  assert.ok(r.fixos.every(n => !r.excluidos.includes(n)));
+});
+
+test('sem fixos nem excluídos não inventa seleção', () => {
+  assert.deepEqual(inverterSelecao(todos(60), [], [], primeiros), { fixos: [], excluidos: [] });
 });
 
 test('funciona com outra loteria e com o zero da Lotomania', () => {

@@ -145,23 +145,38 @@ export function calcularDistribuicaoAcertos(
   const pos = new Map<number, number>();
   livres.forEach((num, i) => pos.set(num, i));
 
-  interface Grupo {
-    fHits: number;
-    sets: Map<number, Set<number>>;
-    maxJ: number;
-  }
-  const grupos = new Map<number, Grupo>();
-
-  for (const aposta of apostas) {
+  const maxAcertos = Math.min(opts.k, opts.m);
+  const apostasLivres = apostas.map(aposta => {
     const fHits = condicional
       ? aposta.reduce((acc, num) => acc + (fixosSet.has(num) ? 1 : 0), 0)
       : 0;
     const free = condicional
       ? aposta.filter(num => !fixosSet.has(num))
       : aposta;
+    return { fHits, free };
+  });
+  // A representação por todos os j-subconjuntos cresce como 2^|aposta livre|.
+  // Para apostas grandes (ex.: Lotomania k=50) isso estoura a memória; nesse
+  // caso calculamos a interseção diretamente sobre cada sorteio sorteado.
+  const maiorAposta = apostasLivres.reduce((mx, a) => Math.max(mx, a.free.length), 0);
+  const usarGrupos = maiorAposta <= 22;
+
+  interface Grupo {
+    fHits: number;
+    sets: Map<number, Set<number>>;
+    maxJ: number;
+  }
+  const grupos = new Map<number, Grupo>();
+  const apostasDiretas: { fHits: number; pos: Set<number> }[] = [];
+
+  for (const { fHits, free } of apostasLivres) {
     if (free.length === 0) {
       // aposta só de fixos: contribui apenas com fHits
-      if (!grupos.has(fHits)) grupos.set(fHits, { fHits, sets: new Map(), maxJ: 0 });
+      if (usarGrupos) {
+        if (!grupos.has(fHits)) grupos.set(fHits, { fHits, sets: new Map(), maxJ: 0 });
+      } else {
+        apostasDiretas.push({ fHits, pos: new Set() });
+      }
       continue;
     }
     const freeIdx: number[] = [];
@@ -177,6 +192,11 @@ export function calcularDistribuicaoAcertos(
     if (!valida) continue;
     freeIdx.sort((a, b) => a - b);
     const free1 = freeIdx.map(i => i + 1);
+
+    if (!usarGrupos) {
+      apostasDiretas.push({ fHits, pos: new Set(free1) });
+      continue;
+    }
 
     let grupo = grupos.get(fHits);
     if (!grupo) {
@@ -196,26 +216,38 @@ export function calcularDistribuicaoAcertos(
     }
   }
 
-  if (!grupos.size) return null;
+  if (usarGrupos && !grupos.size) return null;
+  if (!usarGrupos && !apostasDiretas.length) return null;
 
-  const maxAcertos = Math.min(opts.k, opts.m);
-
-  const hitParaDesenho = (draw1: number[]): number => {
-    let melhor = 0;
-    for (const grupo of grupos.values()) {
-      if (grupo.fHits + grupo.maxJ <= melhor) continue;
-      let local = grupo.fHits;
-      for (let j = Math.min(grupo.maxJ, draw1.length); j >= 1; j--) {
-        const set = grupo.sets.get(j);
-        if (set && contemSubconjunto(set, draw1, j, n)) {
-          local = grupo.fHits + j;
-          break;
+  const hitParaDesenho = usarGrupos
+    ? (draw1: number[]): number => {
+        let melhor = 0;
+        for (const grupo of grupos.values()) {
+          if (grupo.fHits + grupo.maxJ <= melhor) continue;
+          let local = grupo.fHits;
+          for (let j = Math.min(grupo.maxJ, draw1.length); j >= 1; j--) {
+            const set = grupo.sets.get(j);
+            if (set && contemSubconjunto(set, draw1, j, n)) {
+              local = grupo.fHits + j;
+              break;
+            }
+          }
+          if (local > melhor) melhor = local;
         }
+        return melhor;
       }
-      if (local > melhor) melhor = local;
-    }
-    return melhor;
-  };
+    : (draw1: number[]): number => {
+        let melhor = 0;
+        for (const aposta of apostasDiretas) {
+          let local = aposta.fHits;
+          for (const p of draw1) {
+            if (aposta.pos.has(p)) local++;
+          }
+          if (local > melhor) melhor = local;
+          if (melhor >= maxAcertos) break;
+        }
+        return melhor;
+      };
 
   const totalSorteios = nCombinacoes(n, mDraw);
   if (totalSorteios <= 0) return null;

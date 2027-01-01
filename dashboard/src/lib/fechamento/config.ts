@@ -19,6 +19,19 @@ export interface FechamentoConfig {
   maxApostasMax: number;
   tooltipReceita: string;
   avisoVolume?: string;
+  /** Quantidade de trevos disponíveis (ex.: 6 na +Milionária). */
+  trevosTotal?: number;
+  /** Trevos escolhidos em cada aposta (ex.: 2 na +Milionária). */
+  trevosPorAposta?: number;
+  /** Piso de trevos garantido por padrão (0 = sem garantia). */
+  trevosAlvoPadrao?: number;
+  /** Maior piso de trevos que o fechamento garante (<= trevosPorAposta). */
+  trevosAlvoMax?: number;
+  /**
+   * Premiação 2D por (acertos de dezenas + acertos de trevos), chave
+   * "dezenas+trevos". Usada no backtest e na exibição de referência.
+   */
+  premiosTrevos?: Record<string, number>;
 }
 
 const PREMIOS_LOTOFACIL: Record<number, number> = {
@@ -72,6 +85,32 @@ const PREMIOS_TIMEMANIA: Record<number, number> = {
   5: 1_500,
   6: 30_000,
   7: 3_000_000,
+};
+
+/** Prêmios de referência da +Milionária por acertos de dezenas (fallback sem trevos). */
+const PREMIOS_MAISMILIONARIA: Record<number, number> = {
+  2: 6,
+  3: 24,
+  4: 1_500,
+  5: 10_000,
+  6: 100_000,
+};
+
+/** Prêmios de referência da +Milionária por (dezenas+trevos). */
+const PREMIOS_MAISMILIONARIA_TREVOS: Record<string, number> = {
+  '6+2': 10_000_000,
+  '6+1': 100_000,
+  '6+0': 100_000,
+  '5+2': 50_000,
+  '5+1': 10_000,
+  '5+0': 10_000,
+  '4+2': 3_000,
+  '4+1': 1_500,
+  '4+0': 1_500,
+  '3+2': 50,
+  '3+1': 24,
+  '2+2': 12,
+  '2+1': 6,
 };
 
 /** Teto de apostas para o modo de cobertura completa por enumeração. */
@@ -222,6 +261,32 @@ export const FECHAMENTOS: Record<string, FechamentoConfig> = {  lotofacil: {
     avisoVolume:
       'Timemania com v=80 e t>=4 gera milhares de apostas. Reduza o universo com fixos/excluídos.',
   },
+  maismilionaria: {
+    id: 'maismilionaria',
+    nome: 'Mais Milionária',
+    totalNumeros: 50,
+    kPadrao: 6,
+    tPadrao: 3,
+    kMin: 6,
+    kMax: 12,
+    tMax: 6,
+    dezenasPorAposta: 6,
+    dezenasSorteadas: 6,
+    precoBase: 6.0,
+    faixasPremio: [2, 3, 4, 5, 6],
+    premios: PREMIOS_MAISMILIONARIA,
+    premiosTrevos: PREMIOS_MAISMILIONARIA_TREVOS,
+    trevosTotal: 6,
+    trevosPorAposta: 2,
+    trevosAlvoPadrao: 1,
+    trevosAlvoMax: 2,
+    repetidasPadrao: '1-3',
+    maxApostasMax: 50000,
+    tooltipReceita:
+      'Receita recomendada: k=6, t=3, trevos=1 e Máx. apostas=0. O fechamento de dezenas é o covering C(v,k,t); a garantia de trevos é um segundo covering C(6,2,s) multiplicado em produto: s=0 → 1× apostas, s=1 → 3× (garante ≥ 1 trevo), s=2 → 15× (garante os 2 trevos). Cada aposta custa R$ 6,00 (k=6). No universo cheio (v=50) t=3 gera ~1.900 blocos × 3 trevos; para t=4 reduza o universo com fixos/excluídos (ex.: v=20–25) ou use k maior. Filtros desligados para 100%.',
+    avisoVolume:
+      'Mais Milionária com v=50 e t>=4 gera milhares de blocos de dezenas (e cada bloco é multiplicado pelos trevos). Reduza o universo com fixos/excluídos ou use t menor.',
+  },
 };
 
 export function getFechamentoConfig(loteriaId: string): FechamentoConfig {
@@ -254,6 +319,14 @@ export function normalizarKt(
 
 /** Texto de referência de prêmios para a UI. */
 export function textoPremios(cfg: FechamentoConfig): string {
+  if (cfg.premiosTrevos && Object.keys(cfg.premiosTrevos).length > 0) {
+    return Object.entries(cfg.premiosTrevos)
+      .map(([k, v]) => {
+        const [dezenas, trevos] = k.split('+');
+        return `${dezenas} dezena(s)+${trevos} trevo(s)=R$ ${v.toLocaleString('pt-BR')}`;
+      })
+      .join(' · ');
+  }
   return cfg.faixasPremio
     .map(f => `${f}=R$ ${(cfg.premios[f] ?? 0).toLocaleString('pt-BR')}`)
     .join(' · ');

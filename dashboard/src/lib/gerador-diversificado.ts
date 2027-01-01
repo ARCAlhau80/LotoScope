@@ -1,4 +1,5 @@
 import { contarJogosComDominios, prepararDominios } from './dominios-posicionais';
+import { jogoImpopular } from './impopularidade';
 
 export interface GeradorDiversificadoOptions {
   resultados: number[][];
@@ -23,6 +24,9 @@ export interface GeradorDiversificadoOptions {
   trevosTotal?: number;
   trevosMin?: number;
   trevosPorJogo?: number;
+  /** Rejeita jogos populares (muitas datas <=31, sequências, finais repetidos...). */
+  evitarPopulares?: boolean;
+  limiarImpopularidade?: number;
 }
 
 export interface ColunasPosicionaisConstraint {
@@ -1313,7 +1317,7 @@ function garantirCobertura(jogos: number[][], rand: () => number, lp: LP, fixos:
   return result;
 }
 
-export function gerarJogosDiversificados(options: GeradorDiversificadoOptions): JogoGerado[] {
+function gerarJogosDiversificadosInterno(options: GeradorDiversificadoOptions): JogoGerado[] {
   const { resultados, cicloDados, nJogos = 5, seed, fixos, excluidos, colunasPosicionais, dominiosPosicionais, filtroComparativo, filtroCategorias, ordenacao = 'aleatorio', scoreSets, fixosPosicoes, excluidosPosicoes, estrategias: estrategiasFiltro } = options;
   const lp = buildLP(options);
   const rand = rng(seed);
@@ -1375,6 +1379,31 @@ export function gerarJogosDiversificados(options: GeradorDiversificadoOptions): 
     const sel = selecionarPorScore(arrJogos, arrNomes, scores, count, ordenacao);
     return sel.jogos.map((numeros, i) => buildJogo(numeros, sel.nomes[i] ?? 'aleatorio', lp, rand, sel.scores[i]));
   };
+
+  // Atalho exato: quando as únicas restrições são fixos/excluídos e existe
+  // exatamente uma combinação válida, não há por que executar milhares de
+  // tentativas de rejeição (ex.: 54 excluídas na Mega-Sena → C(6,6)=1).
+  const semFiltrosExtras = !colunasNorm && !filtroComparativo && !categoriasNorm
+    && !fixosPosicoes && !excluidosPosicoes && !dominiosNorm && !options.evitarPopulares;
+  if (semFiltrosExtras) {
+    const poolSimples = disponiveis.filter(n => !fixosNorm.includes(n));
+    const kSimples = lp.numerosPorJogo - fixosNorm.length;
+    const totalSimples = combinacoes(poolSimples.length, kSimples);
+    if (totalSimples === 0) return [];
+    if (totalSimples === 1) {
+      const numeros = kSimples === 0
+        ? sorted(fixosNorm)
+        : sorted([...fixosNorm, ...poolSimples]);
+      const nomesBase = resultados.length > 0
+        ? ['atraso', 'hot7-9', 'persistencia', 'aleatorio', 'ciclo']
+        : ['aleatorio'];
+      const nomesFiltrados = estrategiasFiltro && estrategiasFiltro.length > 0 && resultados.length > 0
+        ? nomesBase.filter(n => estrategiasFiltro.includes(n))
+        : nomesBase;
+      const nome = (nomesFiltrados.length > 0 ? nomesFiltrados : nomesBase)[0] ?? 'aleatorio';
+      return finalizar([numeros], [nome]);
+    }
+  }
 
   // Caminho construtivo: quando há domínios posicionais, amostra exatamente o
   // conjunto válido em vez de tentar/descartar. Sem isso, grades apertadas
@@ -1586,6 +1615,40 @@ export function gerarJogosDiversificados(options: GeradorDiversificadoOptions): 
   }
 
   return finalizar(jogosFinais, jogosFinais.map((_, i) => nomes[i] ?? 'aleatorio'));
+}
+
+export function gerarJogosDiversificados(options: GeradorDiversificadoOptions): JogoGerado[] {
+  if (!options.evitarPopulares || options.nJogos === 0) {
+    return gerarJogosDiversificadosInterno(options);
+  }
+  const count = options.nJogos ?? 5;
+  const limiar = options.limiarImpopularidade ?? 50;
+  const params = {
+    totalNumeros: options.totalNumeros ?? 25,
+    numerosPorJogo: options.numerosPorJogo ?? 15,
+    numeroMinimo: options.numeroMinimo ?? 1,
+  };
+  const baseSeed = options.seed ?? (Date.now() % 2147483647);
+  const aceitos: JogoGerado[] = [];
+  const vistos = new Set<string>();
+  for (let tentativa = 0; tentativa < 12 && aceitos.length < count; tentativa++) {
+    const faltam = count - aceitos.length;
+    const lote = gerarJogosDiversificadosInterno({
+      ...options,
+      seed: baseSeed + tentativa * 7919,
+      nJogos: Math.min(faltam + 8, Math.max(faltam * 3, faltam + 8)),
+    });
+    for (const jogo of lote) {
+      if (aceitos.length >= count) break;
+      const chave = [...jogo.numeros].sort((a, b) => a - b).join(',');
+      if (vistos.has(chave)) continue;
+      if (!jogoImpopular(jogo.numeros, params, limiar)) continue;
+      vistos.add(chave);
+      aceitos.push(jogo);
+    }
+    if (lote.length === 0) break;
+  }
+  return aceitos.slice(0, count);
 }
 
 export function* iterarTodasAsCombinacoes(options: GeradorDiversificadoOptions): Generator<JogoGerado> {

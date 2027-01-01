@@ -3,6 +3,7 @@ import time
 from typing import Optional, List, Dict, Tuple, Callable
 
 from .config_base import LotteryConfig
+from .alarme_defeito import verificar_resultado_basico
 
 
 class AtualizadorBase:
@@ -109,12 +110,24 @@ class AtualizadorBase:
                 print(f"❌ Dados inválidos: {len(numeros)} números (esperado {self.config.numeros_por_jogo})")
                 return False
 
+            # Alarme de defeito: resultado fisicamente impossível não entra no banco.
+            alertas_basicos = verificar_resultado_basico(numeros, cfg=self.config)
+            if alertas_basicos:
+                erros = [a for a in alertas_basicos if a.severidade == "erro"]
+                for alerta in alertas_basicos:
+                    print(f"⚠️ [alarme de defeito] concurso {concurso}: {alerta.codigo} — {alerta.mensagem}")
+                if erros:
+                    print(f"❌ Concurso {concurso} descartado pelo alarme de defeito")
+                    return False
+
             data_sorteio = data.get("dataApuracao", "")
 
             ordem = data.get("dezenasSorteadasOrdemSorteio", [])
             ordem_nums = [int(n) for n in ordem] if ordem and len(ordem) == self.config.numeros_por_jogo else []
 
             extras = self.extra_campos_estatisticos(concurso, numeros, data_sorteio, data)
+            if ordem_nums and len(set(ordem_nums)) == self.config.numeros_por_jogo:
+                extras["Ordem_Sorteio"] = ",".join(str(n) for n in ordem_nums)
             extra_col_names = list(extras.keys())
 
             sql_upd, sql_ins = self._sql_upsert(extra_col_names)

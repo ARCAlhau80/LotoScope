@@ -13,6 +13,7 @@ export interface CategoriaSnapshot extends FiltroCategoria {
 export interface FiltrosSnapshot {
   loteria: string;
   concursoBase?: number;
+  concursoAlvo?: number;
   geradoEm: string;
   jogosGerados: number;
   dezenas: number;
@@ -28,6 +29,14 @@ export interface FiltrosSnapshot {
   categorias: CategoriaSnapshot[];
   fixosPosicoes?: Record<number, number[]>;
   excluidosPosicoes?: Record<number, number[]>;
+  /** Manifesto/auditoria da geração (opcional para snapshots antigos). */
+  seed?: number;
+  janela?: number;
+  estrategias?: string[];
+  ordenacao?: string;
+  evitarPopulares?: boolean;
+  solicitado?: number;
+  gerado?: number;
 }
 
 export interface FiltroAnalise {
@@ -43,6 +52,8 @@ export interface AnaliseFiltrosResultado {
   eliminado: boolean;
   filtros: FiltroAnalise[];
   eliminadoresIndividuais: FiltroAnalise[];
+  /** Filtros que aprovaram todos os candidatos (não discriminaram). */
+  inertes: FiltroAnalise[];
 }
 
 function combinacoes<T>(arr: T[], k: number): T[][] {
@@ -66,6 +77,10 @@ function combinacoes<T>(arr: T[], k: number): T[][] {
   return out;
 }
 
+function faixaResumo(v?: { min: number; max: number }): string {
+  return v ? `${v.min}–${v.max}` : 'livre';
+}
+
 function labelDoFiltro(id: string, snapshot: FiltrosSnapshot): string {
   switch (id) {
     case 'fixos':
@@ -76,8 +91,11 @@ function labelDoFiltro(id: string, snapshot: FiltrosSnapshot): string {
       return 'Colunas posicionais';
     case 'dominios':
       return 'Domínios posicionais (N1..Nn)';
-    case 'comparativo':
-      return 'Comparativo posicional';
+    case 'comparativo': {
+      const c = snapshot.filtroComparativo;
+      if (!c) return 'Comparativo posicional';
+      return `Comparativo posicional (▲ ${faixaResumo(c.maiores)} · = ${faixaResumo(c.iguais)} · ▼ ${faixaResumo(c.menores)})`;
+    }
     case 'fixos_posicoes':
       return 'Posições fixas';
     case 'excluidos_posicoes':
@@ -91,6 +109,27 @@ function labelDoFiltro(id: string, snapshot: FiltrosSnapshot): string {
       return id;
     }
   }
+}
+
+/** Concurso alvo implícito de uma snapshot (base + 1), quando conhecido. */
+export function concursoAlvoDoSnapshot(
+  snapshot: FiltrosSnapshot | null | undefined,
+): number | undefined {
+  if (!snapshot || snapshot.concursoBase === undefined) return undefined;
+  return snapshot.concursoBase + 1;
+}
+
+/**
+ * Indica se o concurso de referência usado na conferência é o alvo previsto
+ * pela geração (base + 1). `null` quando um dos lados é desconhecido.
+ */
+export function referenciaAlinhadaComSnapshot(
+  snapshot: FiltrosSnapshot | null | undefined,
+  concursoReferencia: number | null | undefined,
+): boolean | null {
+  const alvo = concursoAlvoDoSnapshot(snapshot);
+  if (alvo === undefined || concursoReferencia === null || concursoReferencia === undefined) return null;
+  return concursoReferencia === alvo;
 }
 
 function montarFiltros(snapshot: FiltrosSnapshot): FiltrosAvaliaveis {
@@ -162,5 +201,6 @@ export function analisarFiltrosPremioMaximo(
     eliminado: total > 0 && aprovados === 0,
     filtros,
     eliminadoresIndividuais: total > 0 ? filtros.filter(f => f.falhas === total) : [],
+    inertes: filtros.filter(f => f.falhas === 0),
   };
 }

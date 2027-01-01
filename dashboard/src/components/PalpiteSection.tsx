@@ -1,6 +1,7 @@
 'use client';
 
 import { getLotteryConfig } from '@/lib/lottery-config';
+import AvisoExploratorio from './AvisoExploratorio';
 
 const PRIMOS_LF = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23]);
 
@@ -41,6 +42,7 @@ export default function PalpiteSection({ palpite, previsao_combinada, loteria }:
 
   return (
     <div className="mb-8 space-y-6">
+      <AvisoExploratorio texto="palpite gerado a partir de estatísticas exploratórias; a chance de acerto não aumenta. Use o fechamento com garantia para cobertura." />
       <div>
         <h3 className="text-lg font-semibold mb-4 text-ink flex items-center gap-2">
           Previsão para o Próximo Sorteio

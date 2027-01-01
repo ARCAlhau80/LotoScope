@@ -87,7 +87,11 @@ export function analisarCombinacoes(
   alvo?: number,
   usarJanela = true,
 ): CombinacoesReport {
-  const janelaSolicitada = Number.isFinite(janela) && janela >= 2 ? Math.floor(janela) : 30;
+  // janela = 0 → janela TOTAL: todos os concursos anteriores ao alvo
+  // (sem teto). Sem alvo, vale tudo antes do último concurso.
+  const janelaNormalizada = Number.isFinite(janela) ? Math.floor(janela) : 30;
+  const janelaTotal = janelaNormalizada <= 0;
+  const janelaSolicitada = janelaTotal ? 0 : janelaNormalizada >= 2 ? janelaNormalizada : 30;
   const limiteTop = Number.isFinite(top) && top >= 1 ? Math.floor(top) : 20;
   const ultimo = resultados.length > 0 ? resultados[resultados.length - 1].concurso : 0;
   const alvoEfetivo = usarJanela
@@ -96,7 +100,9 @@ export function analisarCombinacoes(
       : ultimo || null
     : null;
   const anteriores = alvoEfetivo != null ? resultados.filter((r) => r.concurso < alvoEfetivo) : resultados;
-  const usados = usarJanela ? anteriores.slice(-janelaSolicitada) : resultados;
+  const usados = usarJanela
+    ? (janelaTotal ? anteriores : anteriores.slice(-janelaSolicitada))
+    : resultados;
   const n = usados.length;
 
   if (n === 0) {

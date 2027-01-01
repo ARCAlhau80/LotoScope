@@ -4,7 +4,7 @@ import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import ConcursoSelector from './ConcursoSelector';
 import { obterPremio, obterPremioMesSorte, premioMesSorte, quantidadePremiosPorFaixa, tabelaPremios, type FaixaPremio } from '@/lib/premios';
 import { calcularPrecoAposta, nomeMesSorte } from '@/lib/lottery-config';
-import { analisarFiltrosPremioMaximo, type FiltrosSnapshot } from '@/lib/analise-filtros';
+import { analisarFiltrosPremioMaximo, concursoAlvoDoSnapshot, referenciaAlinhadaComSnapshot, type FiltrosSnapshot } from '@/lib/analise-filtros';
 
 interface ComboConferencia {
   numeros: number[];
@@ -14,6 +14,7 @@ interface ComboConferencia {
 }
 
 interface SorteioConferencia {
+  concurso: number | null;
   numeros: number[];
   trevos: number[];
   mesSorte: number | null;
@@ -115,11 +116,12 @@ export default function ConferidorSection({ numerosPorJogo, loteria, concursos =
       .then(async res => {
         const payload = await res.json();
         if (!res.ok) throw new Error(payload?.error || `HTTP ${res.status}`);
-        return payload as { numeros?: number[]; trevos?: number[]; mes_sorte?: number | null };
+        return payload as { concurso?: number; numeros?: number[]; trevos?: number[]; mes_sorte?: number | null };
       })
       .then(payload => {
         const mes = Number(payload.mes_sorte);
         const item: SorteioConferencia = {
+          concurso: typeof payload.concurso === 'number' ? payload.concurso : null,
           numeros: payload.numeros ?? [],
           trevos: payload.trevos ?? [],
           mesSorte: Number.isInteger(mes) && mes >= 1 && mes <= 12 ? mes : null,
@@ -171,6 +173,10 @@ export default function ConferidorSection({ numerosPorJogo, loteria, concursos =
     if (!filtrosGeracao || isPositional || sorteioAtual.length === 0) return null;
     return analisarFiltrosPremioMaximo(filtrosGeracao, sorteioAtual);
   }, [filtrosGeracao, isPositional, sorteioAtual]);
+
+  const concursoSorteio = sorteio?.concurso ?? concursoConferidor ?? null;
+  const concursoAlvoSnapshot = concursoAlvoDoSnapshot(filtrosGeracao);
+  const referenciaDesalinhada = referenciaAlinhadaComSnapshot(filtrosGeracao, concursoSorteio) === false;
 
   const filtrosMaisRestritivos = analiseFiltros
     ? [...analiseFiltros.filtros].filter(f => f.falhas > 0).sort((a, b) => b.falhas - a.falhas).slice(0, 3)
@@ -433,7 +439,33 @@ export default function ConferidorSection({ numerosPorJogo, loteria, concursos =
                   <span className="text-[11px] text-muted">
                     última geração: {filtrosGeracao?.jogosGerados} jogos · {filtrosGeracao?.dezenas} dezenas
                     {filtrosGeracao?.concursoBase ? ` · base C${filtrosGeracao.concursoBase}` : ''}
+                    {concursoAlvoSnapshot !== undefined ? ` · alvo C${concursoAlvoSnapshot}` : ''}
+                    {concursoSorteio !== null ? ` · referência C${concursoSorteio}` : ''}
+                    {filtrosGeracao?.janela ? ` · janela ${filtrosGeracao.janela}` : ''}
+                    {filtrosGeracao?.seed ? ` · seed ${filtrosGeracao.seed}` : ''}
                   </span>
+                </div>
+                {referenciaDesalinhada && (
+                  <div className="mb-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-200">
+                    <strong>Referência fora do alvo da geração:</strong> os filtros salvos têm base C{filtrosGeracao?.concursoBase}
+                    {' '}(alvo C{concursoAlvoSnapshot}), mas a conferência está usando o concurso C{concursoSorteio}.
+                    Selecione o concurso C{concursoAlvoSnapshot} em “Concurso de referência” para avaliar a geração.
+                  </div>
+                )}
+                <div className="mb-2 text-[11px] text-muted">
+                  Candidato(s) ao prêmio máximo: <strong className="text-fg">{analiseFiltros.totalCandidatos}</strong>
+                  {analiseFiltros.totalCandidatos === 1 && (
+                    <>
+                      {' '}· combinação testada:{' '}
+                      <span className="font-mono">{[...sorteioAtual].sort((a, b) => a - b).join(', ')}</span>
+                    </>
+                  )}
+                  {filtrosGeracao?.baseComparativo?.length ? (
+                    <>
+                      {' '}· base comparativo:{' '}
+                      <span className="font-mono">{[...filtrosGeracao.baseComparativo].sort((a, b) => a - b).join(', ')}</span>
+                    </>
+                  ) : null}
                 </div>
                 {analiseFiltros.filtros.length === 0 ? (
                   <p className="text-xs text-muted">Nenhum filtro ativo na última geração.</p>
@@ -479,8 +511,15 @@ export default function ConferidorSection({ numerosPorJogo, loteria, concursos =
                     })}
                   </div>
                 )}
+                {analiseFiltros.inertes.length > 0 && (
+                  <p className="text-[11px] text-muted mt-2">
+                    Sem efeito (aprovaram todos os candidatos): {analiseFiltros.inertes.map(f => f.label).join(' · ')}
+                  </p>
+                )}
                 <p className="text-[10px] text-muted/80 mt-2">
-                  Base: filtros da última geração nesta sessão. Não inclui a seleção de estratégias nem a quantidade/sorteio dos jogos.
+                  Base: filtros da última geração nesta sessão. A combinação testada é a do concurso de referência
+                  {concursoSorteio !== null ? ` C${concursoSorteio}` : ''}; a análise não inclui a seleção de estratégias
+                  nem a quantidade/sorteio dos jogos.
                 </p>
               </div>
             ) : !filtrosGeracao ? (

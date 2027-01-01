@@ -1,0 +1,3794 @@
+{
+  "gerado_em": "2026-12-28T00:58:06+00:00",
+  "protocolo": {
+    "tipo": "walk-forward",
+    "seed": 7,
+    "simulacoes_nulo": 2000,
+    "correcao_multipla": "Holm-Bonferroni",
+    "metrica": "acertos médios por concurso (média dos jogos quando o método gera vários)",
+    "nulo": "sorteio honesto hipergeométrico; nulo correlacionado via normal multivariada"
+  },
+  "notas": [
+    "Os números valem para o histórico disponível; só concursos futuros confirmam qualquer vantagem.",
+    "Plackett–Luce usa a ordem de saída quando Ordem_Sorteio está preenchida; caso contrário cai na frequência longa.",
+    "nota_de_pares e casos_parecidos são versões simplificadas; ver campo observacao de cada método.",
+    "Retorno por real não é calculado porque o banco local não guarda os valores de prêmio por faixa.",
+    "Dupla Sena: avaliado o 1º sorteio (N1..N6) por concurso; o 2º sorteio não entra neste ranking.",
+    "Mais Milionária: avaliadas apenas as 6 dezenas; os 2 trevos não entram neste ranking.",
+    "Super Sete: avaliador posicional próprio (7 colunas de dígitos 0-9; acaso = 0,7 acertos por jogo).",
+    "Quina/Lotomania/Timemania: dezenas e prêmios seguem as regras da Caixa; Timemania ignora o time do coração."
+  ],
+  "fora_do_escopo": {
+    "federal": "Sem tabela de resultados no banco local (Resultados_Federal ausente).",
+    "loteca": "Loteria esportiva (1/X/2) com módulo e backtest próprios em dashboard/src/lib/loteca; não usa o harness de dezenas."
+  },
+  "loterias": {
+    "megasena": {
+      "id": "megasena",
+      "nome": "Mega-Sena",
+      "total_numeros": 60,
+      "numeros_por_jogo": 6,
+      "numero_minimo": 1,
+      "numero_maximo": 60,
+      "min_historicos": 1000,
+      "concursos_previstos": 2099,
+      "primeiro_concurso_previsto": 1001,
+      "ultimo_concurso": 3099,
+      "acaso": 0.6,
+      "melhor_z": {
+        "id": "nota_de_pares",
+        "nome": "Nota de pares (simplificada)",
+        "z": 1.256
+      },
+      "p_melhor_simulado": 0.6417,
+      "algoritmos": [
+        {
+          "id": "casos_parecidos_2",
+          "nome": "Casos parecidos (2 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 2 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2099,
+          "acertos": 0.6155,
+          "acaso": 0.6,
+          "diferenca": 0.0155,
+          "z": 0.998,
+          "p": 0.3183288594653118,
+          "metade1": {
+            "acertos": 0.6206,
+            "z": 0.935
+          },
+          "metade2": {
+            "acertos": 0.6105,
+            "z": 0.476
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.9,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "quentes_tudo",
+          "nome": "Quentes de todo o histórico",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As mais sorteadas de todo o histórico",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2099,
+          "acertos": 0.6146,
+          "acaso": 0.6,
+          "diferenca": 0.0146,
+          "z": 0.948,
+          "p": 0.3430807767726843,
+          "metade1": {
+            "acertos": 0.613,
+            "z": 0.601
+          },
+          "metade2": {
+            "acertos": 0.6162,
+            "z": 0.738
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.9,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "casos_parecidos_3",
+          "nome": "Casos parecidos (3 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 3 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2099,
+          "acertos": 0.6136,
+          "acaso": 0.6,
+          "diferenca": 0.0136,
+          "z": 0.888,
+          "p": 0.3747342309253343,
+          "metade1": {
+            "acertos": 0.6463,
+            "z": 2.064
+          },
+          "metade2": {
+            "acertos": 0.581,
+            "z": -0.911
+          },
+          "faixas": {
+            "4": 1,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.9,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "nota_de_pares",
+          "nome": "Nota de pares (simplificada)",
+          "familia": "Estatística formal",
+          "descricao": "10 jogos guiados pelos pares que mais saíram acima do esperado",
+          "observacao": "Versão simplificada da regra de pares (ING15/PRO12).",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 10,
+          "previstos": 2099,
+          "acertos": 0.6131,
+          "acaso": 0.6,
+          "diferenca": 0.0131,
+          "z": 1.256,
+          "p": 0.20910792945736054,
+          "metade1": {
+            "acertos": 0.5947,
+            "z": -0.391
+          },
+          "metade2": {
+            "acertos": 0.6314,
+            "z": 2.004
+          },
+          "faixas": {
+            "4": 10,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.9,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "familia_atrasada_raiz",
+          "nome": "Família atrasada (raiz)",
+          "familia": "Atraso",
+          "descricao": "Grupo de mesma raiz (soma dos algarismos) há mais tempo sem sair",
+          "observacao": "Na Lotofácil o grupo conta como 'saiu' só quando sai completo.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2099,
+          "acertos": 0.6131,
+          "acaso": 0.6,
+          "diferenca": 0.0131,
+          "z": 0.855,
+          "p": 0.3926260792390294,
+          "metade1": {
+            "acertos": 0.6282,
+            "z": 1.311
+          },
+          "metade2": {
+            "acertos": 0.5981,
+            "z": -0.087
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.9,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "acaso",
+          "nome": "Acaso (referência)",
+          "familia": "Acaso (referência)",
+          "descricao": "Sorteio uniforme com semente determinística por concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2099,
+          "acertos": 0.6008,
+          "acaso": 0.6,
+          "diferenca": 0.0008,
+          "z": 0.048,
+          "p": 0.9614527444638895,
+          "metade1": {
+            "acertos": 0.6025,
+            "z": 0.111
+          },
+          "metade2": {
+            "acertos": 0.599,
+            "z": -0.043
+          },
+          "faixas": {
+            "4": 2,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.9,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "modelo_plackett_luce",
+          "nome": "Plackett–Luce",
+          "familia": "Modelos que aprendem com o histórico",
+          "descricao": "Força de cada bola pela ordem em que saem do globo (sem ordem: frequência longa)",
+          "observacao": "Candidato mais forte do documento, porém não comprovado (p ~5,5% na simulação).",
+          "usa_ordem_saida": true,
+          "ordem_saida_disponivel": true,
+          "jogos_por_concurso": 1,
+          "previstos": 2099,
+          "acertos": 0.5989,
+          "acaso": 0.6,
+          "diferenca": -0.0011,
+          "z": -0.075,
+          "p": 0.9404097979844943,
+          "metade1": {
+            "acertos": 0.5863,
+            "z": -0.633
+          },
+          "metade2": {
+            "acertos": 0.6114,
+            "z": 0.529
+          },
+          "faixas": {
+            "4": 1,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.9,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "repetidas",
+          "nome": "Repetir o último jogo",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "Repete exatamente as dezenas do último concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2099,
+          "acertos": 0.5879,
+          "acaso": 0.6,
+          "diferenca": -0.0121,
+          "z": -0.804,
+          "p": 0.42115272562046546,
+          "metade1": {
+            "acertos": 0.5949,
+            "z": -0.239
+          },
+          "metade2": {
+            "acertos": 0.581,
+            "z": -0.905
+          },
+          "faixas": {
+            "4": 1,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.9,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "atrasadas",
+          "nome": "Atrasadas",
+          "familia": "Atraso",
+          "descricao": "As dezenas há mais tempo sem sair",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2099,
+          "acertos": 0.5717,
+          "acaso": 0.6,
+          "diferenca": -0.0283,
+          "z": -1.884,
+          "p": 0.0596132048626002,
+          "metade1": {
+            "acertos": 0.5682,
+            "z": -1.518
+          },
+          "metade2": {
+            "acertos": 0.5752,
+            "z": -1.15
+          },
+          "faixas": {
+            "4": 1,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.9,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 0.5365188437634019
+        },
+        {
+          "id": "frias_50",
+          "nome": "Frias dos últimos 50",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As menos sorteadas dos últimos 50 concursos",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2099,
+          "acertos": 0.5545,
+          "acaso": 0.6,
+          "diferenca": -0.0455,
+          "z": -3.09,
+          "p": 0.0019990249115392046,
+          "metade1": {
+            "acertos": 0.5415,
+            "z": -2.818
+          },
+          "metade2": {
+            "acertos": 0.5676,
+            "z": -1.555
+          },
+          "faixas": {
+            "4": 1,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.9,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 0.019990249115392045
+        }
+      ],
+      "persistencia_top10": {
+        "top_n": 5,
+        "algoritmos_top": [
+          "casos_parecidos_3",
+          "familia_atrasada_raiz",
+          "casos_parecidos_2",
+          "quentes_tudo",
+          "acaso"
+        ],
+        "algoritmos_top10": [
+          "casos_parecidos_3",
+          "familia_atrasada_raiz",
+          "casos_parecidos_2",
+          "quentes_tudo",
+          "acaso"
+        ],
+        "acertos_metade2": 0.601,
+        "z": 0.09,
+        "p": 0.9283739882263956
+      },
+      "ordem_sorteio_disponivel": 3099,
+      "total_concursos": 3099,
+      "primeiro_concurso": 1
+    },
+    "lotofacil": {
+      "id": "lotofacil",
+      "nome": "Lotofácil",
+      "total_numeros": 25,
+      "numeros_por_jogo": 15,
+      "numero_minimo": 1,
+      "numero_maximo": 25,
+      "min_historicos": 1000,
+      "concursos_previstos": 2863,
+      "primeiro_concurso_previsto": 1001,
+      "ultimo_concurso": 3863,
+      "acaso": 9.0,
+      "melhor_z": {
+        "id": "nota_de_pares",
+        "nome": "Nota de pares (simplificada)",
+        "z": 2.622
+      },
+      "p_melhor_simulado": 0.0415,
+      "algoritmos": [
+        {
+          "id": "modelo_plackett_luce",
+          "nome": "Plackett–Luce",
+          "familia": "Modelos que aprendem com o histórico",
+          "descricao": "Força de cada bola pela ordem em que saem do globo (sem ordem: frequência longa)",
+          "observacao": "Candidato mais forte do documento, porém não comprovado (p ~5,5% na simulação).",
+          "usa_ordem_saida": true,
+          "ordem_saida_disponivel": true,
+          "jogos_por_concurso": 1,
+          "previstos": 2863,
+          "acertos": 9.0545,
+          "acaso": 9.0,
+          "diferenca": 0.0545,
+          "z": 2.398,
+          "p": 0.016496697596248278,
+          "metade1": {
+            "acertos": 9.0433,
+            "z": 1.347
+          },
+          "metade2": {
+            "acertos": 9.0656,
+            "z": 2.044
+          },
+          "faixas": {
+            "11": 335,
+            "12": 49,
+            "13": 5,
+            "14": 0,
+            "15": 0
+          },
+          "faixas_esperadas": {
+            "11": 303.2,
+            "12": 52.1,
+            "13": 4.3,
+            "14": 0.1,
+            "15": 0.0
+          },
+          "p_holm": 0.1484702783662345
+        },
+        {
+          "id": "nota_de_pares",
+          "nome": "Nota de pares (simplificada)",
+          "familia": "Estatística formal",
+          "descricao": "10 jogos guiados pelos pares que mais saíram acima do esperado",
+          "observacao": "Versão simplificada da regra de pares (ING15/PRO12).",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 8,
+          "previstos": 2863,
+          "acertos": 9.0528,
+          "acaso": 9.0,
+          "diferenca": 0.0528,
+          "z": 2.622,
+          "p": 0.008739696130120295,
+          "metade1": {
+            "acertos": 9.0396,
+            "z": 1.444
+          },
+          "metade2": {
+            "acertos": 9.0659,
+            "z": 2.237
+          },
+          "faixas": {
+            "11": 768,
+            "12": 167,
+            "13": 13,
+            "14": 1,
+            "15": 0
+          },
+          "faixas_esperadas": {
+            "11": 303.2,
+            "12": 52.1,
+            "13": 4.3,
+            "14": 0.1,
+            "15": 0.0
+          },
+          "p_holm": 0.08739696130120295
+        },
+        {
+          "id": "familia_atrasada_raiz",
+          "nome": "Família atrasada (raiz)",
+          "familia": "Atraso",
+          "descricao": "Grupo de mesma raiz (soma dos algarismos) há mais tempo sem sair",
+          "observacao": "Na Lotofácil o grupo conta como 'saiu' só quando sai completo.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2863,
+          "acertos": 9.0475,
+          "acaso": 9.0,
+          "diferenca": 0.0475,
+          "z": 2.073,
+          "p": 0.03814928124843847,
+          "metade1": {
+            "acertos": 9.0503,
+            "z": 1.533
+          },
+          "metade2": {
+            "acertos": 9.0447,
+            "z": 1.397
+          },
+          "faixas": {
+            "11": 307,
+            "12": 65,
+            "13": 6,
+            "14": 1,
+            "15": 0
+          },
+          "faixas_esperadas": {
+            "11": 303.2,
+            "12": 52.1,
+            "13": 4.3,
+            "14": 0.1,
+            "15": 0.0
+          },
+          "p_holm": 0.30519424998750777
+        },
+        {
+          "id": "acaso",
+          "nome": "Acaso (referência)",
+          "familia": "Acaso (referência)",
+          "descricao": "Sorteio uniforme com semente determinística por concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2863,
+          "acertos": 9.0444,
+          "acaso": 9.0,
+          "diferenca": 0.0444,
+          "z": 1.952,
+          "p": 0.050879316854436224,
+          "metade1": {
+            "acertos": 9.0545,
+            "z": 1.672
+          },
+          "metade2": {
+            "acertos": 9.0342,
+            "z": 1.08
+          },
+          "faixas": {
+            "11": 299,
+            "12": 56,
+            "13": 6,
+            "14": 0,
+            "15": 0
+          },
+          "faixas_esperadas": {
+            "11": 303.2,
+            "12": 52.1,
+            "13": 4.3,
+            "14": 0.1,
+            "15": 0.0
+          },
+          "p_holm": 0.35615521798105354
+        },
+        {
+          "id": "casos_parecidos_3",
+          "nome": "Casos parecidos (3 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 3 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2863,
+          "acertos": 9.0381,
+          "acaso": 9.0,
+          "diferenca": 0.0381,
+          "z": 1.687,
+          "p": 0.09166676993518787,
+          "metade1": {
+            "acertos": 9.0419,
+            "z": 1.294
+          },
+          "metade2": {
+            "acertos": 9.0342,
+            "z": 1.088
+          },
+          "faixas": {
+            "11": 325,
+            "12": 47,
+            "13": 2,
+            "14": 0,
+            "15": 0
+          },
+          "faixas_esperadas": {
+            "11": 303.2,
+            "12": 52.1,
+            "13": 4.3,
+            "14": 0.1,
+            "15": 0.0
+          },
+          "p_holm": 0.5500006196111272
+        },
+        {
+          "id": "quentes_tudo",
+          "nome": "Quentes de todo o histórico",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As mais sorteadas de todo o histórico",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2863,
+          "acertos": 9.0349,
+          "acaso": 9.0,
+          "diferenca": 0.0349,
+          "z": 1.544,
+          "p": 0.12255393734791267,
+          "metade1": {
+            "acertos": 9.0105,
+            "z": 0.331
+          },
+          "metade2": {
+            "acertos": 9.0594,
+            "z": 1.838
+          },
+          "faixas": {
+            "11": 314,
+            "12": 47,
+            "13": 2,
+            "14": 0,
+            "15": 0
+          },
+          "faixas_esperadas": {
+            "11": 303.2,
+            "12": 52.1,
+            "13": 4.3,
+            "14": 0.1,
+            "15": 0.0
+          },
+          "p_holm": 0.6127696867395633
+        },
+        {
+          "id": "casos_parecidos_2",
+          "nome": "Casos parecidos (2 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 2 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2863,
+          "acertos": 9.0286,
+          "acaso": 9.0,
+          "diferenca": 0.0286,
+          "z": 1.292,
+          "p": 0.196186861047928,
+          "metade1": {
+            "acertos": 9.0105,
+            "z": 0.334
+          },
+          "metade2": {
+            "acertos": 9.0468,
+            "z": 1.496
+          },
+          "faixas": {
+            "11": 307,
+            "12": 48,
+            "13": 3,
+            "14": 0,
+            "15": 0
+          },
+          "faixas_esperadas": {
+            "11": 303.2,
+            "12": 52.1,
+            "13": 4.3,
+            "14": 0.1,
+            "15": 0.0
+          },
+          "p_holm": 0.784747444191712
+        },
+        {
+          "id": "repetidas",
+          "nome": "Repetir o último jogo",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "Repete exatamente as dezenas do último concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2863,
+          "acertos": 8.9853,
+          "acaso": 9.0,
+          "diferenca": -0.0147,
+          "z": -0.643,
+          "p": 0.5203378348159674,
+          "metade1": {
+            "acertos": 8.9797,
+            "z": -0.632
+          },
+          "metade2": {
+            "acertos": 8.9909,
+            "z": -0.279
+          },
+          "faixas": {
+            "11": 297,
+            "12": 56,
+            "13": 5,
+            "14": 0,
+            "15": 0
+          },
+          "faixas_esperadas": {
+            "11": 303.2,
+            "12": 52.1,
+            "13": 4.3,
+            "14": 0.1,
+            "15": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "frias_50",
+          "nome": "Frias dos últimos 50",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As menos sorteadas dos últimos 50 concursos",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2863,
+          "acertos": 8.9843,
+          "acaso": 9.0,
+          "diferenca": -0.0157,
+          "z": -0.681,
+          "p": 0.49574036931052956,
+          "metade1": {
+            "acertos": 8.9951,
+            "z": -0.152
+          },
+          "metade2": {
+            "acertos": 8.9735,
+            "z": -0.803
+          },
+          "faixas": {
+            "11": 303,
+            "12": 52,
+            "13": 6,
+            "14": 0,
+            "15": 0
+          },
+          "faixas_esperadas": {
+            "11": 303.2,
+            "12": 52.1,
+            "13": 4.3,
+            "14": 0.1,
+            "15": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "atrasadas",
+          "nome": "Atrasadas",
+          "familia": "Atraso",
+          "descricao": "As dezenas há mais tempo sem sair",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2863,
+          "acertos": 8.9839,
+          "acaso": 9.0,
+          "diferenca": -0.0161,
+          "z": -0.702,
+          "p": 0.48252428524409563,
+          "metade1": {
+            "acertos": 8.9637,
+            "z": -1.11
+          },
+          "metade2": {
+            "acertos": 9.0042,
+            "z": 0.131
+          },
+          "faixas": {
+            "11": 292,
+            "12": 55,
+            "13": 2,
+            "14": 0,
+            "15": 0
+          },
+          "faixas_esperadas": {
+            "11": 303.2,
+            "12": 52.1,
+            "13": 4.3,
+            "14": 0.1,
+            "15": 0.0
+          },
+          "p_holm": 1.0
+        }
+      ],
+      "persistencia_top10": {
+        "top_n": 5,
+        "algoritmos_top": [
+          "acaso",
+          "familia_atrasada_raiz",
+          "modelo_plackett_luce",
+          "casos_parecidos_3",
+          "nota_de_pares"
+        ],
+        "algoritmos_top10": [
+          "acaso",
+          "familia_atrasada_raiz",
+          "modelo_plackett_luce",
+          "casos_parecidos_3",
+          "nota_de_pares"
+        ],
+        "acertos_metade2": 9.0489,
+        "z": 2.867,
+        "p": 0.004140766274022214
+      },
+      "ordem_sorteio_disponivel": 3863,
+      "total_concursos": 3863,
+      "primeiro_concurso": 1
+    },
+    "diadesorte": {
+      "id": "diadesorte",
+      "nome": "Dia de Sorte",
+      "total_numeros": 31,
+      "numeros_por_jogo": 7,
+      "numero_minimo": 1,
+      "numero_maximo": 31,
+      "min_historicos": 500,
+      "concursos_previstos": 881,
+      "primeiro_concurso_previsto": 501,
+      "ultimo_concurso": 1381,
+      "acaso": 1.5806,
+      "melhor_z": {
+        "id": "familia_atrasada_raiz",
+        "nome": "Família atrasada (raiz)",
+        "z": 2.317
+      },
+      "p_melhor_simulado": 0.0955,
+      "algoritmos": [
+        {
+          "id": "familia_atrasada_raiz",
+          "nome": "Família atrasada (raiz)",
+          "familia": "Atraso",
+          "descricao": "Grupo de mesma raiz (soma dos algarismos) há mais tempo sem sair",
+          "observacao": "Na Lotofácil o grupo conta como 'saiu' só quando sai completo.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 881,
+          "acertos": 1.6583,
+          "acaso": 1.5806,
+          "diferenca": 0.0777,
+          "z": 2.317,
+          "p": 0.020529126596348,
+          "metade1": {
+            "acertos": 1.6614,
+            "z": 1.714
+          },
+          "metade2": {
+            "acertos": 1.6553,
+            "z": 1.562
+          },
+          "faixas": {
+            "4": 27,
+            "5": 1,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "4": 25.7,
+            "5": 2.0,
+            "6": 0.1,
+            "7": 0.0
+          },
+          "p_holm": 0.20529126596348002
+        },
+        {
+          "id": "frias_50",
+          "nome": "Frias dos últimos 50",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As menos sorteadas dos últimos 50 concursos",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 881,
+          "acertos": 1.6527,
+          "acaso": 1.5806,
+          "diferenca": 0.072,
+          "z": 2.186,
+          "p": 0.028829218437348217,
+          "metade1": {
+            "acertos": 1.5773,
+            "z": -0.076
+          },
+          "metade2": {
+            "acertos": 1.7279,
+            "z": 3.053
+          },
+          "faixas": {
+            "4": 32,
+            "5": 2,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "4": 25.7,
+            "5": 2.0,
+            "6": 0.1,
+            "7": 0.0
+          },
+          "p_holm": 0.25946296593613394
+        },
+        {
+          "id": "casos_parecidos_2",
+          "nome": "Casos parecidos (2 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 2 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 881,
+          "acertos": 1.6095,
+          "acaso": 1.5806,
+          "diferenca": 0.0289,
+          "z": 0.877,
+          "p": 0.38060112521287665,
+          "metade1": {
+            "acertos": 1.6295,
+            "z": 1.068
+          },
+          "metade2": {
+            "acertos": 1.5896,
+            "z": 0.188
+          },
+          "faixas": {
+            "4": 23,
+            "5": 2,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "4": 25.7,
+            "5": 2.0,
+            "6": 0.1,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "casos_parecidos_3",
+          "nome": "Casos parecidos (3 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 3 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 881,
+          "acertos": 1.6095,
+          "acaso": 1.5806,
+          "diferenca": 0.0289,
+          "z": 0.847,
+          "p": 0.39693089159829936,
+          "metade1": {
+            "acertos": 1.5568,
+            "z": -0.497
+          },
+          "metade2": {
+            "acertos": 1.6621,
+            "z": 1.683
+          },
+          "faixas": {
+            "4": 33,
+            "5": 4,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "4": 25.7,
+            "5": 2.0,
+            "6": 0.1,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "modelo_plackett_luce",
+          "nome": "Plackett–Luce",
+          "familia": "Modelos que aprendem com o histórico",
+          "descricao": "Força de cada bola pela ordem em que saem do globo (sem ordem: frequência longa)",
+          "observacao": "Candidato mais forte do documento, porém não comprovado (p ~5,5% na simulação).",
+          "usa_ordem_saida": true,
+          "ordem_saida_disponivel": true,
+          "jogos_por_concurso": 1,
+          "previstos": 881,
+          "acertos": 1.5936,
+          "acaso": 1.5806,
+          "diferenca": 0.013,
+          "z": 0.401,
+          "p": 0.6887659162405533,
+          "metade1": {
+            "acertos": 1.625,
+            "z": 0.93
+          },
+          "metade2": {
+            "acertos": 1.5624,
+            "z": -0.415
+          },
+          "faixas": {
+            "4": 24,
+            "5": 3,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "4": 25.7,
+            "5": 2.0,
+            "6": 0.1,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "atrasadas",
+          "nome": "Atrasadas",
+          "familia": "Atraso",
+          "descricao": "As dezenas há mais tempo sem sair",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 881,
+          "acertos": 1.5936,
+          "acaso": 1.5806,
+          "diferenca": 0.013,
+          "z": 0.39,
+          "p": 0.6967557822899071,
+          "metade1": {
+            "acertos": 1.5636,
+            "z": -0.347
+          },
+          "metade2": {
+            "acertos": 1.6236,
+            "z": 0.949
+          },
+          "faixas": {
+            "4": 25,
+            "5": 3,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "4": 25.7,
+            "5": 2.0,
+            "6": 0.1,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "quentes_tudo",
+          "nome": "Quentes de todo o histórico",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As mais sorteadas de todo o histórico",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 881,
+          "acertos": 1.588,
+          "acaso": 1.5806,
+          "diferenca": 0.0073,
+          "z": 0.222,
+          "p": 0.8245011127445568,
+          "metade1": {
+            "acertos": 1.5727,
+            "z": -0.17
+          },
+          "metade2": {
+            "acertos": 1.6032,
+            "z": 0.481
+          },
+          "faixas": {
+            "4": 28,
+            "5": 4,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "4": 25.7,
+            "5": 2.0,
+            "6": 0.1,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "nota_de_pares",
+          "nome": "Nota de pares (simplificada)",
+          "familia": "Estatística formal",
+          "descricao": "10 jogos guiados pelos pares que mais saíram acima do esperado",
+          "observacao": "Versão simplificada da regra de pares (ING15/PRO12).",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 10,
+          "previstos": 881,
+          "acertos": 1.5746,
+          "acaso": 1.5806,
+          "diferenca": -0.0061,
+          "z": -0.275,
+          "p": 0.7829444792028054,
+          "metade1": {
+            "acertos": 1.5942,
+            "z": 0.442
+          },
+          "metade2": {
+            "acertos": 1.555,
+            "z": -0.811
+          },
+          "faixas": {
+            "4": 136,
+            "5": 13,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "4": 25.7,
+            "5": 2.0,
+            "6": 0.1,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "acaso",
+          "nome": "Acaso (referência)",
+          "familia": "Acaso (referência)",
+          "descricao": "Sorteio uniforme com semente determinística por concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 881,
+          "acertos": 1.5653,
+          "acaso": 1.5806,
+          "diferenca": -0.0154,
+          "z": -0.47,
+          "p": 0.6380474818042302,
+          "metade1": {
+            "acertos": 1.5409,
+            "z": -0.894
+          },
+          "metade2": {
+            "acertos": 1.5896,
+            "z": 0.186
+          },
+          "faixas": {
+            "4": 22,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "4": 25.7,
+            "5": 2.0,
+            "6": 0.1,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "repetidas",
+          "nome": "Repetir o último jogo",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "Repete exatamente as dezenas do último concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 881,
+          "acertos": 1.5346,
+          "acaso": 1.5806,
+          "diferenca": -0.046,
+          "z": -1.423,
+          "p": 0.15477445993209413,
+          "metade1": {
+            "acertos": 1.5682,
+            "z": -0.265
+          },
+          "metade2": {
+            "acertos": 1.5011,
+            "z": -1.787
+          },
+          "faixas": {
+            "4": 20,
+            "5": 3,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "4": 25.7,
+            "5": 2.0,
+            "6": 0.1,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        }
+      ],
+      "persistencia_top10": {
+        "top_n": 5,
+        "algoritmos_top": [
+          "familia_atrasada_raiz",
+          "casos_parecidos_2",
+          "modelo_plackett_luce",
+          "nota_de_pares",
+          "frias_50"
+        ],
+        "algoritmos_top10": [
+          "familia_atrasada_raiz",
+          "casos_parecidos_2",
+          "modelo_plackett_luce",
+          "nota_de_pares",
+          "frias_50"
+        ],
+        "acertos_metade2": 1.618,
+        "z": 1.648,
+        "p": 0.09930537739964983
+      },
+      "mes_da_sorte": {
+        "total_previstos": 881,
+        "acaso_taxa": 0.0833,
+        "algoritmos": [
+          {
+            "id": "mes_markov_1",
+            "nome": "Markov de 1ª ordem",
+            "descricao": "O mês que mais saiu depois do último mês",
+            "acertos": 84,
+            "previstos": 881,
+            "taxa": 0.0953,
+            "acaso_taxa": 0.0833,
+            "z": 1.213,
+            "p": 0.22498651781417567,
+            "metade1_taxa": 0.0886,
+            "metade2_taxa": 0.102,
+            "p_holm": 1.0
+          },
+          {
+            "id": "mes_acaso",
+            "nome": "Mês ao acaso (referência)",
+            "descricao": "Mês uniforme (referência)",
+            "acertos": 79,
+            "previstos": 881,
+            "taxa": 0.0897,
+            "acaso_taxa": 0.0833,
+            "z": 0.658,
+            "p": 0.5105300803882977,
+            "metade1_taxa": 0.0818,
+            "metade2_taxa": 0.0975,
+            "p_holm": 1.0
+          },
+          {
+            "id": "mes_frias_100",
+            "nome": "Frias dos últimos 100",
+            "descricao": "O mês menos sorteado nos últimos 100 concursos",
+            "acertos": 79,
+            "previstos": 881,
+            "taxa": 0.0897,
+            "acaso_taxa": 0.0833,
+            "z": 0.658,
+            "p": 0.5105300803882977,
+            "metade1_taxa": 0.1045,
+            "metade2_taxa": 0.0748,
+            "p_holm": 1.0
+          },
+          {
+            "id": "mes_quentes_tudo",
+            "nome": "Quentes de todo o histórico",
+            "descricao": "O mês mais sorteado do histórico",
+            "acertos": 76,
+            "previstos": 881,
+            "taxa": 0.0863,
+            "acaso_taxa": 0.0833,
+            "z": 0.31,
+            "p": 0.7566937195441099,
+            "metade1_taxa": 0.075,
+            "metade2_taxa": 0.0975,
+            "p_holm": 1.0
+          },
+          {
+            "id": "mes_repetir_o_ultimo",
+            "nome": "Repetir o último",
+            "descricao": "O último mês sorteado",
+            "acertos": 74,
+            "previstos": 881,
+            "taxa": 0.084,
+            "acaso_taxa": 0.0833,
+            "z": 0.071,
+            "p": 0.9435475573931709,
+            "metade1_taxa": 0.0795,
+            "metade2_taxa": 0.0884,
+            "p_holm": 1.0
+          }
+        ]
+      },
+      "ordem_sorteio_disponivel": 1381,
+      "total_concursos": 1381,
+      "primeiro_concurso": 1
+    },
+    "quina": {
+      "id": "quina",
+      "nome": "Quina",
+      "total_numeros": 80,
+      "numeros_por_jogo": 5,
+      "numero_minimo": 1,
+      "numero_maximo": 80,
+      "min_historicos": 1000,
+      "concursos_previstos": 6195,
+      "primeiro_concurso_previsto": 1001,
+      "ultimo_concurso": 7195,
+      "acaso": 0.3125,
+      "melhor_z": {
+        "id": "acaso",
+        "nome": "Acaso (referência)",
+        "z": 1.891
+      },
+      "p_melhor_simulado": 0.2409,
+      "algoritmos": [
+        {
+          "id": "acaso",
+          "nome": "Acaso (referência)",
+          "familia": "Acaso (referência)",
+          "descricao": "Sorteio uniforme com semente determinística por concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 6195,
+          "acertos": 0.3254,
+          "acaso": 0.3125,
+          "diferenca": 0.0129,
+          "z": 1.891,
+          "p": 0.058601020097909275,
+          "metade1": {
+            "acertos": 0.3284,
+            "z": 1.635
+          },
+          "metade2": {
+            "acertos": 0.3225,
+            "z": 1.037
+          },
+          "faixas": {
+            "3": 8,
+            "4": 0,
+            "5": 0
+          },
+          "faixas_esperadas": {
+            "3": 7.2,
+            "4": 0.1,
+            "5": 0.0
+          },
+          "p_holm": 0.5860102009790927
+        },
+        {
+          "id": "casos_parecidos_3",
+          "nome": "Casos parecidos (3 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 3 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 6195,
+          "acertos": 0.3222,
+          "acaso": 0.3125,
+          "diferenca": 0.0097,
+          "z": 1.434,
+          "p": 0.1516728706170954,
+          "metade1": {
+            "acertos": 0.3229,
+            "z": 1.092
+          },
+          "metade2": {
+            "acertos": 0.3215,
+            "z": 0.936
+          },
+          "faixas": {
+            "3": 7,
+            "4": 0,
+            "5": 0
+          },
+          "faixas_esperadas": {
+            "3": 7.2,
+            "4": 0.1,
+            "5": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "casos_parecidos_2",
+          "nome": "Casos parecidos (2 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 2 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 6195,
+          "acertos": 0.3207,
+          "acaso": 0.3125,
+          "diferenca": 0.0082,
+          "z": 1.223,
+          "p": 0.2214290463715554,
+          "metade1": {
+            "acertos": 0.3297,
+            "z": 1.79
+          },
+          "metade2": {
+            "acertos": 0.3118,
+            "z": -0.072
+          },
+          "faixas": {
+            "3": 4,
+            "4": 0,
+            "5": 0
+          },
+          "faixas_esperadas": {
+            "3": 7.2,
+            "4": 0.1,
+            "5": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "quentes_tudo",
+          "nome": "Quentes de todo o histórico",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As mais sorteadas de todo o histórico",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 6195,
+          "acertos": 0.3204,
+          "acaso": 0.3125,
+          "diferenca": 0.0079,
+          "z": 1.176,
+          "p": 0.23969005900403856,
+          "metade1": {
+            "acertos": 0.321,
+            "z": 0.885
+          },
+          "metade2": {
+            "acertos": 0.3199,
+            "z": 0.777
+          },
+          "faixas": {
+            "3": 11,
+            "4": 0,
+            "5": 0
+          },
+          "faixas_esperadas": {
+            "3": 7.2,
+            "4": 0.1,
+            "5": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "familia_atrasada_raiz",
+          "nome": "Família atrasada (raiz)",
+          "familia": "Atraso",
+          "descricao": "Grupo de mesma raiz (soma dos algarismos) há mais tempo sem sair",
+          "observacao": "Na Lotofácil o grupo conta como 'saiu' só quando sai completo.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 6195,
+          "acertos": 0.3167,
+          "acaso": 0.3125,
+          "diferenca": 0.0042,
+          "z": 0.627,
+          "p": 0.5305504049265312,
+          "metade1": {
+            "acertos": 0.3109,
+            "z": -0.165
+          },
+          "metade2": {
+            "acertos": 0.3225,
+            "z": 1.041
+          },
+          "faixas": {
+            "3": 5,
+            "4": 0,
+            "5": 0
+          },
+          "faixas_esperadas": {
+            "3": 7.2,
+            "4": 0.1,
+            "5": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "nota_de_pares",
+          "nome": "Nota de pares (simplificada)",
+          "familia": "Estatística formal",
+          "descricao": "10 jogos guiados pelos pares que mais saíram acima do esperado",
+          "observacao": "Versão simplificada da regra de pares (ING15/PRO12).",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 10,
+          "previstos": 6195,
+          "acertos": 0.3157,
+          "acaso": 0.3125,
+          "diferenca": 0.0032,
+          "z": 0.884,
+          "p": 0.37677122033776,
+          "metade1": {
+            "acertos": 0.3135,
+            "z": 0.191
+          },
+          "metade2": {
+            "acertos": 0.318,
+            "z": 1.07
+          },
+          "faixas": {
+            "3": 66,
+            "4": 1,
+            "5": 0
+          },
+          "faixas_esperadas": {
+            "3": 7.2,
+            "4": 0.1,
+            "5": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "modelo_plackett_luce",
+          "nome": "Plackett–Luce",
+          "familia": "Modelos que aprendem com o histórico",
+          "descricao": "Força de cada bola pela ordem em que saem do globo (sem ordem: frequência longa)",
+          "observacao": "Candidato mais forte do documento, porém não comprovado (p ~5,5% na simulação).",
+          "usa_ordem_saida": true,
+          "ordem_saida_disponivel": true,
+          "jogos_por_concurso": 1,
+          "previstos": 6195,
+          "acertos": 0.313,
+          "acaso": 0.3125,
+          "diferenca": 0.0005,
+          "z": 0.073,
+          "p": 0.9419116844041882,
+          "metade1": {
+            "acertos": 0.3074,
+            "z": -0.541
+          },
+          "metade2": {
+            "acertos": 0.3186,
+            "z": 0.625
+          },
+          "faixas": {
+            "3": 9,
+            "4": 0,
+            "5": 0
+          },
+          "faixas_esperadas": {
+            "3": 7.2,
+            "4": 0.1,
+            "5": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "repetidas",
+          "nome": "Repetir o último jogo",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "Repete exatamente as dezenas do último concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 6195,
+          "acertos": 0.3103,
+          "acaso": 0.3125,
+          "diferenca": -0.0022,
+          "z": -0.335,
+          "p": 0.7378471862831114,
+          "metade1": {
+            "acertos": 0.31,
+            "z": -0.265
+          },
+          "metade2": {
+            "acertos": 0.3105,
+            "z": -0.208
+          },
+          "faixas": {
+            "3": 10,
+            "4": 0,
+            "5": 0
+          },
+          "faixas_esperadas": {
+            "3": 7.2,
+            "4": 0.1,
+            "5": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "atrasadas",
+          "nome": "Atrasadas",
+          "familia": "Atraso",
+          "descricao": "As dezenas há mais tempo sem sair",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 6195,
+          "acertos": 0.3061,
+          "acaso": 0.3125,
+          "diferenca": -0.0064,
+          "z": -0.971,
+          "p": 0.3313046333149632,
+          "metade1": {
+            "acertos": 0.3019,
+            "z": -1.131
+          },
+          "metade2": {
+            "acertos": 0.3102,
+            "z": -0.245
+          },
+          "faixas": {
+            "3": 6,
+            "4": 0,
+            "5": 0
+          },
+          "faixas_esperadas": {
+            "3": 7.2,
+            "4": 0.1,
+            "5": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "frias_50",
+          "nome": "Frias dos últimos 50",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As menos sorteadas dos últimos 50 concursos",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 6195,
+          "acertos": 0.3007,
+          "acaso": 0.3125,
+          "diferenca": -0.0118,
+          "z": -1.761,
+          "p": 0.07819965230661145,
+          "metade1": {
+            "acertos": 0.3013,
+            "z": -1.184
+          },
+          "metade2": {
+            "acertos": 0.3002,
+            "z": -1.307
+          },
+          "faixas": {
+            "3": 7,
+            "4": 0,
+            "5": 0
+          },
+          "faixas_esperadas": {
+            "3": 7.2,
+            "4": 0.1,
+            "5": 0.0
+          },
+          "p_holm": 0.703796870759503
+        }
+      ],
+      "persistencia_top10": {
+        "top_n": 5,
+        "algoritmos_top": [
+          "casos_parecidos_2",
+          "acaso",
+          "casos_parecidos_3",
+          "quentes_tudo",
+          "nota_de_pares"
+        ],
+        "algoritmos_top10": [
+          "casos_parecidos_2",
+          "acaso",
+          "casos_parecidos_3",
+          "quentes_tudo",
+          "nota_de_pares"
+        ],
+        "acertos_metade2": 0.3187,
+        "z": 1.338,
+        "p": 0.18101639829523672
+      },
+      "ordem_sorteio_disponivel": 7195,
+      "total_concursos": 7195,
+      "primeiro_concurso": 1
+    },
+    "lotomania": {
+      "id": "lotomania",
+      "nome": "Lotomania",
+      "total_numeros": 100,
+      "numeros_por_jogo": 20,
+      "numero_minimo": 0,
+      "numero_maximo": 99,
+      "min_historicos": 1000,
+      "concursos_previstos": 2015,
+      "primeiro_concurso_previsto": 1001,
+      "ultimo_concurso": 3015,
+      "acaso": 4.0,
+      "melhor_z": {
+        "id": "modelo_plackett_luce",
+        "nome": "Plackett–Luce",
+        "z": 1.036
+      },
+      "p_melhor_simulado": 0.7471,
+      "algoritmos": [
+        {
+          "id": "modelo_plackett_luce",
+          "nome": "Plackett–Luce",
+          "familia": "Modelos que aprendem com o histórico",
+          "descricao": "Força de cada bola pela ordem em que saem do globo (sem ordem: frequência longa)",
+          "observacao": "Candidato mais forte do documento, porém não comprovado (p ~5,5% na simulação).",
+          "usa_ordem_saida": true,
+          "ordem_saida_disponivel": true,
+          "jogos_por_concurso": 1,
+          "previstos": 2015,
+          "acertos": 4.0377,
+          "acaso": 4.0,
+          "diferenca": 0.0377,
+          "z": 1.036,
+          "p": 0.30012353367244543,
+          "metade1": {
+            "acertos": 4.0695,
+            "z": 1.342
+          },
+          "metade2": {
+            "acertos": 4.006,
+            "z": 0.116
+          },
+          "faixas": {
+            "15": 0,
+            "16": 0,
+            "17": 0,
+            "18": 0,
+            "19": 0,
+            "20": 0
+          },
+          "faixas_esperadas": {
+            "15": 0.0,
+            "16": 0.0,
+            "17": 0.0,
+            "18": 0.0,
+            "19": 0.0,
+            "20": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "atrasadas",
+          "nome": "Atrasadas",
+          "familia": "Atraso",
+          "descricao": "As dezenas há mais tempo sem sair",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2015,
+          "acertos": 4.0337,
+          "acaso": 4.0,
+          "diferenca": 0.0337,
+          "z": 0.925,
+          "p": 0.3549726124131804,
+          "metade1": {
+            "acertos": 4.0516,
+            "z": 1.02
+          },
+          "metade2": {
+            "acertos": 4.0159,
+            "z": 0.302
+          },
+          "faixas": {
+            "15": 0,
+            "16": 0,
+            "17": 0,
+            "18": 0,
+            "19": 0,
+            "20": 0
+          },
+          "faixas_esperadas": {
+            "15": 0.0,
+            "16": 0.0,
+            "17": 0.0,
+            "18": 0.0,
+            "19": 0.0,
+            "20": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "acaso",
+          "nome": "Acaso (referência)",
+          "familia": "Acaso (referência)",
+          "descricao": "Sorteio uniforme com semente determinística por concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2015,
+          "acertos": 4.0323,
+          "acaso": 4.0,
+          "diferenca": 0.0323,
+          "z": 0.919,
+          "p": 0.35803725496285943,
+          "metade1": {
+            "acertos": 4.0149,
+            "z": 0.301
+          },
+          "metade2": {
+            "acertos": 4.0496,
+            "z": 0.996
+          },
+          "faixas": {
+            "15": 0,
+            "16": 0,
+            "17": 0,
+            "18": 0,
+            "19": 0,
+            "20": 0
+          },
+          "faixas_esperadas": {
+            "15": 0.0,
+            "16": 0.0,
+            "17": 0.0,
+            "18": 0.0,
+            "19": 0.0,
+            "20": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "repetidas",
+          "nome": "Repetir o último jogo",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "Repete exatamente as dezenas do último concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2015,
+          "acertos": 4.0154,
+          "acaso": 4.0,
+          "diferenca": 0.0154,
+          "z": 0.419,
+          "p": 0.674974039486162,
+          "metade1": {
+            "acertos": 3.9752,
+            "z": -0.48
+          },
+          "metade2": {
+            "acertos": 4.0556,
+            "z": 1.067
+          },
+          "faixas": {
+            "15": 0,
+            "16": 0,
+            "17": 0,
+            "18": 0,
+            "19": 0,
+            "20": 0
+          },
+          "faixas_esperadas": {
+            "15": 0.0,
+            "16": 0.0,
+            "17": 0.0,
+            "18": 0.0,
+            "19": 0.0,
+            "20": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "familia_atrasada_raiz",
+          "nome": "Família atrasada (raiz)",
+          "familia": "Atraso",
+          "descricao": "Grupo de mesma raiz (soma dos algarismos) há mais tempo sem sair",
+          "observacao": "Na Lotofácil o grupo conta como 'saiu' só quando sai completo.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2015,
+          "acertos": 4.0114,
+          "acaso": 4.0,
+          "diferenca": 0.0114,
+          "z": 0.319,
+          "p": 0.7495135306984158,
+          "metade1": {
+            "acertos": 3.997,
+            "z": -0.059
+          },
+          "metade2": {
+            "acertos": 4.0258,
+            "z": 0.507
+          },
+          "faixas": {
+            "15": 0,
+            "16": 0,
+            "17": 0,
+            "18": 0,
+            "19": 0,
+            "20": 0
+          },
+          "faixas_esperadas": {
+            "15": 0.0,
+            "16": 0.0,
+            "17": 0.0,
+            "18": 0.0,
+            "19": 0.0,
+            "20": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "nota_de_pares",
+          "nome": "Nota de pares (simplificada)",
+          "familia": "Estatística formal",
+          "descricao": "10 jogos guiados pelos pares que mais saíram acima do esperado",
+          "observacao": "Versão simplificada da regra de pares (ING15/PRO12).",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 10,
+          "previstos": 2015,
+          "acertos": 4.0098,
+          "acaso": 4.0,
+          "diferenca": 0.0098,
+          "z": 0.306,
+          "p": 0.7597799594710276,
+          "metade1": {
+            "acertos": 4.0151,
+            "z": 0.329
+          },
+          "metade2": {
+            "acertos": 4.0046,
+            "z": 0.102
+          },
+          "faixas": {
+            "15": 0,
+            "16": 0,
+            "17": 0,
+            "18": 0,
+            "19": 0,
+            "20": 0
+          },
+          "faixas_esperadas": {
+            "15": 0.0,
+            "16": 0.0,
+            "17": 0.0,
+            "18": 0.0,
+            "19": 0.0,
+            "20": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "quentes_tudo",
+          "nome": "Quentes de todo o histórico",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As mais sorteadas de todo o histórico",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2015,
+          "acertos": 4.004,
+          "acaso": 4.0,
+          "diferenca": 0.004,
+          "z": 0.111,
+          "p": 0.9119213086374786,
+          "metade1": {
+            "acertos": 3.996,
+            "z": -0.078
+          },
+          "metade2": {
+            "acertos": 4.0119,
+            "z": 0.236
+          },
+          "faixas": {
+            "15": 0,
+            "16": 0,
+            "17": 0,
+            "18": 0,
+            "19": 0,
+            "20": 0
+          },
+          "faixas_esperadas": {
+            "15": 0.0,
+            "16": 0.0,
+            "17": 0.0,
+            "18": 0.0,
+            "19": 0.0,
+            "20": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "casos_parecidos_3",
+          "nome": "Casos parecidos (3 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 3 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2015,
+          "acertos": 4.0015,
+          "acaso": 4.0,
+          "diferenca": 0.0015,
+          "z": 0.044,
+          "p": 0.9652191938155698,
+          "metade1": {
+            "acertos": 3.9901,
+            "z": -0.204
+          },
+          "metade2": {
+            "acertos": 4.0129,
+            "z": 0.269
+          },
+          "faixas": {
+            "15": 0,
+            "16": 0,
+            "17": 0,
+            "18": 0,
+            "19": 0,
+            "20": 0
+          },
+          "faixas_esperadas": {
+            "15": 0.0,
+            "16": 0.0,
+            "17": 0.0,
+            "18": 0.0,
+            "19": 0.0,
+            "20": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "frias_50",
+          "nome": "Frias dos últimos 50",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As menos sorteadas dos últimos 50 concursos",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2015,
+          "acertos": 3.9831,
+          "acaso": 4.0,
+          "diferenca": -0.0169,
+          "z": -0.474,
+          "p": 0.6353286628378585,
+          "metade1": {
+            "acertos": 4.0308,
+            "z": 0.613
+          },
+          "metade2": {
+            "acertos": 3.9355,
+            "z": -1.28
+          },
+          "faixas": {
+            "15": 0,
+            "16": 0,
+            "17": 0,
+            "18": 0,
+            "19": 0,
+            "20": 0
+          },
+          "faixas_esperadas": {
+            "15": 0.0,
+            "16": 0.0,
+            "17": 0.0,
+            "18": 0.0,
+            "19": 0.0,
+            "20": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "casos_parecidos_2",
+          "nome": "Casos parecidos (2 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 2 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2015,
+          "acertos": 3.9831,
+          "acaso": 4.0,
+          "diferenca": -0.0169,
+          "z": -0.475,
+          "p": 0.6346686833211601,
+          "metade1": {
+            "acertos": 3.9752,
+            "z": -0.487
+          },
+          "metade2": {
+            "acertos": 3.9911,
+            "z": -0.181
+          },
+          "faixas": {
+            "15": 0,
+            "16": 0,
+            "17": 0,
+            "18": 0,
+            "19": 0,
+            "20": 0
+          },
+          "faixas_esperadas": {
+            "15": 0.0,
+            "16": 0.0,
+            "17": 0.0,
+            "18": 0.0,
+            "19": 0.0,
+            "20": 0.0
+          },
+          "p_holm": 1.0
+        }
+      ],
+      "persistencia_top10": {
+        "top_n": 5,
+        "algoritmos_top": [
+          "modelo_plackett_luce",
+          "atrasadas",
+          "frias_50",
+          "nota_de_pares",
+          "acaso"
+        ],
+        "algoritmos_top10": [
+          "modelo_plackett_luce",
+          "atrasadas",
+          "frias_50",
+          "nota_de_pares",
+          "acaso"
+        ],
+        "acertos_metade2": 4.0023,
+        "z": 0.089,
+        "p": 0.9294073597722379
+      },
+      "ordem_sorteio_disponivel": 3015,
+      "total_concursos": 3015,
+      "primeiro_concurso": 1
+    },
+    "duplasena": {
+      "id": "duplasena",
+      "nome": "Dupla Sena",
+      "total_numeros": 50,
+      "numeros_por_jogo": 6,
+      "numero_minimo": 1,
+      "numero_maximo": 50,
+      "min_historicos": 500,
+      "concursos_previstos": 2548,
+      "primeiro_concurso_previsto": 501,
+      "ultimo_concurso": 3048,
+      "acaso": 0.72,
+      "melhor_z": {
+        "id": "familia_atrasada_raiz",
+        "nome": "Família atrasada (raiz)",
+        "z": 1.266
+      },
+      "p_melhor_simulado": 0.6247,
+      "algoritmos": [
+        {
+          "id": "familia_atrasada_raiz",
+          "nome": "Família atrasada (raiz)",
+          "familia": "Atraso",
+          "descricao": "Grupo de mesma raiz (soma dos algarismos) há mais tempo sem sair",
+          "observacao": "Na Lotofácil o grupo conta como 'saiu' só quando sai completo.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2548,
+          "acertos": 0.739,
+          "acaso": 0.72,
+          "diferenca": 0.019,
+          "z": 1.266,
+          "p": 0.20551581001228184,
+          "metade1": {
+            "acertos": 0.7661,
+            "z": 2.134
+          },
+          "metade2": {
+            "acertos": 0.7119,
+            "z": -0.387
+          },
+          "faixas": {
+            "4": 3,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 2.3,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "atrasadas",
+          "nome": "Atrasadas",
+          "familia": "Atraso",
+          "descricao": "As dezenas há mais tempo sem sair",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2548,
+          "acertos": 0.7323,
+          "acaso": 0.72,
+          "diferenca": 0.0123,
+          "z": 0.831,
+          "p": 0.40607373770581584,
+          "metade1": {
+            "acertos": 0.7049,
+            "z": -0.725
+          },
+          "metade2": {
+            "acertos": 0.7598,
+            "z": 1.886
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 2.3,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "frias_50",
+          "nome": "Frias dos últimos 50",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As menos sorteadas dos últimos 50 concursos",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2548,
+          "acertos": 0.7316,
+          "acaso": 0.72,
+          "diferenca": 0.0116,
+          "z": 0.777,
+          "p": 0.4373736472017322,
+          "metade1": {
+            "acertos": 0.7276,
+            "z": 0.363
+          },
+          "metade2": {
+            "acertos": 0.7355,
+            "z": 0.735
+          },
+          "faixas": {
+            "4": 1,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 2.3,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "casos_parecidos_2",
+          "nome": "Casos parecidos (2 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 2 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2548,
+          "acertos": 0.7261,
+          "acaso": 0.72,
+          "diferenca": 0.0061,
+          "z": 0.416,
+          "p": 0.6771641769311483,
+          "metade1": {
+            "acertos": 0.7159,
+            "z": -0.202
+          },
+          "metade2": {
+            "acertos": 0.7363,
+            "z": 0.787
+          },
+          "faixas": {
+            "4": 1,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 2.3,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "modelo_plackett_luce",
+          "nome": "Plackett–Luce",
+          "familia": "Modelos que aprendem com o histórico",
+          "descricao": "Força de cada bola pela ordem em que saem do globo (sem ordem: frequência longa)",
+          "observacao": "Candidato mais forte do documento, porém não comprovado (p ~5,5% na simulação).",
+          "usa_ordem_saida": true,
+          "ordem_saida_disponivel": true,
+          "jogos_por_concurso": 1,
+          "previstos": 2548,
+          "acertos": 0.7245,
+          "acaso": 0.72,
+          "diferenca": 0.0045,
+          "z": 0.295,
+          "p": 0.7676422912227738,
+          "metade1": {
+            "acertos": 0.7206,
+            "z": 0.027
+          },
+          "metade2": {
+            "acertos": 0.7284,
+            "z": 0.385
+          },
+          "faixas": {
+            "4": 2,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 2.3,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "repetidas",
+          "nome": "Repetir o último jogo",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "Repete exatamente as dezenas do último concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2548,
+          "acertos": 0.7198,
+          "acaso": 0.72,
+          "diferenca": -0.0002,
+          "z": -0.015,
+          "p": 0.9882846159987516,
+          "metade1": {
+            "acertos": 0.7174,
+            "z": -0.123
+          },
+          "metade2": {
+            "acertos": 0.7221,
+            "z": 0.1
+          },
+          "faixas": {
+            "4": 2,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 2.3,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "nota_de_pares",
+          "nome": "Nota de pares (simplificada)",
+          "familia": "Estatística formal",
+          "descricao": "10 jogos guiados pelos pares que mais saíram acima do esperado",
+          "observacao": "Versão simplificada da regra de pares (ING15/PRO12).",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 10,
+          "previstos": 2548,
+          "acertos": 0.7198,
+          "acaso": 0.72,
+          "diferenca": -0.0002,
+          "z": -0.018,
+          "p": 0.9857644382123539,
+          "metade1": {
+            "acertos": 0.7189,
+            "z": -0.074
+          },
+          "metade2": {
+            "acertos": 0.7207,
+            "z": 0.057
+          },
+          "faixas": {
+            "4": 13,
+            "5": 1,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 2.3,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "casos_parecidos_3",
+          "nome": "Casos parecidos (3 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 3 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2548,
+          "acertos": 0.7194,
+          "acaso": 0.72,
+          "diferenca": -0.0006,
+          "z": -0.041,
+          "p": 0.9670355687475181,
+          "metade1": {
+            "acertos": 0.7182,
+            "z": -0.085
+          },
+          "metade2": {
+            "acertos": 0.7206,
+            "z": 0.027
+          },
+          "faixas": {
+            "4": 3,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 2.3,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "quentes_tudo",
+          "nome": "Quentes de todo o histórico",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As mais sorteadas de todo o histórico",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2548,
+          "acertos": 0.7174,
+          "acaso": 0.72,
+          "diferenca": -0.0026,
+          "z": -0.171,
+          "p": 0.8643805574014914,
+          "metade1": {
+            "acertos": 0.7159,
+            "z": -0.197
+          },
+          "metade2": {
+            "acertos": 0.719,
+            "z": -0.046
+          },
+          "faixas": {
+            "4": 2,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 2.3,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "acaso",
+          "nome": "Acaso (referência)",
+          "familia": "Acaso (referência)",
+          "descricao": "Sorteio uniforme com semente determinística por concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 2548,
+          "acertos": 0.686,
+          "acaso": 0.72,
+          "diferenca": -0.034,
+          "z": -2.331,
+          "p": 0.019771609828795497,
+          "metade1": {
+            "acertos": 0.7111,
+            "z": -0.429
+          },
+          "metade2": {
+            "acertos": 0.6609,
+            "z": -2.87
+          },
+          "faixas": {
+            "4": 2,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 2.3,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 0.19771609828795497
+        }
+      ],
+      "persistencia_top10": {
+        "top_n": 5,
+        "algoritmos_top": [
+          "familia_atrasada_raiz",
+          "frias_50",
+          "modelo_plackett_luce",
+          "nota_de_pares",
+          "casos_parecidos_3"
+        ],
+        "algoritmos_top10": [
+          "familia_atrasada_raiz",
+          "frias_50",
+          "modelo_plackett_luce",
+          "nota_de_pares",
+          "casos_parecidos_3"
+        ],
+        "acertos_metade2": 0.7234,
+        "z": 0.34,
+        "p": 0.7336351266739226
+      },
+      "ordem_sorteio_disponivel": 3048,
+      "total_concursos": 3048,
+      "primeiro_concurso": 1
+    },
+    "timemania": {
+      "id": "timemania",
+      "nome": "Timemania",
+      "total_numeros": 80,
+      "numeros_por_jogo": 7,
+      "numero_minimo": 1,
+      "numero_maximo": 80,
+      "min_historicos": 300,
+      "concursos_previstos": 350,
+      "primeiro_concurso_previsto": 831,
+      "ultimo_concurso": 2485,
+      "acaso": 0.6125,
+      "melhor_z": {
+        "id": "repetidas",
+        "nome": "Repetir o último jogo",
+        "z": 1.167
+      },
+      "p_melhor_simulado": 0.6732,
+      "algoritmos": [
+        {
+          "id": "repetidas",
+          "nome": "Repetir o último jogo",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "Repete exatamente as dezenas do último concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 350,
+          "acertos": 0.6571,
+          "acaso": 0.6125,
+          "diferenca": 0.0446,
+          "z": 1.167,
+          "p": 0.24334632965077552,
+          "metade1": {
+            "acertos": 0.6343,
+            "z": 0.383
+          },
+          "metade2": {
+            "acertos": 0.68,
+            "z": 1.316
+          },
+          "faixas": {
+            "3": 5,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 4.4,
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "modelo_plackett_luce",
+          "nome": "Plackett–Luce",
+          "familia": "Modelos que aprendem com o histórico",
+          "descricao": "Força de cada bola pela ordem em que saem do globo (sem ordem: frequência longa)",
+          "observacao": "Candidato mais forte do documento, porém não comprovado (p ~5,5% na simulação).",
+          "usa_ordem_saida": true,
+          "ordem_saida_disponivel": true,
+          "jogos_por_concurso": 1,
+          "previstos": 350,
+          "acertos": 0.6286,
+          "acaso": 0.6125,
+          "diferenca": 0.0161,
+          "z": 0.412,
+          "p": 0.6802133053777502,
+          "metade1": {
+            "acertos": 0.5771,
+            "z": -0.67
+          },
+          "metade2": {
+            "acertos": 0.68,
+            "z": 1.177
+          },
+          "faixas": {
+            "3": 6,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 4.4,
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "familia_atrasada_raiz",
+          "nome": "Família atrasada (raiz)",
+          "familia": "Atraso",
+          "descricao": "Grupo de mesma raiz (soma dos algarismos) há mais tempo sem sair",
+          "observacao": "Na Lotofácil o grupo conta como 'saiu' só quando sai completo.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 350,
+          "acertos": 0.6229,
+          "acaso": 0.6125,
+          "diferenca": 0.0104,
+          "z": 0.267,
+          "p": 0.7897007850017033,
+          "metade1": {
+            "acertos": 0.5314,
+            "z": -1.547
+          },
+          "metade2": {
+            "acertos": 0.7143,
+            "z": 1.797
+          },
+          "faixas": {
+            "3": 4,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 4.4,
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "casos_parecidos_2",
+          "nome": "Casos parecidos (2 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 2 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 350,
+          "acertos": 0.62,
+          "acaso": 0.6125,
+          "diferenca": 0.0075,
+          "z": 0.191,
+          "p": 0.8485720888307424,
+          "metade1": {
+            "acertos": 0.5886,
+            "z": -0.43
+          },
+          "metade2": {
+            "acertos": 0.6514,
+            "z": 0.702
+          },
+          "faixas": {
+            "3": 5,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 4.4,
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "acaso",
+          "nome": "Acaso (referência)",
+          "familia": "Acaso (referência)",
+          "descricao": "Sorteio uniforme com semente determinística por concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 350,
+          "acertos": 0.6029,
+          "acaso": 0.6125,
+          "diferenca": -0.0096,
+          "z": -0.262,
+          "p": 0.7935247577618683,
+          "metade1": {
+            "acertos": 0.6114,
+            "z": -0.021
+          },
+          "metade2": {
+            "acertos": 0.5943,
+            "z": -0.342
+          },
+          "faixas": {
+            "3": 1,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 4.4,
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "nota_de_pares",
+          "nome": "Nota de pares (simplificada)",
+          "familia": "Estatística formal",
+          "descricao": "10 jogos guiados pelos pares que mais saíram acima do esperado",
+          "observacao": "Versão simplificada da regra de pares (ING15/PRO12).",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 10,
+          "previstos": 350,
+          "acertos": 0.6028,
+          "acaso": 0.6125,
+          "diferenca": -0.0097,
+          "z": -0.38,
+          "p": 0.7037359174540696,
+          "metade1": {
+            "acertos": 0.5667,
+            "z": -1.299
+          },
+          "metade2": {
+            "acertos": 0.6389,
+            "z": 0.712
+          },
+          "faixas": {
+            "3": 27,
+            "4": 1,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 4.4,
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "quentes_tudo",
+          "nome": "Quentes de todo o histórico",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As mais sorteadas de todo o histórico",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 350,
+          "acertos": 0.5943,
+          "acaso": 0.6125,
+          "diferenca": -0.0182,
+          "z": -0.491,
+          "p": 0.6237293400774483,
+          "metade1": {
+            "acertos": 0.5371,
+            "z": -1.494
+          },
+          "metade2": {
+            "acertos": 0.6514,
+            "z": 0.717
+          },
+          "faixas": {
+            "3": 3,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 4.4,
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "casos_parecidos_3",
+          "nome": "Casos parecidos (3 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 3 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 350,
+          "acertos": 0.5857,
+          "acaso": 0.6125,
+          "diferenca": -0.0268,
+          "z": -0.708,
+          "p": 0.47906032114605623,
+          "metade1": {
+            "acertos": 0.52,
+            "z": -1.808
+          },
+          "metade2": {
+            "acertos": 0.6514,
+            "z": 0.702
+          },
+          "faixas": {
+            "3": 3,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 4.4,
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "atrasadas",
+          "nome": "Atrasadas",
+          "familia": "Atraso",
+          "descricao": "As dezenas há mais tempo sem sair",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 350,
+          "acertos": 0.58,
+          "acaso": 0.6125,
+          "diferenca": -0.0325,
+          "z": -0.868,
+          "p": 0.3854135875848304,
+          "metade1": {
+            "acertos": 0.5943,
+            "z": -0.324
+          },
+          "metade2": {
+            "acertos": 0.5657,
+            "z": -0.943
+          },
+          "faixas": {
+            "3": 4,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 4.4,
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "frias_50",
+          "nome": "Frias dos últimos 50",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As menos sorteadas dos últimos 50 concursos",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 350,
+          "acertos": 0.5314,
+          "acaso": 0.6125,
+          "diferenca": -0.0811,
+          "z": -2.246,
+          "p": 0.024705451985896555,
+          "metade1": {
+            "acertos": 0.52,
+            "z": -1.855
+          },
+          "metade2": {
+            "acertos": 0.5429,
+            "z": -1.33
+          },
+          "faixas": {
+            "3": 5,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 4.4,
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 0.24705451985896554
+        }
+      ],
+      "persistencia_top10": {
+        "top_n": 5,
+        "algoritmos_top": [
+          "repetidas",
+          "acaso",
+          "atrasadas",
+          "casos_parecidos_2",
+          "modelo_plackett_luce"
+        ],
+        "algoritmos_top10": [
+          "repetidas",
+          "acaso",
+          "atrasadas",
+          "casos_parecidos_2",
+          "modelo_plackett_luce"
+        ],
+        "acertos_metade2": 0.6343,
+        "z": 1.003,
+        "p": 0.31566727757091084
+      },
+      "ordem_sorteio_disponivel": 650,
+      "total_concursos": 650,
+      "primeiro_concurso": 1
+    },
+    "maismilionaria": {
+      "id": "maismilionaria",
+      "nome": "Mais Milionária",
+      "total_numeros": 50,
+      "numeros_por_jogo": 6,
+      "numero_minimo": 1,
+      "numero_maximo": 50,
+      "min_historicos": 150,
+      "concursos_previstos": 268,
+      "primeiro_concurso_previsto": 151,
+      "ultimo_concurso": 418,
+      "acaso": 0.72,
+      "melhor_z": {
+        "id": "acaso",
+        "nome": "Acaso (referência)",
+        "z": 1.657
+      },
+      "p_melhor_simulado": 0.3653,
+      "algoritmos": [
+        {
+          "id": "acaso",
+          "nome": "Acaso (referência)",
+          "familia": "Acaso (referência)",
+          "descricao": "Sorteio uniforme com semente determinística por concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 268,
+          "acertos": 0.7948,
+          "acaso": 0.72,
+          "diferenca": 0.0748,
+          "z": 1.657,
+          "p": 0.09750809011965801,
+          "metade1": {
+            "acertos": 0.8134,
+            "z": 1.392
+          },
+          "metade2": {
+            "acertos": 0.7761,
+            "z": 0.927
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 0.9750809011965801
+        },
+        {
+          "id": "modelo_plackett_luce",
+          "nome": "Plackett–Luce",
+          "familia": "Modelos que aprendem com o histórico",
+          "descricao": "Força de cada bola pela ordem em que saem do globo (sem ordem: frequência longa)",
+          "observacao": "Candidato mais forte do documento, porém não comprovado (p ~5,5% na simulação).",
+          "usa_ordem_saida": true,
+          "ordem_saida_disponivel": true,
+          "jogos_por_concurso": 1,
+          "previstos": 268,
+          "acertos": 0.7836,
+          "acaso": 0.72,
+          "diferenca": 0.0636,
+          "z": 1.307,
+          "p": 0.1913514052784702,
+          "metade1": {
+            "acertos": 0.8582,
+            "z": 1.963
+          },
+          "metade2": {
+            "acertos": 0.709,
+            "z": -0.165
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "quentes_tudo",
+          "nome": "Quentes de todo o histórico",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As mais sorteadas de todo o histórico",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 268,
+          "acertos": 0.7799,
+          "acaso": 0.72,
+          "diferenca": 0.0599,
+          "z": 1.25,
+          "p": 0.21125135261097175,
+          "metade1": {
+            "acertos": 0.7985,
+            "z": 1.206
+          },
+          "metade2": {
+            "acertos": 0.7612,
+            "z": 0.585
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "casos_parecidos_3",
+          "nome": "Casos parecidos (3 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 3 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 268,
+          "acertos": 0.7724,
+          "acaso": 0.72,
+          "diferenca": 0.0524,
+          "z": 1.084,
+          "p": 0.27834546520026965,
+          "metade1": {
+            "acertos": 0.7463,
+            "z": 0.389
+          },
+          "metade2": {
+            "acertos": 0.7985,
+            "z": 1.133
+          },
+          "faixas": {
+            "4": 1,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "nota_de_pares",
+          "nome": "Nota de pares (simplificada)",
+          "familia": "Estatística formal",
+          "descricao": "10 jogos guiados pelos pares que mais saíram acima do esperado",
+          "observacao": "Versão simplificada da regra de pares (ING15/PRO12).",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 8,
+          "previstos": 268,
+          "acertos": 0.7632,
+          "acaso": 0.72,
+          "diferenca": 0.0432,
+          "z": 1.343,
+          "p": 0.17915942977795038,
+          "metade1": {
+            "acertos": 0.7676,
+            "z": 1.114
+          },
+          "metade2": {
+            "acertos": 0.7587,
+            "z": 0.804
+          },
+          "faixas": {
+            "4": 2,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "atrasadas",
+          "nome": "Atrasadas",
+          "familia": "Atraso",
+          "descricao": "As dezenas há mais tempo sem sair",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 268,
+          "acertos": 0.7463,
+          "acaso": 0.72,
+          "diferenca": 0.0263,
+          "z": 0.576,
+          "p": 0.5645117477012931,
+          "metade1": {
+            "acertos": 0.7313,
+            "z": 0.173
+          },
+          "metade2": {
+            "acertos": 0.7612,
+            "z": 0.647
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "casos_parecidos_2",
+          "nome": "Casos parecidos (2 últimos)",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 2 últimos concursos",
+          "observacao": "Aproximação: agrega os 20 análogos mais próximos.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 268,
+          "acertos": 0.7388,
+          "acaso": 0.72,
+          "diferenca": 0.0188,
+          "z": 0.426,
+          "p": 0.670404032916333,
+          "metade1": {
+            "acertos": 0.7388,
+            "z": 0.3
+          },
+          "metade2": {
+            "acertos": 0.7388,
+            "z": 0.3
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "frias_50",
+          "nome": "Frias dos últimos 50",
+          "familia": "Frequência: quentes e frias",
+          "descricao": "As menos sorteadas dos últimos 50 concursos",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 268,
+          "acertos": 0.7015,
+          "acaso": 0.72,
+          "diferenca": -0.0185,
+          "z": -0.401,
+          "p": 0.6881254889197659,
+          "metade1": {
+            "acertos": 0.6866,
+            "z": -0.49
+          },
+          "metade2": {
+            "acertos": 0.7164,
+            "z": -0.057
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "familia_atrasada_raiz",
+          "nome": "Família atrasada (raiz)",
+          "familia": "Atraso",
+          "descricao": "Grupo de mesma raiz (soma dos algarismos) há mais tempo sem sair",
+          "observacao": "Na Lotofácil o grupo conta como 'saiu' só quando sai completo.",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 268,
+          "acertos": 0.7015,
+          "acaso": 0.72,
+          "diferenca": -0.0185,
+          "z": -0.418,
+          "p": 0.6757750287120379,
+          "metade1": {
+            "acertos": 0.597,
+            "z": -2.081
+          },
+          "metade2": {
+            "acertos": 0.806,
+            "z": 1.326
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        },
+        {
+          "id": "repetidas",
+          "nome": "Repetir o último jogo",
+          "familia": "Ligação com os sorteios anteriores",
+          "descricao": "Repete exatamente as dezenas do último concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 268,
+          "acertos": 0.6828,
+          "acaso": 0.72,
+          "diferenca": -0.0372,
+          "z": -0.828,
+          "p": 0.4074825035962757,
+          "metade1": {
+            "acertos": 0.7015,
+            "z": -0.287
+          },
+          "metade2": {
+            "acertos": 0.6642,
+            "z": -0.891
+          },
+          "faixas": {
+            "4": 0,
+            "5": 0,
+            "6": 0
+          },
+          "faixas_esperadas": {
+            "4": 0.2,
+            "5": 0.0,
+            "6": 0.0
+          },
+          "p_holm": 1.0
+        }
+      ],
+      "persistencia_top10": {
+        "top_n": 5,
+        "algoritmos_top": [
+          "modelo_plackett_luce",
+          "acaso",
+          "quentes_tudo",
+          "nota_de_pares",
+          "casos_parecidos_3"
+        ],
+        "algoritmos_top10": [
+          "modelo_plackett_luce",
+          "acaso",
+          "quentes_tudo",
+          "nota_de_pares",
+          "casos_parecidos_3"
+        ],
+        "acertos_metade2": 0.7607,
+        "z": 0.956,
+        "p": 0.3390132791516357
+      },
+      "ordem_sorteio_disponivel": 418,
+      "total_concursos": 418,
+      "primeiro_concurso": 1
+    },
+    "supersete": {
+      "id": "supersete",
+      "nome": "Super Sete",
+      "tipo": "posicional",
+      "total_numeros": 10,
+      "numeros_por_jogo": 7,
+      "numero_minimo": 0,
+      "numero_maximo": 9,
+      "min_historicos": 200,
+      "concursos_previstos": 710,
+      "primeiro_concurso_previsto": 201,
+      "ultimo_concurso": 910,
+      "acaso": 0.7,
+      "melhor_z": {
+        "id": "repetir_ultimo",
+        "nome": "Repetir o último jogo",
+        "z": 0.996
+      },
+      "p_melhor_simulado": 0.5902,
+      "algoritmos": [
+        {
+          "id": "repetir_ultimo",
+          "nome": "Repetir o último jogo",
+          "familia": "Ligação com os anteriores",
+          "descricao": "Repete os 7 dígitos do último concurso",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 710,
+          "acertos": 0.731,
+          "acaso": 0.7,
+          "diferenca": 0.031,
+          "z": 0.996,
+          "p": 0.3194537458649121,
+          "metade1": {
+            "acertos": 0.6901,
+            "z": -0.236
+          },
+          "metade2": {
+            "acertos": 0.7718,
+            "z": 1.56
+          },
+          "faixas": {
+            "3": 25,
+            "4": 5,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 18.2,
+            "4": 1.9,
+            "5": 0.1,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 0.9583612375947363
+        },
+        {
+          "id": "acaso",
+          "nome": "Acaso (referência)",
+          "familia": "Acaso (referência)",
+          "descricao": "Dígito uniforme 0-9 em cada coluna (acaso = 0,7 acertos)",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 710,
+          "acertos": 0.7099,
+          "acaso": 0.7,
+          "diferenca": 0.0099,
+          "z": 0.334,
+          "p": 0.7382669657266336,
+          "metade1": {
+            "acertos": 0.6817,
+            "z": -0.433
+          },
+          "metade2": {
+            "acertos": 0.738,
+            "z": 0.924
+          },
+          "faixas": {
+            "3": 16,
+            "4": 2,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 18.2,
+            "4": 1.9,
+            "5": 0.1,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 0.9583612375947363
+        },
+        {
+          "id": "quentes_50",
+          "nome": "Quentes dos últimos 50",
+          "familia": "Frequência",
+          "descricao": "Dígito mais frequente em cada coluna nos últimos 50 concursos",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 710,
+          "acertos": 0.6789,
+          "acaso": 0.7,
+          "diferenca": -0.0211,
+          "z": -0.731,
+          "p": 0.46494499104868187,
+          "metade1": {
+            "acertos": 0.6901,
+            "z": -0.237
+          },
+          "metade2": {
+            "acertos": 0.6676,
+            "z": -0.806
+          },
+          "faixas": {
+            "3": 15,
+            "4": 2,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 18.2,
+            "4": 1.9,
+            "5": 0.1,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 0.9583612375947363
+        },
+        {
+          "id": "atrasadas",
+          "nome": "Atrasadas por coluna",
+          "familia": "Atraso",
+          "descricao": "Dígito há mais tempo sem sair em cada coluna",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 710,
+          "acertos": 0.6634,
+          "acaso": 0.7,
+          "diferenca": -0.0366,
+          "z": -1.305,
+          "p": 0.19198600717595896,
+          "metade1": {
+            "acertos": 0.7014,
+            "z": 0.035
+          },
+          "metade2": {
+            "acertos": 0.6254,
+            "z": -1.924
+          },
+          "faixas": {
+            "3": 10,
+            "4": 1,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 18.2,
+            "4": 1.9,
+            "5": 0.1,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 0.7679440287038358
+        },
+        {
+          "id": "quentes_tudo",
+          "nome": "Quentes de todo o histórico",
+          "familia": "Frequência",
+          "descricao": "Dígito mais frequente em cada coluna em todo o histórico",
+          "observacao": "",
+          "usa_ordem_saida": false,
+          "ordem_saida_disponivel": null,
+          "jogos_por_concurso": 1,
+          "previstos": 710,
+          "acertos": 0.6465,
+          "acaso": 0.7,
+          "diferenca": -0.0535,
+          "z": -1.861,
+          "p": 0.06271658980861236,
+          "metade1": {
+            "acertos": 0.6056,
+            "z": -2.435
+          },
+          "metade2": {
+            "acertos": 0.6873,
+            "z": -0.299
+          },
+          "faixas": {
+            "3": 17,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0
+          },
+          "faixas_esperadas": {
+            "3": 18.2,
+            "4": 1.9,
+            "5": 0.1,
+            "6": 0.0,
+            "7": 0.0
+          },
+          "p_holm": 0.31358294904306183
+        }
+      ],
+      "persistencia_top10": {
+        "top_n": 2,
+        "algoritmos_top": [
+          "atrasadas",
+          "repetir_ultimo"
+        ],
+        "algoritmos_top10": [
+          "atrasadas",
+          "repetir_ultimo"
+        ],
+        "acertos_metade2": 0.6986,
+        "z": -0.051,
+        "p": 0.9589827026835429
+      },
+      "ordem_sorteio_disponivel": 0,
+      "total_concursos": 910,
+      "primeiro_concurso": 1
+    }
+  },
+  "regularidade": {
+    "loterias": [
+      "megasena",
+      "lotofacil",
+      "diadesorte"
+    ],
+    "algoritmos_comuns": [
+      "acaso",
+      "atrasadas",
+      "casos_parecidos_2",
+      "casos_parecidos_3",
+      "familia_atrasada_raiz",
+      "frias_50",
+      "modelo_plackett_luce",
+      "nota_de_pares",
+      "quentes_tudo",
+      "repetidas"
+    ],
+    "ranking": [
+      {
+        "id": "familia_atrasada_raiz",
+        "nome": "Família atrasada (raiz)",
+        "familia": "Atraso",
+        "descricao": "Grupo de mesma raiz (soma dos algarismos) há mais tempo sem sair",
+        "z_somado": 3.028,
+        "z_por_loteria": {
+          "megasena": 0.855,
+          "lotofacil": 2.073,
+          "diadesorte": 2.317
+        }
+      },
+      {
+        "id": "nota_de_pares",
+        "nome": "Nota de pares (simplificada)",
+        "familia": "Estatística formal",
+        "descricao": "10 jogos guiados pelos pares que mais saíram acima do esperado",
+        "z_somado": 2.08,
+        "z_por_loteria": {
+          "megasena": 1.256,
+          "lotofacil": 2.622,
+          "diadesorte": -0.275
+        }
+      },
+      {
+        "id": "casos_parecidos_3",
+        "nome": "Casos parecidos (3 últimos)",
+        "familia": "Ligação com os sorteios anteriores",
+        "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 3 últimos concursos",
+        "z_somado": 1.976,
+        "z_por_loteria": {
+          "megasena": 0.888,
+          "lotofacil": 1.687,
+          "diadesorte": 0.847
+        }
+      },
+      {
+        "id": "casos_parecidos_2",
+        "nome": "Casos parecidos (2 últimos)",
+        "familia": "Ligação com os sorteios anteriores",
+        "descricao": "O que saiu depois dos 20 trechos passados mais parecidos com os 2 últimos concursos",
+        "z_somado": 1.828,
+        "z_por_loteria": {
+          "megasena": 0.998,
+          "lotofacil": 1.292,
+          "diadesorte": 0.877
+        }
+      },
+      {
+        "id": "modelo_plackett_luce",
+        "nome": "Plackett–Luce",
+        "familia": "Modelos que aprendem com o histórico",
+        "descricao": "Força de cada bola pela ordem em que saem do globo (sem ordem: frequência longa)",
+        "z_somado": 1.573,
+        "z_por_loteria": {
+          "megasena": -0.075,
+          "lotofacil": 2.398,
+          "diadesorte": 0.401
+        }
+      },
+      {
+        "id": "quentes_tudo",
+        "nome": "Quentes de todo o histórico",
+        "familia": "Frequência: quentes e frias",
+        "descricao": "As mais sorteadas de todo o histórico",
+        "z_somado": 1.567,
+        "z_por_loteria": {
+          "megasena": 0.948,
+          "lotofacil": 1.544,
+          "diadesorte": 0.222
+        }
+      },
+      {
+        "id": "acaso",
+        "nome": "Acaso (referência)",
+        "familia": "Acaso (referência)",
+        "descricao": "Sorteio uniforme com semente determinística por concurso",
+        "z_somado": 0.883,
+        "z_por_loteria": {
+          "megasena": 0.048,
+          "lotofacil": 1.952,
+          "diadesorte": -0.47
+        }
+      },
+      {
+        "id": "frias_50",
+        "nome": "Frias dos últimos 50",
+        "familia": "Frequência: quentes e frias",
+        "descricao": "As menos sorteadas dos últimos 50 concursos",
+        "z_somado": -0.915,
+        "z_por_loteria": {
+          "megasena": -3.09,
+          "lotofacil": -0.681,
+          "diadesorte": 2.186
+        }
+      },
+      {
+        "id": "atrasadas",
+        "nome": "Atrasadas",
+        "familia": "Atraso",
+        "descricao": "As dezenas há mais tempo sem sair",
+        "z_somado": -1.268,
+        "z_por_loteria": {
+          "megasena": -1.884,
+          "lotofacil": -0.702,
+          "diadesorte": 0.39
+        }
+      },
+      {
+        "id": "repetidas",
+        "nome": "Repetir o último jogo",
+        "familia": "Ligação com os sorteios anteriores",
+        "descricao": "Repete exatamente as dezenas do último concurso",
+        "z_somado": -1.657,
+        "z_por_loteria": {
+          "megasena": -0.804,
+          "lotofacil": -0.643,
+          "diadesorte": -1.423
+        }
+      }
+    ],
+    "melhor_id": "familia_atrasada_raiz",
+    "melhor_z_somado": 3.028,
+    "p_melhor_simulado": 0.013
+  },
+  "erros": {}
+}

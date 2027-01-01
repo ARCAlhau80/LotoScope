@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { gerarApostasOtimizado2, janelaDoAlvo } from './otimizado2';
+import { gerarApostasOtimizado2, janelaDoAlvo, janelaDrawsDoAlvo } from './otimizado2';
 
 const universo = (total = 60, min = 1) => Array.from({ length: total }, (_, i) => i + min);
 const girar = (itens: number[], quantidade: number) => {
@@ -24,6 +24,23 @@ test('janelaDoAlvo inclui o concurso base como sorteio mais recente', () => {
   assert.deepEqual(janelaDoAlvo(concursos, alvo, 7), [[2], [3], [4], [5], [6], [7], [8]]);
   assert.deepEqual(janelaDoAlvo(concursos, alvo, 3), [[6], [7], [8]]);
   assert.deepEqual(janelaDoAlvo([[1], [2]], null, 7), [[1], [2]]);
+});
+
+test('janelaDrawsDoAlvo preserva o número do concurso e termina no base', () => {
+  const draws = [1, 2, 3, 4, 5, 6, 7].map(c => ({ concurso: c, numeros: [c] }));
+  const alvo = { concurso: 8, numeros: [8] };
+  assert.deepEqual(
+    janelaDrawsDoAlvo(draws, alvo, 7).map(d => d.concurso),
+    [2, 3, 4, 5, 6, 7, 8],
+  );
+  assert.deepEqual(
+    janelaDrawsDoAlvo(draws, alvo, 3).map(d => d.concurso),
+    [6, 7, 8],
+  );
+  assert.deepEqual(
+    janelaDrawsDoAlvo([], null, 7),
+    [],
+  );
 });
 
 test('Mega-Sena: 1 aposta por ausente, completando com a janela sem os dois últimos sorteios', () => {

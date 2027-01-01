@@ -1,0 +1,744 @@
+{
+  "gerado_em": "2026-12-21 06:22:13",
+  "seed": 7,
+  "total_concursos": 3859,
+  "concursos_treino_online": 3159,
+  "concursos_teste": 500,
+  "universo_quinas": 53130,
+  "quinas_por_sorteio": 3003,
+  "p_quina": 0.05652173913043478,
+  "contagem_view": {
+    "total_ocorrencias": 11588577,
+    "esperado": 11588577,
+    "media": 218.11739130434782,
+    "sd": 16.246173929070547,
+    "media_binomial": 218.11739130434782,
+    "sd_binomial": 14.345348270893687,
+    "min": 158,
+    "max": 284,
+    "top_quinas": [
+      {
+        "quina": [
+          10,
+          11,
+          12,
+          20,
+          25
+        ],
+        "quantidade": 284,
+        "ultimo_concurso": 3838
+      },
+      {
+        "quina": [
+          10,
+          11,
+          13,
+          20,
+          25
+        ],
+        "quantidade": 282,
+        "ultimo_concurso": 3838
+      },
+      {
+        "quina": [
+          3,
+          11,
+          15,
+          22,
+          24
+        ],
+        "quantidade": 277,
+        "ultimo_concurso": 3856
+      },
+      {
+        "quina": [
+          2,
+          10,
+          11,
+          20,
+          25
+        ],
+        "quantidade": 277,
+        "ultimo_concurso": 3856
+      },
+      {
+        "quina": [
+          5,
+          8,
+          11,
+          20,
+          25
+        ],
+        "quantidade": 277,
+        "ultimo_concurso": 3856
+      },
+      {
+        "quina": [
+          5,
+          11,
+          14,
+          20,
+          25
+        ],
+        "quantidade": 276,
+        "ultimo_concurso": 3845
+      },
+      {
+        "quina": [
+          3,
+          14,
+          15,
+          22,
+          25
+        ],
+        "quantidade": 275,
+        "ultimo_concurso": 3828
+      },
+      {
+        "quina": [
+          10,
+          12,
+          20,
+          24,
+          25
+        ],
+        "quantidade": 275,
+        "ultimo_concurso": 3822
+      },
+      {
+        "quina": [
+          10,
+          11,
+          13,
+          18,
+          20
+        ],
+        "quantidade": 275,
+        "ultimo_concurso": 3851
+      },
+      {
+        "quina": [
+          4,
+          9,
+          10,
+          11,
+          20
+        ],
+        "quantidade": 275,
+        "ultimo_concurso": 3798
+      }
+    ],
+    "bottom_quinas": [
+      {
+        "quina": [
+          8,
+          9,
+          15,
+          16,
+          24
+        ],
+        "quantidade": 158
+      },
+      {
+        "quina": [
+          6,
+          7,
+          10,
+          21,
+          23
+        ],
+        "quantidade": 159
+      },
+      {
+        "quina": [
+          8,
+          9,
+          12,
+          18,
+          23
+        ],
+        "quantidade": 160
+      },
+      {
+        "quina": [
+          1,
+          6,
+          7,
+          8,
+          16
+        ],
+        "quantidade": 162
+      },
+      {
+        "quina": [
+          8,
+          9,
+          16,
+          23,
+          24
+        ],
+        "quantidade": 163
+      }
+    ],
+    "validacao_sql": [
+      {
+        "quina": [
+          10,
+          11,
+          12,
+          20,
+          25
+        ],
+        "memoria": 284,
+        "sql": 284,
+        "ok": true,
+        "ultimo_sql": 3838
+      },
+      {
+        "quina": [
+          10,
+          11,
+          13,
+          20,
+          25
+        ],
+        "memoria": 282,
+        "sql": 282,
+        "ok": true,
+        "ultimo_sql": 3838
+      },
+      {
+        "quina": [
+          8,
+          9,
+          15,
+          16,
+          24
+        ],
+        "memoria": 158,
+        "sql": 158,
+        "ok": true,
+        "ultimo_sql": 3850
+      },
+      {
+        "quina": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "memoria": 216,
+        "sql": 216,
+        "ok": true,
+        "ultimo_sql": 3856
+      },
+      {
+        "quina": [
+          11,
+          12,
+          14,
+          15,
+          25
+        ],
+        "memoria": 248,
+        "sql": 248,
+        "ok": true,
+        "ultimo_sql": 3824
+      }
+    ],
+    "persistencia_split_half_r": 0.1616703434636786,
+    "freq_numeros_split_half_r": 0.48121447546657325,
+    "correlacao_quina_count_vs_composicao": 0.6543384052017127,
+    "numeros_mais_frequentes": [
+      {
+        "numero": 20,
+        "taxa": 0.6229593158849442
+      },
+      {
+        "numero": 25,
+        "taxa": 0.6206271054677378
+      },
+      {
+        "numero": 10,
+        "taxa": 0.6201088364861363
+      },
+      {
+        "numero": 11,
+        "taxa": 0.6146670121793211
+      },
+      {
+        "numero": 13,
+        "taxa": 0.6097434568541072
+      }
+    ],
+    "numeros_menos_frequentes": [
+      {
+        "numero": 16,
+        "taxa": 0.5729463591604043
+      },
+      {
+        "numero": 8,
+        "taxa": 0.5809795283752267
+      },
+      {
+        "numero": 17,
+        "taxa": 0.5874578906452449
+      },
+      {
+        "numero": 6,
+        "taxa": 0.5882352941176471
+      },
+      {
+        "numero": 23,
+        "taxa": 0.5890126975900493
+      }
+    ]
+  },
+  "features": [
+    "num_freq5",
+    "num_freq10",
+    "num_freq30",
+    "num_freq100",
+    "num_atraso",
+    "num_saiu_ultimo",
+    "num_recentes2",
+    "num_freq_geral",
+    "quina_freq_hist_x10",
+    "quina_log_contagem",
+    "quina_win10",
+    "quina_win30",
+    "quina_log_win100",
+    "quina_atraso_norm",
+    "quina_pares_freq_x10",
+    "est_soma",
+    "est_impares",
+    "est_primos",
+    "est_mult3",
+    "est_consecutivos",
+    "est_amplitude",
+    "est_fibonacci"
+  ],
+  "pesos_finais": {
+    "bias": 0.2190425661236759,
+    "pesos": {
+      "num_freq5": 0.005330859683454037,
+      "num_freq10": -0.0032331678085029125,
+      "num_freq30": -0.031633175909519196,
+      "num_freq100": -0.11276803910732269,
+      "num_atraso": -0.020219191908836365,
+      "num_saiu_ultimo": -0.069605752825737,
+      "num_recentes2": 0.026737231761217117,
+      "num_freq_geral": -0.0019013150595128536,
+      "quina_freq_hist_x10": -0.01669042557477951,
+      "quina_log_contagem": 0.006375550292432308,
+      "quina_win10": 0.009330710396170616,
+      "quina_win30": -0.005433307494968176,
+      "quina_log_win100": -0.02799963392317295,
+      "quina_atraso_norm": 0.003140363609418273,
+      "quina_pares_freq_x10": -0.01870352402329445,
+      "est_soma": 0.5169206857681274,
+      "est_impares": 0.13659927248954773,
+      "est_primos": -0.08548644185066223,
+      "est_mult3": -0.01799605041742325,
+      "est_consecutivos": -0.012347270734608173,
+      "est_amplitude": -0.47171586751937866,
+      "est_fibonacci": 0.003379040863364935
+    }
+  },
+  "resumo_modelos": {
+    "perceptron": {
+      "auc_media": 0.49523804629813367,
+      "auc_sd": 0.11277502631053472,
+      "precisao_top3003_media": 0.055979353979353975,
+      "lift_top3003": 0.9904039550193395,
+      "top3_pontos_media": 8.98,
+      "top3_pontos_sd": 1.1830469136936201,
+      "top3_pontos_lift_vs_9": 0.9977777777777779,
+      "dist_top3_pontos": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 2,
+        "7": 56,
+        "8": 112,
+        "9": 165,
+        "10": 117,
+        "11": 42,
+        "12": 5,
+        "13": 1,
+        "14": 0,
+        "15": 0
+      },
+      "top5_full_in_dist": {
+        "0": 369,
+        "1": 123,
+        "2": 8,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "top5_full_out_dist": {
+        "0": 491,
+        "1": 9,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "exact_3in_2out_count": 0
+    },
+    "q_count": {
+      "auc_media": 0.49982843227884827,
+      "auc_sd": 0.08416164719966128,
+      "precisao_top3003_media": 0.05613186813186813,
+      "lift_top3003": 0.9931022823330515,
+      "top3_pontos_media": 9.06,
+      "top3_pontos_sd": 1.2001666550941998,
+      "top3_pontos_lift_vs_9": 1.0066666666666668,
+      "dist_top3_pontos": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 12,
+        "7": 32,
+        "8": 108,
+        "9": 173,
+        "10": 119,
+        "11": 49,
+        "12": 7,
+        "13": 0,
+        "14": 0,
+        "15": 0
+      },
+      "top5_full_in_dist": {
+        "0": 385,
+        "1": 112,
+        "2": 3,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "top5_full_out_dist": {
+        "0": 489,
+        "1": 11,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "exact_3in_2out_count": 0
+    },
+    "freq30": {
+      "auc_media": 0.4997768628323419,
+      "auc_sd": 0.12008350572807211,
+      "precisao_top3003_media": 0.055829503829503836,
+      "lift_top3003": 0.9877527600604525,
+      "top3_pontos_media": 8.976,
+      "top3_pontos_sd": 1.1980918161810472,
+      "top3_pontos_lift_vs_9": 0.9973333333333334,
+      "dist_top3_pontos": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 1,
+        "6": 8,
+        "7": 47,
+        "8": 109,
+        "9": 166,
+        "10": 125,
+        "11": 39,
+        "12": 4,
+        "13": 1,
+        "14": 0,
+        "15": 0
+      },
+      "top5_full_in_dist": {
+        "0": 361,
+        "1": 133,
+        "2": 6,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "top5_full_out_dist": {
+        "0": 491,
+        "1": 9,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "exact_3in_2out_count": 0
+    },
+    "freq_hist": {
+      "auc_media": 0.5009977006854138,
+      "auc_sd": 0.12187754033856077,
+      "precisao_top3003_media": 0.05543922743922744,
+      "lift_top3003": 0.9808478700786393,
+      "top3_pontos_media": 8.982,
+      "top3_pontos_sd": 1.2006981302558941,
+      "top3_pontos_lift_vs_9": 0.9979999999999999,
+      "dist_top3_pontos": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 1,
+        "6": 7,
+        "7": 50,
+        "8": 105,
+        "9": 168,
+        "10": 123,
+        "11": 40,
+        "12": 6,
+        "13": 0,
+        "14": 0,
+        "15": 0
+      },
+      "top5_full_in_dist": {
+        "0": 360,
+        "1": 136,
+        "2": 4,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "top5_full_out_dist": {
+        "0": 488,
+        "1": 12,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "exact_3in_2out_count": 0
+    },
+    "random": {
+      "auc_media": 0.5,
+      "auc_sd": 0.0,
+      "precisao_top3003_media": 0.0561984681984682,
+      "lift_top3003": 0.9942805912036682,
+      "top3_pontos_media": 9.12,
+      "top3_pontos_sd": 1.26237870704476,
+      "top3_pontos_lift_vs_9": 1.0133333333333332,
+      "dist_top3_pontos": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 8,
+        "7": 43,
+        "8": 99,
+        "9": 161,
+        "10": 124,
+        "11": 51,
+        "12": 13,
+        "13": 1,
+        "14": 0,
+        "15": 0
+      },
+      "top5_full_in_dist": {
+        "0": 368,
+        "1": 129,
+        "2": 3,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "top5_full_out_dist": {
+        "0": 492,
+        "1": 8,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "exact_3in_2out_count": 0
+    }
+  },
+  "condicional_por_quantidade": [
+    {
+      "faixa": "0-180",
+      "n": 2460465,
+      "hits": 139070,
+      "taxa": 0.056521836319557484
+    },
+    {
+      "faixa": "181-200",
+      "n": 9018563,
+      "hits": 508912,
+      "taxa": 0.05642938902794159
+    },
+    {
+      "faixa": "201-215",
+      "n": 8234042,
+      "hits": 467352,
+      "taxa": 0.05675851544114057
+    },
+    {
+      "faixa": "216-230",
+      "n": 4937186,
+      "hits": 278857,
+      "taxa": 0.05648095899161992
+    },
+    {
+      "faixa": "231-250",
+      "n": 1769783,
+      "hits": 99528,
+      "taxa": 0.05623740311665328
+    },
+    {
+      "faixa": "251-+",
+      "n": 144961,
+      "hits": 7781,
+      "taxa": 0.053676506094742726
+    }
+  ],
+  "regra_3in_2out": {
+    "total_particoes": 5194672859376,
+    "particoes_3in2out_para_um_sorteio": 15891876,
+    "prob_particao_aleatoria": 3.0592640634368994e-06,
+    "prob_particao_fixa": 3.0592640634368994e-06,
+    "observado_particao_natural": {
+      "0": 2842,
+      "1": 978,
+      "2": 39
+    },
+    "casos_3in2out_particao_natural": 0
+  },
+  "proximo_concurso": {
+    "concurso": 3860,
+    "top10_quinas": [
+      {
+        "quina": [
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        "score": 3.3635783195495605
+      },
+      {
+        "quina": [
+          20,
+          21,
+          22,
+          24,
+          25
+        ],
+        "score": 3.2406210899353027
+      },
+      {
+        "quina": [
+          20,
+          21,
+          22,
+          23,
+          25
+        ],
+        "score": 3.1992454528808594
+      },
+      {
+        "quina": [
+          20,
+          21,
+          23,
+          24,
+          25
+        ],
+        "score": 3.148317813873291
+      },
+      {
+        "quina": [
+          20,
+          22,
+          23,
+          24,
+          25
+        ],
+        "score": 3.1467554569244385
+      },
+      {
+        "quina": [
+          19,
+          21,
+          22,
+          24,
+          25
+        ],
+        "score": 3.080911874771118
+      },
+      {
+        "quina": [
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "score": 3.0687203407287598
+      },
+      {
+        "quina": [
+          19,
+          21,
+          22,
+          23,
+          25
+        ],
+        "score": 3.0614659786224365
+      },
+      {
+        "quina": [
+          19,
+          20,
+          21,
+          22,
+          25
+        ],
+        "score": 3.010226011276245
+      },
+      {
+        "quina": [
+          19,
+          21,
+          23,
+          24,
+          25
+        ],
+        "score": 3.009324073791504
+      }
+    ],
+    "jogo_3_quinas_disjuntas": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25
+    ]
+  },
+  "veredito": "SEM GANHO PREDITIVO RELEVANTE (AUC ~0.5 e lift ~1.0)"
+}

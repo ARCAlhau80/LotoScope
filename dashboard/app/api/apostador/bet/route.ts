@@ -14,6 +14,8 @@ export async function POST(request: NextRequest) {
     const headless = String(form.get('headless') || 'true') === 'true';
     const dryRun = String(form.get('dry_run') || 'false') === 'true';
     const attach = String(form.get('attach') || 'false') === 'true';
+    const rotaEspecial = String(form.get('rota_especial') || 'false') === 'true';
+    const semRetomar = String(form.get('sem_retomar') || 'false') === 'true';
     const debugPortRaw = form.get('debug_port');
 
     if (!file || typeof file === 'string' || !('arrayBuffer' in file)) {
@@ -34,6 +36,8 @@ export async function POST(request: NextRequest) {
     const args = [scriptPath, filePath, '--loteria', loteria, '--json'];
     if (headless) args.push('--headless');
     if (dryRun) args.push('--dry-run');
+    if (rotaEspecial) args.push('--rota-especial');
+    if (semRetomar) args.push('--sem-retomar');
     if (attach) {
       args.push('--attach');
       const port = parseInt(String(debugPortRaw), 10);

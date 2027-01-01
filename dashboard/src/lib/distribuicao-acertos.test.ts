@@ -68,3 +68,22 @@ test('sem apostas devolve null', () => {
     null,
   );
 });
+
+test('aposta grande (k=50, Lotomania) usa caminho direto e não estoura memória', () => {
+  const universo = Array.from({ length: 100 }, (_, i) => i + 1);
+  const excluidos = Array.from({ length: 50 }, (_, i) => i + 1);
+  const aposta = Array.from({ length: 50 }, (_, i) => i + 51);
+  const r = calcularDistribuicaoAcertos({
+    apostas: [aposta],
+    universo,
+    excluidos,
+    k: 50,
+    m: 20,
+    limiteExato: 1,
+    amostra: 1000,
+    seed: 7,
+  })!;
+  assert.ok(r);
+  assert.equal(r.linhas.length, 20);
+  for (const l of r.linhas) assert.equal(l.probabilidade, 1);
+});

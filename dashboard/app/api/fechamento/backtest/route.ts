@@ -32,6 +32,15 @@ export async function POST(request: NextRequest) {
       ? body.faixasPremio.map((n: any) => Number(n)).filter((n: number) => Number.isInteger(n) && n > 0)
       : fcfg.faixasPremio;
 
+    const trevosRaw = Array.isArray(body?.trevos) ? body.trevos : null;
+    const trevos: number[][] | undefined = trevosRaw
+      ? trevosRaw
+          .slice(0, apostas.length)
+          .filter(Array.isArray)
+          .map((t: any[]) => t.map((n: any) => Number(n)).filter((n: number) => Number.isInteger(n) && n > 0))
+      : undefined;
+    const trevosAlinhados = trevos && trevos.length === apostas.length ? trevos : undefined;
+
     const resultados = await carregarResultados(loteria);
     if (!resultados.length) {
       return NextResponse.json({ sucesso: false, error: 'Sem resultados históricos para backtest.' }, { status: 400 });
@@ -45,6 +54,9 @@ export async function POST(request: NextRequest) {
       faixasPremio,
       dezenasBase: fcfg.dezenasPorAposta,
       precoBase: fcfg.precoBase,
+      ...(trevosAlinhados && fcfg.premiosTrevos
+        ? { trevos: trevosAlinhados, premiosTrevos: fcfg.premiosTrevos }
+        : {}),
     });
     return NextResponse.json({ sucesso: true, ...backtest });
   } catch (error: any) {

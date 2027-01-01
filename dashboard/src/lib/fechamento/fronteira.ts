@@ -16,6 +16,7 @@ import { getFechamentoConfig, LIMITE_COBERTURA_COMPLETA } from './config';
 import { buscarCover } from './covers';
 import { buscarLottoDesign } from './lotto';
 import { blocosDualT1 } from './canonico';
+import { blocosTrevos } from './trevos';
 
 export type OrigemFronteira = 'trivial' | 'dual_t1' | 'lotto' | 'cover';
 
@@ -63,6 +64,10 @@ export interface FronteiraResultado {
   preco: number;
   linhas: FronteiraLinha[];
   avisos: string[];
+  /** Fator do produto de trevos aplicado às linhas (1 = sem trevos). */
+  fatorTrevos?: number;
+  /** Alvo de trevos usado no fator (quando a loteria tem trevos). */
+  trevosAlvo?: number;
 }
 
 /**
@@ -128,6 +133,7 @@ export function montarFronteira(
   maxFixos = 6,
   maxExcluidos = 6,
   garantiaCondicional = true,
+  trevosAlvo?: number,
 ): FronteiraResultado {
   const cfg = getFechamentoConfig(loteria);
   const v = cfg.totalNumeros;
@@ -135,6 +141,23 @@ export function montarFronteira(
   const preco = custoPorAposta(k, cfg.dezenasPorAposta, cfg.precoBase);
   const linhas: FronteiraLinha[] = [];
   const avisos: string[] = [];
+  // +Milionária: cada bloco de dezenas é multiplicado pelo covering de trevos.
+  const temTrevos = Boolean(cfg.trevosTotal && cfg.trevosPorAposta);
+  const alvoTrevos = temTrevos
+    ? Math.max(0, Math.min(
+        cfg.trevosAlvoMax ?? cfg.trevosPorAposta!,
+        trevosAlvo ?? cfg.trevosAlvoPadrao ?? 0,
+      ))
+    : 0;
+  const fatorTrevos = temTrevos
+    ? blocosTrevos(cfg.trevosTotal!, cfg.trevosPorAposta!, alvoTrevos).length
+    : 1;
+  if (temTrevos) {
+    avisos.push(
+      `Produto de trevos s=${alvoTrevos}: cada bloco de dezenas vira ${fatorTrevos} aposta(s) ` +
+      `(garantia de trevos C(${cfg.trevosTotal},${cfg.trevosPorAposta},${alvoTrevos})); apostas e custo já incluem o fator.`,
+    );
+  }
 
   const totalSorteios = nCombinacoes(v, m);
 
@@ -163,15 +186,15 @@ export function montarFronteira(
           excluidos: x,
           tupla,
           piso: Math.max(t, f),
-          apostas: 1,
+          apostas: fatorTrevos,
           p: Math.round(p * 10000) / 10000,
           condicional,
           origem: 'trivial',
           verificado: true,
-          limiteInferior: 1,
+          limiteInferior: fatorTrevos,
           otimo: true,
           gap: null,
-          custo: preco,
+          custo: arredondar2(fatorTrevos * preco),
           disponivel: true,
           classe: 'design',
           pareto: false,
@@ -187,15 +210,15 @@ export function montarFronteira(
           excluidos: x,
           tupla,
           piso: t,
-          apostas: 1,
+          apostas: fatorTrevos,
           p: Math.round(p * 10000) / 10000,
           condicional,
           origem: 'trivial',
           verificado: true,
-          limiteInferior: 1,
+          limiteInferior: fatorTrevos,
           otimo: true,
           gap: null,
-          custo: preco,
+          custo: arredondar2(fatorTrevos * preco),
           disponivel: true,
           classe: 'design',
           pareto: false,
@@ -256,24 +279,27 @@ export function montarFronteira(
           // k′ = m′ = t′: cada bloco cobre só a si mesmo, então o mínimo é a
           // enumeração completa C(v′,k′), e é ótimo (LB = blocos).
           const total = nCombinacoes(vd, kd);
+          const totalTrevos = total * fatorTrevos;
           linhas.push({
             fixos: f,
             excluidos: x,
             tupla,
             piso: Math.max(t, f),
-            apostas: total,
+            apostas: totalTrevos,
             p: Math.round(p * 10000) / 10000,
             condicional,
             origem: null,
             verificado: true,
-            limiteInferior: total,
+            limiteInferior: totalTrevos,
             otimo: true,
             gap: null,
-            custo: arredondar2(total * preco),
-            disponivel: total > 0 && total <= LIMITE_COBERTURA_COMPLETA,
+            custo: arredondar2(totalTrevos * preco),
+            disponivel: totalTrevos > 0 && totalTrevos <= LIMITE_COBERTURA_COMPLETA,
             classe: 'completa',
             pareto: false,
-            motivo: `cobertura completa: C(${vd},${kd}) = ${total.toLocaleString('pt-BR')} apostas (enumeração)`,
+            motivo: `cobertura completa: C(${vd},${kd}) = ${total.toLocaleString('pt-BR')} apostas` +
+              (fatorTrevos > 1 ? ` × ${fatorTrevos} trevos = ${totalTrevos.toLocaleString('pt-BR')}` : '') +
+              ' (enumeração)',
           });
           continue;
         }
@@ -330,21 +356,23 @@ export function montarFronteira(
       const melhor = candidatos[0];
       const lb = melhor.limiteInferior;
       const otimo = lb > 0 && melhor.apostas === lb;
+      const apostasTotais = melhor.apostas * fatorTrevos;
+      const lbTotal = lb * fatorTrevos;
 
       linhas.push({
         fixos: f,
         excluidos: x,
         tupla,
         piso: melhor.piso,
-        apostas: melhor.apostas,
+        apostas: apostasTotais,
         p: Math.round(p * 10000) / 10000,
         condicional,
         origem: melhor.origem,
         verificado: melhor.verificado,
-        limiteInferior: lb,
+        limiteInferior: lbTotal,
         otimo,
         gap: otimo || lb <= 0 ? null : arredondar2(melhor.apostas / lb),
-        custo: arredondar2(melhor.apostas * preco),
+        custo: arredondar2(apostasTotais * preco),
         disponivel: true,
         // t = m com k′ > m′ é Turán mesmo quando há uma cobertura publicada:
         // ela é válida, mas não há prova de que seja mínima.
@@ -390,5 +418,8 @@ export function montarFronteira(
     avisos.push('Universo inválido para esta combinação de loteria e k/t.');
   }
 
-  return { loteria, v, m, k, t, preco, linhas, avisos };
+  return {
+    loteria, v, m, k, t, preco, linhas, avisos,
+    ...(temTrevos ? { fatorTrevos, trevosAlvo: alvoTrevos } : {}),
+  };
 }

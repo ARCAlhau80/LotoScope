@@ -134,3 +134,35 @@ test('Geral (sem janela) usa todo o histórico e zera o alvo', () => {
   const top = duplas.itens.find((i) => i.rotulo === '01-02')!;
   assert.equal(top.count, 3);
 });
+
+test('janela 0 = janela total (todos os concursos anteriores ao alvo)', () => {
+  const r = analisarCombinacoes(SORTEIOS, 25, 0, 10, 4);
+  assert.equal(r.janelaSolicitada, 0);
+  assert.equal(r.janela, 3);
+  assert.equal(r.total_concursos, 3);
+  assert.equal(r.concursoInicio, 1);
+  assert.equal(r.concursoFim, 3);
+
+  // Com alvo no meio do histórico, a janela total para no concurso anterior.
+  const meio = analisarCombinacoes(SORTEIOS, 25, 0, 10, 3);
+  assert.equal(meio.concursoAlvo, 3);
+  assert.equal(meio.total_concursos, 2);
+  assert.equal(meio.concursoFim, 2);
+});
+
+test('janela maior que 500 não é mais limitada a 500', () => {
+  const grandes = Array.from({ length: 600 }, (_, i) => ({
+    concurso: i + 1,
+    numeros: [1, 2, 3, 4],
+  }));
+  // alvo 601 (fora do histórico): todos os 600 concursos são anteriores.
+  const total = analisarCombinacoes(grandes, 25, 0, 10, 601);
+  assert.equal(total.janelaSolicitada, 0);
+  assert.equal(total.total_concursos, 600);
+
+  const pedida = analisarCombinacoes(grandes, 25, 550, 10, 601);
+  assert.equal(pedida.janelaSolicitada, 550);
+  assert.equal(pedida.total_concursos, 550);
+  assert.equal(pedida.concursoInicio, 51);
+  assert.equal(pedida.concursoFim, 600);
+});

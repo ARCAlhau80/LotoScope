@@ -32,6 +32,26 @@ export function janelaDoAlvo(
   return janela.slice(-Math.max(1, tamanho));
 }
 
+export interface JanelaDraw {
+  concurso: number;
+  numeros: number[];
+}
+
+/**
+ * Mesma janela de `janelaDoAlvo`, mas preservando o número do concurso.
+ * A janela termina no concurso base (alvo da API de janela = base), que é o
+ * sorteio mais recente conhecido para prever base + 1.
+ */
+export function janelaDrawsDoAlvo(
+  concursos: JanelaDraw[],
+  alvo: JanelaDraw | null | undefined,
+  tamanho: number,
+): JanelaDraw[] {
+  const janela = [...concursos];
+  if (alvo) janela.push(alvo);
+  return janela.slice(-Math.max(1, tamanho));
+}
+
 export interface SeparacaoJanela {
   uniao: number[];
   ultimoSorteio: number[];

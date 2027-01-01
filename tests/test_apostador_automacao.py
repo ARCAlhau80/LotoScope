@@ -1,3 +1,4 @@
+import json
 import pytest
 import sys
 from pathlib import Path
@@ -14,6 +15,8 @@ class FakeDriver:
         self.visited = []
         self.by = {}
         self.scrolled = []
+        self.cart_json = None
+        self.cart_extra = 0
 
     def get(self, url):
         self.visited.append(url)
@@ -29,6 +32,14 @@ class FakeDriver:
     def execute_script(self, script, arg=None):
         if arg is not None:
             self.scrolled.append(getattr(arg, "id_", None))
+        if self.cart_json is not None and "ngStorage-apostasIncluidas" in script:
+            if "Array.isArray" in script:
+                try:
+                    base = json.loads(self.cart_json) if isinstance(self.cart_json, str) else self.cart_json
+                    return len(base) + self.cart_extra
+                except Exception:
+                    return None
+            return self.cart_json if isinstance(self.cart_json, str) else json.dumps(self.cart_json)
         return None
 
     def quit(self):
@@ -44,6 +55,8 @@ class FakeElement:
 
     def click(self):
         self.driver.clicked.append(self.id_)
+        if self.id_ == "colocarnocarrinho":
+            self.driver.cart_extra += 1
 
     def scroll_into_view(self):
         self.driver.scrolled.append(self.id_)
@@ -205,13 +218,53 @@ class TestAutomacaoCaixa:
         auto.navegar_para_loteria("lotofacil")
         assert driver.visited[-1] == PORTAL_BASE + "#/lotofacil"
 
-    def test_sem_fallback_para_loteria_sem_concurso_especial(self):
+    def test_rota_especial_megasena_direta(self):
+        from shared.apostador.automacao import AutomacaoCaixa, PORTAL_BASE
+        driver = FakeDriver()
+        auto = AutomacaoCaixa(driver)
+        auto.navegar_para_loteria("megasena", rota_especial=True)
+        assert driver.visited[-1] == PORTAL_BASE + "#/mega-sena/especial"
+
+    def test_navegar_mesma_rota_nao_recarrega_pagina(self):
+        from shared.apostador.automacao import AutomacaoCaixa, PORTAL_BASE
+        driver = FakeDriver()
+        url = PORTAL_BASE + "?qfqid=abc&qfts=123#/mega-sena/especial"
+        driver.current_url = url
+        auto = AutomacaoCaixa(driver)
+        auto.navegar_para_loteria("megasena", rota_especial=True)
+        assert driver.visited == []
+        assert driver.current_url == url
+
+    def test_navegar_preserva_tokens_de_fila_na_url(self):
+        from shared.apostador.automacao import AutomacaoCaixa, PORTAL_BASE
+        driver = FakeDriver()
+        driver.current_url = PORTAL_BASE + "?qfqid=abc&qfts=123#/home"
+        auto = AutomacaoCaixa(driver)
+        auto.navegar_para_loteria("megasena", rota_especial=True)
+        assert driver.visited[-1] == PORTAL_BASE + "?qfqid=abc&qfts=123#/mega-sena/especial"
+
+    def test_rota_especial_loteria_sem_especial_lanca_erro(self):
+        from shared.apostador.automacao import AutomacaoCaixa, LoteriaNaoSuportadaError
+        auto = AutomacaoCaixa(FakeDriver())
+        with pytest.raises(LoteriaNaoSuportadaError):
+            auto.navegar_para_loteria("quina", rota_especial=True)
+
+    def test_fallback_megasena_para_mega_sena_especial(self):
         from shared.apostador.automacao import AutomacaoCaixa, PORTAL_BASE
         driver = FakeDriver()
         driver.body_text = "Modalidade indisponível no momento"
         auto = AutomacaoCaixa(driver)
         auto.navegar_para_loteria("megasena")
-        assert driver.visited[-1] == PORTAL_BASE + "#/mega-sena"
+        assert PORTAL_BASE + "#/mega-sena" in driver.visited
+        assert driver.visited[-1] == PORTAL_BASE + "#/mega-sena/especial"
+
+    def test_sem_fallback_para_loteria_sem_concurso_especial(self):
+        from shared.apostador.automacao import AutomacaoCaixa, PORTAL_BASE
+        driver = FakeDriver()
+        driver.body_text = "Modalidade indisponível no momento"
+        auto = AutomacaoCaixa(driver)
+        auto.navegar_para_loteria("quina")
+        assert driver.visited[-1] == PORTAL_BASE + "#/quina"
 
     def test_resolver_age_gate_clica_sim(self):
         from shared.apostador.automacao import AutomacaoCaixa
@@ -448,6 +501,134 @@ class TestModoAttach:
         criar_driver_novo(user_data_dir=r"C:\temp\perfil", _chrome_cls=fake_cls.Chrome, _opts_cls=FakeOpts, headless=False)
         opts = chamadas["options"]
         assert any("user-data-dir=C:\\temp\\perfil" in a for a in opts.args)
+
+
+class TestRetomadaSessao:
+    """Retomada: lê apostas já no carrinho, limpa volante parcial e continua."""
+
+    def _setup_megasena(self, driver, cart_bets=None, body_text="Concurso nº 3100"):
+        driver.body_text = body_text
+        if cart_bets is not None:
+            driver.cart_json = json.dumps(cart_bets)
+        for i in range(1, 61):
+            driver.by[("id", f"n{i:02d}")] = FakeElement(f"n{i:02d}", driver)
+        driver.by[("id", "limparvolante")] = FakeElement("limparvolante", driver)
+        driver.by[("id", "colocarnocarrinho")] = FakeElement("colocarnocarrinho", driver)
+
+    def test_retomada_ignora_apostas_ja_no_carrinho_e_continua(self):
+        from shared.apostador.automacao import AutomacaoCaixa
+        driver = FakeDriver()
+        self._setup_megasena(driver, cart_bets=[{
+            "modalidade": "MEGA_SENA",
+            "numerosSelecionados": [1, 2, 6, 25, 26, 53],
+            "concursoAlvo": 3100,
+        }])
+        jogos = [[1, 2, 6, 25, 26, 53], [1, 2, 8, 25, 28, 53]]
+        progresso = []
+        auto = AutomacaoCaixa(driver)
+        resumo = auto.realizar_apostas(
+            "megasena", jogos, progresso_callback=progresso.append, rota_especial=True
+        )
+        assert resumo == {"total": 2, "inseridos": 1, "ignorados": 1}
+        assert progresso == [
+            {"jogo": 1, "total": 2, "status": "ignorado", "motivo": "ja_no_carrinho"},
+            {"jogo": 2, "total": 2, "status": "preenchido"},
+        ]
+        assert driver.clicked.count("colocarnocarrinho") == 1
+        assert "n06" not in driver.clicked  # aposta já existente não é preenchida
+        assert "n28" in driver.clicked  # aposta restante é preenchida
+        assert driver.clicked.index("limparvolante") < driver.clicked.index("n08")
+
+    def test_retomada_todas_ja_no_carrinho_limpa_volante_parcial_e_nao_adiciona(self):
+        from shared.apostador.automacao import AutomacaoCaixa
+        driver = FakeDriver()
+        driver.body_text = "Concurso nº 3100"
+        driver.cart_json = json.dumps([{
+            "modalidade": "MEGA_SENA",
+            "numerosSelecionados": [1, 2, 6, 25, 26, 53],
+            "concursoAlvo": 3100,
+        }])
+        driver.by[("id", "limparvolante")] = FakeElement("limparvolante", driver)
+        driver.by[("id", "colocarnocarrinho")] = FakeElement("colocarnocarrinho", driver)
+        auto = AutomacaoCaixa(driver)
+        resumo = auto.realizar_apostas("megasena", [[1, 2, 6, 25, 26, 53]])
+        assert resumo == {"total": 1, "inseridos": 0, "ignorados": 1}
+        assert "colocarnocarrinho" not in driver.clicked
+        assert driver.clicked == ["limparvolante"]
+
+    def test_retomada_nao_confunde_modalidade_nem_concurso(self):
+        from shared.apostador.automacao import AutomacaoCaixa
+        driver = FakeDriver()
+        self._setup_megasena(driver, cart_bets=[
+            {"modalidade": "MEGA_SENA", "numerosSelecionados": [1, 2, 3, 4, 5, 6], "concursoAlvo": 3101},
+            {"modalidade": "QUINA", "numerosSelecionados": [1, 2, 3, 4, 5], "concursoAlvo": 3100},
+        ])
+        auto = AutomacaoCaixa(driver)
+        resumo = auto.realizar_apostas("megasena", [[1, 2, 3, 4, 5, 6]], rota_especial=True)
+        assert resumo == {"total": 1, "inseridos": 1, "ignorados": 0}
+        assert driver.clicked.count("colocarnocarrinho") == 1
+
+    def test_retomada_compara_trevos_ordenados(self):
+        from shared.apostador.automacao import AutomacaoCaixa
+        driver = FakeDriver()
+        driver.body_text = ""
+        driver.cart_json = json.dumps([{
+            "modalidade": "MAIS_MILIONARIA",
+            "numerosSelecionados": [1, 2, 3, 4, 5, 6],
+            "numerosSelecionadosMaisMilionariaTrevo": [3, 5],
+        }])
+        for i in range(1, 7):
+            driver.by[("id", f"n{i:02d}")] = FakeElement(f"n{i:02d}", driver)
+            driver.by[("id", f"t{i}")] = FakeElement(f"t{i}", driver)
+        driver.by[("id", "limparvolante")] = FakeElement("limparvolante", driver)
+        driver.by[("id", "colocarnocarrinho")] = FakeElement("colocarnocarrinho", driver)
+        auto = AutomacaoCaixa(driver)
+        jogos = [
+            {"numeros": [1, 2, 3, 4, 5, 6], "trevos": [5, 3]},  # mesma aposta (ordem difere)
+            {"numeros": [1, 2, 3, 4, 5, 6], "trevos": [1, 2]},  # trevos diferentes: nova
+        ]
+        resumo = auto.realizar_apostas("maismilionaria", jogos)
+        assert resumo == {"total": 2, "inseridos": 1, "ignorados": 1}
+        assert "t3" not in driver.clicked and "t5" not in driver.clicked
+        assert "t1" in driver.clicked and "t2" in driver.clicked
+
+    def test_retomada_desligada_preenche_tudo(self):
+        from shared.apostador.automacao import AutomacaoCaixa
+        driver = FakeDriver()
+        self._setup_megasena(driver, cart_bets=[{
+            "modalidade": "MEGA_SENA",
+            "numerosSelecionados": [1, 2, 6, 25, 26, 53],
+            "concursoAlvo": 3100,
+        }])
+        auto = AutomacaoCaixa(driver)
+        resumo = auto.realizar_apostas(
+            "megasena", [[1, 2, 6, 25, 26, 53]], rota_especial=True, retomar=False
+        )
+        assert resumo == {"total": 1, "inseridos": 1, "ignorados": 0}
+        assert driver.clicked.count("colocarnocarrinho") == 1
+
+    def test_ler_apostas_no_carrinho_le_localstorage_e_filtra(self):
+        from shared.apostador.automacao import AutomacaoCaixa
+        driver = FakeDriver()
+        driver.cart_json = json.dumps([
+            {"modalidade": "MEGA_SENA", "numerosSelecionados": [1, 2, 6, 25, 26, 53],
+             "numerosSelecionadosMaisMilionariaTrevo": [], "concursoAlvo": 3100},
+            {"modalidade": "MEGA_SENA", "numerosSelecionados": [1, 2, 3, 4, 5, 6],
+             "concursoAlvo": 3101},
+            {"modalidade": "QUINA", "numerosSelecionados": [3, 4, 5, 6, 7],
+             "concursoAlvo": 3100},
+        ])
+        auto = AutomacaoCaixa(driver)
+        apostas = auto.ler_apostas_no_carrinho(loteria="megasena", concurso=3100)
+        assert len(apostas) == 1
+        assert apostas[0]["numeros"] == [1, 2, 6, 25, 26, 53]
+        assert apostas[0]["modalidade"] == "MEGA_SENA"
+        assert apostas[0]["concurso"] == 3100
+
+    def test_chave_aposta_independe_da_ordem(self):
+        from shared.apostador.automacao import AutomacaoCaixa
+        assert (AutomacaoCaixa._chave_aposta([53, 26, 25, 6, 2, 1])
+                == AutomacaoCaixa._chave_aposta([1, 2, 6, 25, 26, 53]))
 
 
 if __name__ == '__main__':

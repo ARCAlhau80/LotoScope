@@ -104,18 +104,19 @@ interface GerarExportOptions {
   fixosPosicoes?: Record<number, number[]>;
   excluidosPosicoes?: Record<number, number[]>;
   estrategias?: string[];
+  evitarPopulares?: boolean;
   trevosTotal?: number;
   trevosMin?: number;
   trevosPorJogo?: number;
 }
 
 function gerarExportJogos(options: GerarExportOptions, limiteMemoria: number): JogoGerado[] | null {
-  const { resultados, cicloDados, seed, fixos, excluidos, totalNumeros, numerosPorJogo, numeroMinimo, primos, colunasPosicionais, dominiosPosicionais, filtroComparativo, filtroCategorias, ordenacao, scoreSets, fixosPosicoes, excluidosPosicoes, estrategias, trevosTotal, trevosMin, trevosPorJogo } = options;
+  const { resultados, cicloDados, seed, fixos, excluidos, totalNumeros, numerosPorJogo, numeroMinimo, primos, colunasPosicionais, dominiosPosicionais, filtroComparativo, filtroCategorias, ordenacao, scoreSets, fixosPosicoes, excluidosPosicoes, estrategias, evitarPopulares, trevosTotal, trevosMin, trevosPorJogo } = options;
   const temFiltroEstrategias = estrategias && estrategias.length > 0;
   const gerar = (cols?: ColunasPosicionaisConstraint, cmp?: FiltroComparativo, fPos?: Record<number, number[]>, ePos?: Record<number, number[]>, cats?: FiltroCategoria[], doms?: Array<number[] | null>) => gerarJogosDiversificados({
     resultados,
     cicloDados,
-    nJogos: temFiltroEstrategias ? 500 : 0,
+    nJogos: (temFiltroEstrategias || evitarPopulares) ? 500 : 0,
     seed,
     fixos,
     excluidos,
@@ -135,6 +136,7 @@ function gerarExportJogos(options: GerarExportOptions, limiteMemoria: number): J
     fixosPosicoes: fPos,
     excluidosPosicoes: ePos,
     estrategias,
+    evitarPopulares,
   });
   let jogos = gerar(colunasPosicionais, filtroComparativo, fixosPosicoes, excluidosPosicoes, filtroCategorias, dominiosPosicionais);
 
@@ -228,6 +230,7 @@ function parseParams(searchParams: URLSearchParams) {
   const ordenacaoParam = searchParams.get('ordenacao');
   const scoreSetsParam = searchParams.get('score_sets');
   const mesParam = searchParams.get('mes');
+  const evitarPopulares = searchParams.get('evitar_populares') === '1' || searchParams.get('evitar_populares') === 'true';
 
   const seed = seedParam ? parseInt(seedParam, 10) : undefined;
   const concursoBase = concursoParam ? parseInt(concursoParam, 10) : undefined;
@@ -250,12 +253,12 @@ function parseParams(searchParams: URLSearchParams) {
   const scoreSets = parseScoreSets(scoreSetsParam);
   const mes = resolverModoMesSorte(cfg, mesParam);
 
-  return { loteria, seed, concursoBase, fixos, excluidos, dezenas, cfg, colunasPosicionais, dominiosPosicionais, filtroComparativo, filtroCategorias: filtroCategoriasCompleto.length > 0 ? filtroCategoriasCompleto : undefined, fixosPosicoes, excluidosPosicoes, estrategias, ordenacao, scoreSets, mes };
+  return { loteria, seed, concursoBase, fixos, excluidos, dezenas, cfg, colunasPosicionais, dominiosPosicionais, filtroComparativo, filtroCategorias: filtroCategoriasCompleto.length > 0 ? filtroCategoriasCompleto : undefined, fixosPosicoes, excluidosPosicoes, estrategias, ordenacao, scoreSets, mes, evitarPopulares };
 }
 
 export async function GET(request: NextRequest) {
   try {
-    const { loteria, seed, concursoBase, fixos, excluidos, dezenas, cfg, colunasPosicionais, dominiosPosicionais, filtroComparativo, filtroCategorias, fixosPosicoes, excluidosPosicoes, estrategias, ordenacao, scoreSets, mes } = parseParams(new URL(request.url).searchParams);
+    const { loteria, seed, concursoBase, fixos, excluidos, dezenas, cfg, colunasPosicionais, dominiosPosicionais, filtroComparativo, filtroCategorias, fixosPosicoes, excluidosPosicoes, estrategias, ordenacao, scoreSets, mes, evitarPopulares } = parseParams(new URL(request.url).searchParams);
 
     const resultados = await carregarResultados(loteria);
     const resultadosAteBase = concursoBase !== undefined
@@ -323,6 +326,7 @@ export async function GET(request: NextRequest) {
       fixosPosicoes,
       excluidosPosicoes,
       estrategias,
+      evitarPopulares,
     }, LIMITE_MEMORIA);
 
     if (jogos === null) {

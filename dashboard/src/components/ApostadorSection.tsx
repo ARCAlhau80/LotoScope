@@ -61,7 +61,9 @@ export default function ApostadorSection({ loteria = 'lotofacil' }: ApostadorSec
     setInfo(null);
   }, [loteria]);
 
-  const cfg = getLotteryConfig(loteriaSelecionada);
+  const ehMegaEspecial = loteriaSelecionada === 'megasena_especial';
+  const loteriaBase = ehMegaEspecial ? 'megasena' : loteriaSelecionada;
+  const cfg = getLotteryConfig(loteriaBase);
 
   const handleArquivoChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -85,7 +87,7 @@ export default function ApostadorSection({ loteria = 'lotofacil' }: ApostadorSec
     try {
       const form = new FormData();
       form.append('arquivo', arquivo);
-      form.append('loteria', loteriaSelecionada);
+      form.append('loteria', loteriaBase);
       const res = await fetch('/api/apostador/parse', { method: 'POST', body: form });
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'Erro ao processar arquivo');
@@ -99,7 +101,7 @@ export default function ApostadorSection({ loteria = 'lotofacil' }: ApostadorSec
     } finally {
       setParseando(false);
     }
-  }, [arquivo, loteriaSelecionada, quantidade]);
+  }, [arquivo, loteriaBase, quantidade]);
 
   const realizarApostas = useCallback(async () => {
     if (!arquivo) {
@@ -113,7 +115,8 @@ export default function ApostadorSection({ loteria = 'lotofacil' }: ApostadorSec
     try {
       const form = new FormData();
       form.append('arquivo', arquivo);
-      form.append('loteria', loteriaSelecionada);
+      form.append('loteria', loteriaBase);
+      if (ehMegaEspecial) form.append('rota_especial', 'true');
       if (modoAttach) {
         form.append('attach', 'true');
         form.append('debug_port', String(debugPort));
@@ -130,16 +133,16 @@ export default function ApostadorSection({ loteria = 'lotofacil' }: ApostadorSec
     } finally {
       setApostando(false);
     }
-  }, [arquivo, loteriaSelecionada, modoAttach, debugPort, janelaVisivel]);
+  }, [arquivo, loteriaBase, ehMegaEspecial, modoAttach, debugPort, janelaVisivel]);
 
   const quantidadeUsada = quantidade > 0 && parseResult ? Math.min(quantidade, (parseResult.validos ?? []).length) : (parseResult?.validos ?? []).length;
-  const precoUnit = parseResult?.preco_unitario ?? calcularPrecoAposta(loteriaSelecionada, cfg.numeros_por_aposta ?? cfg.numeros_por_jogo);
+  const precoUnit = parseResult?.preco_unitario ?? calcularPrecoAposta(loteriaBase, cfg.numeros_por_aposta ?? cfg.numeros_por_jogo);
   const jogosExibidos = parseResult ? (parseResult.validos ?? []).slice(0, quantidade > 0 ? quantidade : undefined) : [];
   const custoTotal = parseResult
     ? jogosExibidos.reduce((soma, jogo) => soma + (
-        loteriaSelecionada === 'loteca'
+        loteriaBase === 'loteca'
           ? 2 * Math.pow(2, jogo.duplos ?? 0) * Math.pow(3, jogo.triplos ?? 0)
-          : calcularPrecoAposta(loteriaSelecionada, jogo.numeros.length)
+          : calcularPrecoAposta(loteriaBase, jogo.numeros.length)
       ), 0)
     : 0;
 
@@ -152,7 +155,8 @@ export default function ApostadorSection({ loteria = 'lotofacil' }: ApostadorSec
           <p className="text-xs text-muted mt-1">
             Suba um arquivo com jogos, escolha a loteria e o número de apostas. O sistema preenche os
             volantes no Portal Loterias CAIXA e <strong>para antes do pagamento</strong> — a conferência e
-            a compra ficam por sua conta.
+            a compra ficam por sua conta. Se já houver apostas no carrinho, ele ignora as já inseridas
+            e continua apenas as restantes, sem fechar o navegador.
           </p>
         </div>
       </div>
@@ -164,11 +168,20 @@ export default function ApostadorSection({ loteria = 'lotofacil' }: ApostadorSec
           onChange={e => { setLoteriaSelecionada(e.target.value); setParseResult(null); setProgresso([]); }}
           className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-fg focus:outline-none focus:border-[#818cf8]"
         >
-          {LOTTERY_IDS.map(id => (
-            <option key={id} value={id} className="bg-[#1a1d2e]">
-              {LOTERIAS[id]?.nome_jogo ?? id}
-            </option>
-          ))}
+          {LOTTERY_IDS.flatMap(id => {
+            const option = (
+              <option key={id} value={id} className="bg-[#1a1d2e]">
+                {LOTERIAS[id]?.nome_jogo ?? id}
+              </option>
+            );
+            if (id !== 'megasena') return [option];
+            return [
+              option,
+              <option key="megasena_especial" value="megasena_especial" className="bg-[#1a1d2e]">
+                Mega-Sena Especial
+              </option>,
+            ];
+          })}
         </select>
 
         <label className="text-sm text-muted">Quantidade de jogos:</label>
@@ -189,7 +202,7 @@ export default function ApostadorSection({ loteria = 'lotofacil' }: ApostadorSec
         <input
           ref={fileInputRef}
           type="file"
-          accept={loteriaSelecionada === 'loteca' ? '.txt,.csv' : '.txt,.csv,.xlsx'}
+          accept={loteriaBase === 'loteca' ? '.txt,.csv' : '.txt,.csv,.xlsx'}
           onChange={handleArquivoChange}
           className="hidden"
         />

@@ -19,7 +19,28 @@ from shared.apostador.automacao import AutomacaoCaixa, LoteriaNaoSuportadaError,
 from shared.lottery_loader import get_loteria
 
 
+def _callback_progresso(progresso):
+    """Registra progresso no JSON final e no log (stderr, com flush), sem poluir o stdout."""
+    def _cb(p):
+        progresso.append(p)
+        print(json.dumps({"progresso": p}, ensure_ascii=False), file=sys.stderr, flush=True)
+    return _cb
+
+
+def _manter_aberto(args, auto) -> None:
+    """Em modo --attach o Chrome é do usuário: não prender o processo Python."""
+    if args.fechar_ao_final:
+        auto.fechar()
+    elif not args.attach:
+        _aguardar(args)
+
+
 def main() -> int:
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+        sys.stderr.reconfigure(line_buffering=True)
+    except Exception:
+        pass
     parser = argparse.ArgumentParser(description="Automação de preenchimento de volantes no Portal Loterias CAIXA")
     parser.add_argument("caminho", help="Caminho do arquivo com jogos (txt/csv/xlsx)")
     parser.add_argument("--loteria", default="lotofacil", help="ID da loteria (default: lotofacil)")
@@ -29,6 +50,8 @@ def main() -> int:
     parser.add_argument("--fechar-ao-final", action="store_true", help="Fecha o navegador ao final (default: mantém aberto para conferir/finalizar)")
     parser.add_argument("--attach", action="store_true", help="Anexa a um Chrome JÁ ABERTO e logado via CDP (não abre janela nova, não fecha o seu navegador)")
     parser.add_argument("--debug-port", type=int, default=None, help="Porta do remote-debugging do Chrome já aberto (ex.: 9222)")
+    parser.add_argument("--rota-especial", action="store_true", help="Força a rota do concurso especial (ex.: Mega-Sena Especial: #/mega-sena/especial)")
+    parser.add_argument("--sem-retomar", action="store_true", help="Não tenta retomar: preenche todos os jogos do arquivo mesmo que já estejam no carrinho (default: ignora os já inseridos e continua)")
     parser.add_argument("--json", action="store_true", help="Saída em JSON")
     args = parser.parse_args()
 
@@ -90,13 +113,26 @@ def main() -> int:
 
         auto = AutomacaoCaixa(driver)
         erro: Optional[str] = None
+        resumo: Optional[dict] = None
+        progresso = []
         try:
-            auto.abrir_portal()
-            progresso = []
-            auto.realizar_apostas(
+            print(json.dumps({
+                "status": "iniciado",
+                "loteria": args.loteria,
+                "total_jogos": len(jogos_validos),
+                "retomar": not args.sem_retomar,
+                "attach": bool(args.attach),
+                "debug_port": args.debug_port,
+                "rota_especial": bool(args.rota_especial),
+            }, ensure_ascii=False), file=sys.stderr, flush=True)
+            if not args.attach:
+                auto.abrir_portal()
+            resumo = auto.realizar_apostas(
                 args.loteria,
                 jogos_validos,
-                progresso_callback=lambda p: progresso.append(p),
+                progresso_callback=_callback_progresso(progresso),
+                rota_especial=args.rota_especial,
+                retomar=not args.sem_retomar,
             )
         except Exception as e:
             erro = f"Erro na automação: {e}"
@@ -111,25 +147,40 @@ def main() -> int:
                         "Navegador mantido ABERTO — faça login no portal da Caixa "
                         "e finalize a compra manualmente."
                     ),
-                }, ensure_ascii=False))
-                _aguardar(args)
+                }, ensure_ascii=False), flush=True)
+                if not args.attach:
+                    _aguardar(args)
                 return 1
             # Sucesso: mantém o navegador ABERTO para o usuário conferir/finalizar.
+            inseridos = int((resumo or {}).get("inseridos", 0))
+            ignorados = int((resumo or {}).get("ignorados", 0))
+            if ignorados and inseridos:
+                mensagem = (
+                    f"{inseridos} jogo(s) preenchido(s); {ignorados} já estava(m) no carrinho "
+                    "e foi/foram ignorado(s). Navegador mantido ABERTO — faça login e finalize "
+                    "a compra no site da Caixa."
+                )
+            elif ignorados and not inseridos:
+                mensagem = (
+                    f"Todos os {ignorados} jogo(s) já estavam no carrinho; nada novo foi inserido. "
+                    "Navegador mantido ABERTO — finalize a compra no site da Caixa."
+                )
+            else:
+                mensagem = (
+                    f"{inseridos} jogo(s) preenchido(s). "
+                    "Navegador mantido ABERTO — faça login e finalize a compra no site da Caixa."
+                )
             print(json.dumps({
                 "success": True,
                 "loteria": args.loteria,
                 "total_jogos": len(jogos_validos),
+                "inseridos": inseridos,
+                "ja_no_carrinho": ignorados,
                 "progresso": progresso,
                 "navegador_aberto": True,
-                "mensagem": (
-                    f"{len(jogos_validos)} jogo(s) preenchido(s). "
-                    "Navegador mantido ABERTO — faça login e finalize a compra no site da Caixa."
-                ),
-            }, ensure_ascii=False))
-            if args.fechar_ao_final:
-                auto.fechar()
-            else:
-                _aguardar(args)
+                "mensagem": mensagem,
+            }, ensure_ascii=False), flush=True)
+            _manter_aberto(args, auto)
             return 0
     except LoteriaNaoSuportadaError as e:
         return _saida(args.json, success=False, error=str(e))
@@ -190,10 +241,11 @@ def _main_loteca(args) -> int:
         erro: Optional[str] = None
         progresso = []
         try:
-            auto.abrir_portal()
+            if not args.attach:
+                auto.abrir_portal()
             auto.realizar_apostas_loteca(
                 [v["palpites"] for v in validos],
-                progresso_callback=lambda p: progresso.append(p),
+                progresso_callback=_callback_progresso(progresso),
             )
         except Exception as e:
             erro = f"Erro na automação: {e}"
@@ -207,8 +259,9 @@ def _main_loteca(args) -> int:
                         "Erro ao preencher (provavelmente não está logado). "
                         "Navegador mantido ABERTO — faça login no portal da Caixa e finalize manualmente."
                     ),
-                }, ensure_ascii=False))
-                _aguardar(args)
+                }, ensure_ascii=False), flush=True)
+                if not args.attach:
+                    _aguardar(args)
                 return 1
             print(json.dumps({
                 "success": True,
@@ -220,11 +273,8 @@ def _main_loteca(args) -> int:
                     f"{len(validos)} volante(s) preenchido(s). "
                     "Navegador mantido ABERTO — faça login e finalize a compra no site da Caixa."
                 ),
-            }, ensure_ascii=False))
-            if args.fechar_ao_final:
-                auto.fechar()
-            else:
-                _aguardar(args)
+            }, ensure_ascii=False), flush=True)
+            _manter_aberto(args, auto)
             return 0
     except Exception as e:
         return _saida(args.json, success=False, error=f"Erro na automação: {e}")
@@ -233,7 +283,7 @@ def _main_loteca(args) -> int:
 def _saida(json_mode: bool, **kwargs) -> int:
     saida = {"success": kwargs.pop("success", True)}
     saida.update(kwargs)
-    print(json.dumps(saida, ensure_ascii=False))
+    print(json.dumps(saida, ensure_ascii=False), flush=True)
     return 0 if saida["success"] else 1
 
 
@@ -247,7 +297,7 @@ def _aguardar(args) -> None:
     print(json.dumps({
         "status": "aguardando",
         "mensagem": "Aguardando você finalizar no navegador aberto (login + confirmação). Encerre o processo quando terminar.",
-    }, ensure_ascii=False))
+    }, ensure_ascii=False), flush=True)
     try:
         while True:
             time.sleep(3600)

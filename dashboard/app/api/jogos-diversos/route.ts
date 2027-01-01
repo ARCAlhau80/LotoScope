@@ -117,6 +117,8 @@ function parseParams(searchParams: URLSearchParams) {
   const ordenacaoParam = searchParams.get('ordenacao');
   const scoreSetsParam = searchParams.get('score_sets');
   const mesParam = searchParams.get('mes');
+  const evitarPopularesParam = searchParams.get('evitar_populares');
+  const evitarPopulares = evitarPopularesParam === '1' || evitarPopularesParam === 'true';
 
   const nJogos = nJogosParam ? parseInt(nJogosParam, 10) : 5;
   const seed = seedParam ? parseInt(seedParam, 10) : undefined;
@@ -140,7 +142,7 @@ function parseParams(searchParams: URLSearchParams) {
   const scoreSets = parseScoreSets(scoreSetsParam);
   const mes = resolverModoMesSorte(cfg, mesParam);
 
-  return { loteria, nJogos, seed, concursoBase, fixos, excluidos, dezenas, cfg, colunasPosicionais, dominiosPosicionais, filtroComparativo, filtroCategorias: filtroCategoriasCompleto.length > 0 ? filtroCategoriasCompleto : undefined, fixosPosicoes, excluidosPosicoes, estrategias, ordenacao, scoreSets, mes };
+  return { loteria, nJogos, seed, concursoBase, fixos, excluidos, dezenas, cfg, colunasPosicionais, dominiosPosicionais, filtroComparativo, filtroCategorias: filtroCategoriasCompleto.length > 0 ? filtroCategoriasCompleto : undefined, fixosPosicoes, excluidosPosicoes, estrategias, ordenacao, scoreSets, mes, evitarPopulares };
 }
 
 function buildCicloResponse(cicloDados: Record<number, number> | undefined) {
@@ -199,6 +201,17 @@ function respostaSemJogos(args: {
   );
 }
 
+function metaGeracao(nJogos: number, gerados: number, estimativa?: number | null) {
+  const parcial = nJogos > 0 && gerados < nJogos;
+  let motivo: string | null = null;
+  if (parcial) {
+    motivo = typeof estimativa === 'number' && estimativa >= 0 && estimativa < nJogos
+      ? `Foram pedidos ${nJogos} jogos, mas as restrições deixam ${estimativa.toLocaleString('pt-BR')} combinação(ões) válida(s); foram gerados ${gerados}.`
+      : `Foram pedidos ${nJogos} jogos, mas apenas ${gerados} puderam ser gerados com as restrições ativas.`;
+  }
+  return { solicitado: nJogos, gerado: gerados, parcial, motivo };
+}
+
 function temRestricaoPosicionalAtiva(
   dominios?: Array<number[] | null>,
   fixosPosicoes?: Record<number, number[]>,
@@ -213,7 +226,7 @@ function temRestricaoPosicionalAtiva(
 
 export async function GET(request: NextRequest) {
   try {
-    const { loteria, nJogos, seed, concursoBase, fixos, excluidos, dezenas, cfg, colunasPosicionais, dominiosPosicionais, filtroComparativo, filtroCategorias, fixosPosicoes, excluidosPosicoes, estrategias, ordenacao, scoreSets, mes } = parseParams(new URL(request.url).searchParams);
+    const { loteria, nJogos, seed, concursoBase, fixos, excluidos, dezenas, cfg, colunasPosicionais, dominiosPosicionais, filtroComparativo, filtroCategorias, fixosPosicoes, excluidosPosicoes, estrategias, ordenacao, scoreSets, mes, evitarPopulares } = parseParams(new URL(request.url).searchParams);
 
     const resultados = await carregarResultados(loteria);
     const resultadosAteBase = concursoBase !== undefined
@@ -225,7 +238,7 @@ export async function GET(request: NextRequest) {
     const estimativa = calcularEstimativaCombinacoes(fixos, excluidos, cfg.total_numeros, dezenas, cfg.numero_minimo, colunasPosicionais, filtroComparativo, numeros[numeros.length - 1], fixosPosicoes, excluidosPosicoes, filtroCategorias, dominiosPosicionais);
 
     const temFiltroEstrategias = estrategias && estrategias.length > 0;
-    const nParaGerar = nJogos === 0 ? (temFiltroEstrategias ? 500 : 50) : nJogos;
+    const nParaGerar = nJogos === 0 ? (temFiltroEstrategias || evitarPopulares ? 500 : 50) : nJogos;
 
     const jogosBase = gerarJogosDiversificados({
       resultados: numeros,
@@ -250,6 +263,7 @@ export async function GET(request: NextRequest) {
       fixosPosicoes,
       excluidosPosicoes,
       estrategias,
+      evitarPopulares,
     });
     const semJogos = respostaSemJogos({
       jogosGerados: jogosBase.length,
@@ -270,12 +284,13 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      ...metaGeracao(nJogos, jogos.length, estimativa),
       concurso_base: concursoBase ?? resultadosAteBase[resultadosAteBase.length - 1]?.concurso,
       concurso_alvo: (concursoBase ?? resultadosAteBase[resultadosAteBase.length - 1]?.concurso) + 1,
       jogos,
       estatisticas,
-      estimativa_total: temFiltroEstrategias ? null : estimativa,
-      modo_todas: nJogos === 0 && !temFiltroEstrategias
+      estimativa_total: (temFiltroEstrategias || evitarPopulares) ? null : estimativa,
+      modo_todas: nJogos === 0 && !temFiltroEstrategias && !evitarPopulares
         && !temRestricaoPosicionalAtiva(dominiosPosicionais, fixosPosicoes, excluidosPosicoes),
       dezenas,
       preco_unitario: calcularPrecoAposta(loteria, dezenas),
@@ -294,7 +309,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { loteria = 'lotofacil', n = 5, seed, fixos, excluidos, concurso, dezenas: dezenasBody, mes: mesBody, colunas_posicionais: colunasParam, colunas_sets: colunasSetsParam, linhas_sets: linhasSetsParam, comparativo: comparativoParam, categorias: categoriasParam, categorias_sets: categoriasSetsParam, repetidos: repetidosParam, repetidos_sets: repetidosSetsParam, ordenacao: ordenacaoParam, score_sets: scoreSetsParam, fixos_posicoes: fixosPosicoesParam, excluidos_posicoes: excluidosPosicoesParam, estrategias: estrategiasParam } = body || {};
+    const { loteria = 'lotofacil', n = 5, seed, fixos, excluidos, concurso, dezenas: dezenasBody, mes: mesBody, colunas_posicionais: colunasParam, colunas_sets: colunasSetsParam, linhas_sets: linhasSetsParam, comparativo: comparativoParam, categorias: categoriasParam, categorias_sets: categoriasSetsParam, repetidos: repetidosParam, repetidos_sets: repetidosSetsParam, ordenacao: ordenacaoParam, score_sets: scoreSetsParam, fixos_posicoes: fixosPosicoesParam, excluidos_posicoes: excluidosPosicoesParam, estrategias: estrategiasParam, evitar_populares: evitarPopularesBody } = body || {};
     const cfg = getLotteryConfig(loteria);
     const mes = resolverModoMesSorte(cfg, mesBody);
     const nJogos = parseInt(String(n), 10) || 5;
@@ -312,6 +327,7 @@ export async function POST(request: NextRequest) {
     const excluidosPosicoes = parseExcluidosPosicoes(typeof excluidosPosicoesParam === 'string' ? excluidosPosicoesParam : null);
     const ordenacao = parseOrdenacao(typeof ordenacaoParam === 'string' ? ordenacaoParam : null);
     const scoreSets = parseScoreSets(typeof scoreSetsParam === 'string' ? scoreSetsParam : null);
+    const evitarPopulares = evitarPopularesBody === true || evitarPopularesBody === 1 || evitarPopularesBody === '1' || evitarPopularesBody === 'true';
     const estrategias = Array.isArray(estrategiasParam)
       ? estrategiasParam.map(String).map(s => s.trim()).filter(Boolean)
       : typeof estrategiasParam === 'string'
@@ -327,7 +343,7 @@ export async function POST(request: NextRequest) {
 
     const estimativa = calcularEstimativaCombinacoes(fixosNorm, excluidosNorm, cfg.total_numeros, dezenas, cfg.numero_minimo, colunasPosicionais, filtroComparativo, numeros[numeros.length - 1], fixosPosicoes, excluidosPosicoes, filtroCategoriasCompleto.length > 0 ? filtroCategoriasCompleto : undefined, dominiosPosicionais);
     const temFiltroEstrategias = estrategias && estrategias.length > 0;
-    const nParaGerar = nJogos === 0 ? (temFiltroEstrategias ? 500 : 50) : nJogos;
+    const nParaGerar = nJogos === 0 ? (temFiltroEstrategias || evitarPopulares ? 500 : 50) : nJogos;
 
     const jogosBase = gerarJogosDiversificados({
       resultados: numeros,
@@ -352,6 +368,7 @@ export async function POST(request: NextRequest) {
       fixosPosicoes,
       excluidosPosicoes,
       estrategias,
+      evitarPopulares,
     });
     const semJogos = respostaSemJogos({
       jogosGerados: jogosBase.length,
@@ -372,12 +389,13 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      ...metaGeracao(nJogos, jogos.length, estimativa),
       concurso_base: concursoBase ?? resultadosAteBase[resultadosAteBase.length - 1]?.concurso,
       concurso_alvo: (concursoBase ?? resultadosAteBase[resultadosAteBase.length - 1]?.concurso) + 1,
       jogos,
       estatisticas,
-      estimativa_total: temFiltroEstrategias ? null : estimativa,
-      modo_todas: nJogos === 0 && !temFiltroEstrategias
+      estimativa_total: (temFiltroEstrategias || evitarPopulares) ? null : estimativa,
+      modo_todas: nJogos === 0 && !temFiltroEstrategias && !evitarPopulares
         && !temRestricaoPosicionalAtiva(dominiosPosicionais, fixosPosicoes, excluidosPosicoes),
       dezenas,
       preco_unitario: calcularPrecoAposta(loteria, dezenas),

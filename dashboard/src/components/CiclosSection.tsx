@@ -1,6 +1,7 @@
 'use client';
 
 import NumBadge from './NumBadge';
+import AvisoExploratorio from './AvisoExploratorio';
 
 export default function CiclosSection({ ciclos }: { ciclos: Record<string, { estado: string }> }) {
   if (!ciclos) return null;
@@ -14,6 +15,7 @@ export default function CiclosSection({ ciclos }: { ciclos: Record<string, { est
         Ciclos de Frequência
         <span className="text-[11px] bg-accent/15 text-accent-2 px-2 py-0.5 rounded font-normal">freq 30 vs esperado</span>
       </h3>
+      <AvisoExploratorio texto="ciclos de frequência são leitura histórica; não há vantagem preditiva comprovada no benchmark." />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="rounded-xl p-5 border border-[rgba(52,211,153,0.2)] bg-white/3 transition-all duration-200 hover:bg-white/[0.05] animate-slide-up"
           style={{ animationDelay: '0s' }}>

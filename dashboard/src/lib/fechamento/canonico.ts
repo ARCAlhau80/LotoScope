@@ -112,13 +112,13 @@ export function classificar(tc: TuplaCanonica): Regime {
 
 /** Uma aposta válida para regimes fixos_bastam e trivial. */
 export function apostaTrivial(tc: TuplaCanonica, seed: number): number[] {
-  const { fixos, excluidos, universo, k } = tc;
-  const fixosSet = new Set(fixos);
-  const resto = universo.filter(n => !fixosSet.has(n));
-  const precisam = Math.max(0, k - fixos.length);
+  const { fixos, universo, k } = tc;
+  // `universo` já exclui fixos e excluídos, e `k` já é o k reduzido
+  // (k original - fixos.length). Basta completar as `k` posições restantes.
+  const precisam = Math.max(0, k);
   // Qualquer aposta serve: escolhemos as primeiras `precisam` do universo ordenado.
   // (seed não altera a validade; é aceita para futura escolha aleatória.)
-  const extras = resto.slice(0, precisam);
+  const extras = universo.slice(0, precisam);
   return [...fixos, ...extras].sort((a, b) => a - b);
 }
 
@@ -132,7 +132,14 @@ export function limiteInferior(tc: TuplaCanonica, regime: Regime): number {
   if (regime === 'cover') return limiteInferiorCobertura(v, k, t);
   if (regime === 'lotto_direto' || regime === 'lotto_dual') return limiteInferiorLottoDesign(v, k, m, t);
   if (regime === 'turan') return nCombinacoes(v, k); // cobertura completa: C(v′,k′)
-  if (regime === 'offline_only') return 0; // desconhecido offline
+  // offline_only (v′ > 30): não há construtor de lotto no request (máscaras de
+  // 30 bits), então o fallback é o covering C(v′,k′,t′). O LB de Schönheim é
+  // válido para a cobertura e impede gerar volumes economicamente inviáveis
+  // (ex.: Mega-Sena t=5, +Milionária v=50). Antes devolvia 0 e desligava a trava.
+  if (regime === 'offline_only') {
+    if (t > 0 && t <= k && t <= v) return limiteInferiorCobertura(v, k, t);
+    return 0;
+  }
   return 0;
 }
 

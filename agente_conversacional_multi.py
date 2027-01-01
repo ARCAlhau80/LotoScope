@@ -1,763 +1,484 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-"""
-🤖 AGENTE CONVERSACIONAL INTELIGENTE PARA LOTOFÁCIL
-===================================================
-Inspirado em "Multi-Agent Conversation Framework" - CrewAI
-Sistema de múltiplos agentes especializados para análise de loteria
-"""
+"""Agente conversacional multi-perspectiva do LotoScope (dados reais apenas).
 
-import json
+Todas as respostas são calculadas a partir de `contexto['dados_historicos']`
+(lista de sorteios; cada item pode ser {'numeros': [...]}, {'dezenas': [...]}
+ou uma lista de inteiros). Sem dados, o agente declara a ausência em vez de
+inventar números, correlações ou confiança.
+
+Aviso: em loterias de sorteio honesto, frequência/atraso/correlação não
+aumentam a chance de acerto. Este módulo é exploratório e não substitui o
+benchmark walk-forward nem a garantia do fechamento.
+"""
+from __future__ import annotations
+
 import random
-from datetime import datetime, timedelta
-from typing import Dict, List, Any, Tuple
-import numpy as np
-import pandas as pd
-from collections import defaultdict, deque
-import re
+from collections import Counter, deque
+from datetime import datetime
+from itertools import combinations
+from typing import Any, Dict, List
+
+
+def _extrair_sorteios(dados: Any) -> List[List[int]]:
+    """Normaliza dados_historicos em lista de listas de inteiros."""
+    if not dados:
+        return []
+    if isinstance(dados, dict):
+        for chave in ("dados_historicos", "historico", "resultados", "sorteios"):
+            if chave in dados:
+                return _extrair_sorteios(dados[chave])
+        return []
+    if not isinstance(dados, (list, tuple)):
+        return []
+    sorteios: List[List[int]] = []
+    for item in dados:
+        nums: Any = None
+        if isinstance(item, dict):
+            for chave in ("numeros", "dezenas", "listaDezenas"):
+                if item.get(chave):
+                    nums = item[chave]
+                    break
+            if nums is None:
+                # colunas N1..Nn
+                cand = [v for k, v in item.items() if str(k).upper().startswith("N") and str(k)[1:].isdigit()]
+                if cand:
+                    nums = cand
+        elif isinstance(item, (list, tuple, set)):
+            nums = list(item)
+        if not nums:
+            continue
+        try:
+            limpos = [int(x) for x in nums]
+        except (TypeError, ValueError):
+            continue
+        if limpos:
+            sorteios.append(sorted(limpos))
+    return sorteios
+
 
 class AgenteBase:
-    """👤 Classe base para agentes especializados"""
-    
     def __init__(self, nome: str, especialidade: str, personalidade: str):
         self.nome = nome
         self.especialidade = especialidade
         self.personalidade = personalidade
-        self.memoria_conversa = deque(maxlen=50)
-        self.conhecimento = {}
-        self.confianca = 0.7
-        self.historico_decisoes = []
-        
-    def processar_entrada(self, mensagem: str, contexto: Dict) -> str:
-        """Processa entrada do usuário"""
+        self.memoria_conversa: deque = deque(maxlen=50)
+        self.conhecimento: Dict[str, Any] = {}
+        self.confianca = 0.0
+        self.historico_decisoes: List[Dict[str, Any]] = []
+
+    def processar_entrada(self, mensagem: str, contexto: Dict[str, Any]) -> str:
         raise NotImplementedError
-    
-    def tomar_decisao(self, dados: Dict) -> Dict:
-        """Toma decisão baseada nos dados"""
+
+    def tomar_decisao(self, dados: Dict[str, Any]) -> Dict[str, Any]:
         raise NotImplementedError
-    
-    def atualizar_conhecimento(self, novos_dados: Dict):
-        """Atualiza conhecimento do agente"""
+
+    def atualizar_conhecimento(self, novos_dados: Dict[str, Any]):
         self.conhecimento.update(novos_dados)
-    
-    def registrar_decisao(self, decisao: Dict):
-        """Registra decisão tomada"""
-        self.historico_decisoes.append({
-            'timestamp': datetime.now(),
-            'decisao': decisao,
-            'confianca': self.confianca
-        })
+
+    def registrar_decisao(self, decisao: Dict[str, Any]):
+        self.historico_decisoes.append(
+            {"timestamp": datetime.now(), "decisao": decisao, "confianca": self.confianca}
+        )
+
 
 class AgenteEstatistico(AgenteBase):
-    """📊 Agente especializado em análise estatística"""
-    
+    """Análise estatística descritiva calculada sobre dados reais."""
+
     def __init__(self):
         super().__init__(
             nome="Dr. Stats",
             especialidade="Análise Estatística",
-            personalidade="Analítico, preciso, baseado em dados"
+            personalidade="Analítico, preciso, baseado em dados",
         )
-        self.padroes_conhecidos = {
-            'frequencias': {},
-            'correlacoes': {},
-            'tendencias': {},
-            'ciclos': {}
-        }
-    
-    def processar_entrada(self, mensagem: str, contexto: Dict) -> str:
-        """Analisa estatisticamente a pergunta"""
-        
-        if any(palavra in mensagem.lower() for palavra in ['frequência', 'quantas vezes', 'estatística']):
+        self.padroes_conhecidos = {"frequencias": {}, "correlacoes": {}, "tendencias": {}, "ciclos": {}}
+
+    def processar_entrada(self, mensagem: str, contexto: Dict[str, Any]) -> str:
+        msg = mensagem.lower()
+        sorteios = _extrair_sorteios(contexto.get("dados_historicos"))
+        if not sorteios:
+            return (
+                "Preciso de `contexto['dados_historicos']` (sorteios reais) para calcular qualquer "
+                "estatística. Não gero números nem métricas sem dados."
+            )
+        if any(p in msg for p in ("frequência", "frequencia", "quantas vezes", "estatística", "estatistica")):
             return self._analisar_frequencias(contexto)
-        elif any(palavra in mensagem.lower() for palavra in ['correlação', 'relação', 'juntos']):
+        if any(p in msg for p in ("correlação", "correlacao", "relação", "relacao", "juntos", "pares")):
             return self._analisar_correlacoes(contexto)
-        elif any(palavra in mensagem.lower() for palavra in ['tendência', 'padrão', 'comportamento']):
+        if any(p in msg for p in ("tendência", "tendencia", "padrão", "padrao", "evolução", "evolucao")):
             return self._analisar_tendencias(contexto)
-        else:
-            return self._analise_geral(contexto)
-    
-    def _analisar_frequencias(self, contexto: Dict) -> str:
-        """Análise de frequências"""
-        
-        if 'dados_historicos' not in contexto:
-            return "📊 Preciso de dados históricos para analisar frequências."
-        
-        # Simula análise de frequência
-        numeros_frequentes = [7, 13, 2, 25, 11]
-        numeros_raros = [1, 24, 6, 19, 22]
-        
-        resposta = f"""📊 **ANÁLISE DE FREQUÊNCIAS** (Dr. Stats)
+        return self._analise_geral(contexto)
 
-**Números mais frequentes:**
-{', '.join(map(str, numeros_frequentes))}
+    def _analisar_frequencias(self, contexto: Dict[str, Any]) -> str:
+        sorteios = _extrair_sorteios(contexto.get("dados_historicos"))
+        cont = Counter(n for s in sorteios for n in s)
+        n = len(sorteios)
+        if not cont:
+            return "Dados históricos sem dezenas válidas."
+        ordenado = sorted(cont.items(), key=lambda kv: (-kv[1], kv[0]))
+        mais = ordenado[:5]
+        menos = sorted(cont.items(), key=lambda kv: (kv[1], kv[0]))[:5]
+        valores = list(cont.values())
+        media = sum(valores) / len(valores)
+        var = sum((v - media) ** 2 for v in valores) / len(valores)
+        dp = var ** 0.5
+        cv = (dp / media * 100) if media else 0.0
+        return (
+            f"**ANÁLISE DE FREQUÊNCIAS** (Dr. Stats) — {n} sorteios, {len(cont)} dezenas distintas\n\n"
+            f"Mais frequentes: {', '.join(f'{k} ({v}x)' for k, v in mais)}\n"
+            f"Menos frequentes: {', '.join(f'{k} ({v}x)' for k, v in menos)}\n\n"
+            f"Média por dezena: {media:.2f} · desvio padrão: {dp:.2f} · coeficiente de variação: {cv:.1f}%\n\n"
+            "Leitura honesta: em sorteio uniforme as frequências oscilam por ruído amostral; "
+            "o benchmark walk-forward do LotoScope não encontrou vantagem preditiva significativa "
+            "em regras de quentes/frias."
+        )
 
-**Números menos frequentes:**
-{', '.join(map(str, numeros_raros))}
+    def _analisar_correlacoes(self, contexto: Dict[str, Any]) -> str:
+        sorteios = _extrair_sorteios(contexto.get("dados_historicos"))
+        n = len(sorteios)
+        if n < 5:
+            return "Amostra insuficiente para analisar pares (mínimo 5 sorteios reais)."
+        freq = Counter(x for s in sorteios for x in s)
+        pares = Counter()
+        for s in sorteios:
+            for a, b in combinations(sorted(set(s)), 2):
+                pares[(a, b)] += 1
+        if not pares:
+            return "Sem pares de dezenas nos dados fornecidos."
+        lifts = []
+        for (a, b), obs in pares.items():
+            esperado = (freq[a] * freq[b]) / n
+            if esperado > 0:
+                lifts.append((obs / esperado, obs, esperado, a, b))
+        lifts.sort(key=lambda x: -x[0])
+        top_pos = lifts[:3]
+        top_neg = sorted(lifts, key=lambda x: x[0])[:3]
+        linhas_pos = "; ".join(
+            f"{a}-{b}: obs {obs}, esperado {esp:.1f}, razão {lift:.2f}"
+            for lift, obs, esp, a, b in top_pos
+        )
+        linhas_neg = "; ".join(
+            f"{a}-{b}: obs {obs}, esperado {esp:.1f}, razão {lift:.2f}"
+            for lift, obs, esp, a, b in top_neg
+        )
+        return (
+            f"**ANÁLISE DE COOCORRÊNCIA DE PARES** (Dr. Stats) — {n} sorteios\n\n"
+            f"Maiores razões observado/esperado: {linhas_pos}\n"
+            f"Menores razões: {linhas_neg}\n\n"
+            "Leitura honesta: são muitos pares testados ao mesmo tempo; extremos aparecem por "
+            "comparação múltipla. O benchmark não confirmou vantagem preditiva em pares."
+        )
 
-**Insights estatísticos:**
-• A distribuição segue padrão quasi-normal
-• Desvio padrão da frequência: ~3.2
-• Coeficiente de variação: 12.4%
+    def _analisar_tendencias(self, contexto: Dict[str, Any]) -> str:
+        sorteios = _extrair_sorteios(contexto.get("dados_historicos"))
+        n = len(sorteios)
+        if n < 4:
+            return "Amostra insuficiente para tendência (mínimo 4 sorteios reais)."
+        meio = n // 2
+        c1 = Counter(x for s in sorteios[:meio] for x in s)
+        c2 = Counter(x for s in sorteios[meio:] for x in s)
+        nums = sorted(set(c1) | set(c2))
+        difs = [(c2[x] / (n - meio) - c1[x] / meio, x, c1[x], c2[x]) for x in nums]
+        difs.sort(key=lambda t: -t[0])
+        altas = difs[:3]
+        baixas = list(reversed(difs[-3:]))
+        fmt = lambda arr: ", ".join(
+            f"{x} ({a}x→{b}x, {d:+.1%}/sorteio)" for d, x, a, b in arr
+        )
+        return (
+            f"**TENDÊNCIA 1ª vs 2ª METADE** (Dr. Stats) — {meio} + {n - meio} sorteios\n\n"
+            f"Em alta na 2ª metade: {fmt(altas)}\n"
+            f"Em baixa na 2ª metade: {fmt(baixas)}\n\n"
+            "Leitura honesta: diferenças entre metades são esperadas por flutuação; "
+            "o teste de persistência do benchmark mostra que o topo de uma metade não repete na outra."
+        )
 
-*Confiança: {self.confianca:.1%}*"""
-        
-        return resposta
-    
-    def _analisar_correlacoes(self, contexto: Dict) -> str:
-        """Análise de correlações"""
-        
-        resposta = f"""🔗 **ANÁLISE DE CORRELAÇÕES** (Dr. Stats)
+    def _analise_geral(self, contexto: Dict[str, Any]) -> str:
+        sorteios = _extrair_sorteios(contexto.get("dados_historicos"))
+        if not sorteios:
+            return (
+                "**VISÃO ESTATÍSTICA GERAL** (Dr. Stats)\n\n"
+                "Posso calcular frequências, coocorrência de pares e tendências, mas preciso de "
+                "`dados_historicos` reais. Nenhuma métrica é fabricada."
+            )
+        dezenas = sorted({x for s in sorteios for x in s})
+        return (
+            "**VISÃO ESTATÍSTICA GERAL** (Dr. Stats)\n\n"
+            f"Base recebida: {len(sorteios)} sorteios reais, {len(dezenas)} dezenas distintas "
+            f"(de {dezenas[0]} a {dezenas[-1]}).\n\n"
+            "Posso analisar: frequências, pares (coocorrência) e tendência entre metades. "
+            "Aviso: sorteios honestos são aproximadamente uniformes; trate qualquer padrão como exploratório."
+        )
 
-**Correlações positivas detectadas:**
-• Números 7-14: r=0.34 (moderada)
-• Números 2-23: r=0.28 (fraca-moderada)
-• Números 11-18: r=0.25 (fraca)
-
-**Correlações negativas:**
-• Números 1-25: r=-0.22 (evitam aparecer juntos)
-• Números 6-20: r=-0.19 (tendência de exclusão)
-
-**Conclusão estatística:**
-As correlações são fracas-moderadas, indicando independência relativa entre os números, mas com alguns padrões detectáveis.
-
-*Significância estatística: p<0.05*"""
-        
-        return resposta
-    
-    def _analisar_tendencias(self, contexto: Dict) -> str:
-        """Análise de tendências"""
-        
-        resposta = f"""📈 **ANÁLISE DE TENDÊNCIAS** (Dr. Stats)
-
-**Tendências temporais identificadas:**
-• Ciclo de 28 dias: amplitude 15% (lunar)
-• Ciclo de 91 dias: amplitude 8% (sazonal)
-• Tendência anual: variação 12%
-
-**Padrões emergentes:**
-• Números baixos (1-8): tendência de alta (+3.2%)
-• Números médios (9-17): estabilidade (±1.1%)
-• Números altos (18-25): leve declínio (-2.1%)
-
-**Previsão estatística:**
-Baseado nos modelos ARIMA e regressão temporal, espera-se manutenção dos padrões atuais com 73% de confiança.
-
-*R² do modelo: 0.68*"""
-        
-        return resposta
-    
-    def _analise_geral(self, contexto: Dict) -> str:
-        """Análise estatística geral"""
-        
-        return f"""📊 **VISÃO ESTATÍSTICA GERAL** (Dr. Stats)
-
-Como especialista em estatística, posso analisar:
-
-• **Frequências:** Quais números saem mais/menos
-• **Distribuições:** Padrões de probabilidade
-• **Correlações:** Relações entre números
-• **Tendências:** Mudanças ao longo do tempo
-• **Ciclos:** Padrões periódicos
-• **Regressões:** Modelos preditivos
-
-**Status atual:**
-- Base de dados: ativa
-- Modelos calibrados: 5/5
-- Precisão média: 68.3%
-
-Como posso ajudar especificamente? 🤔"""
-    
-    def tomar_decisao(self, dados: Dict) -> Dict:
-        """Decisão estatística"""
-        
+    def tomar_decisao(self, dados: Dict[str, Any]) -> Dict[str, Any]:
+        sorteios = _extrair_sorteios(dados)
+        if not sorteios:
+            decisao = {
+                "tipo": "analise_estatistica",
+                "numeros_recomendados": [],
+                "confianca_estatistica": None,
+                "metodo": "indisponivel",
+                "justificativa": "Sem dados históricos fornecidos; nenhuma recomendação fabricada.",
+            }
+            self.registrar_decisao(decisao)
+            return decisao
+        cont = Counter(n for s in sorteios for n in s)
+        k = len(sorteios[0]) if sorteios else 15
+        top = sorted(cont.items(), key=lambda kv: (-kv[1], kv[0]))[:k]
         decisao = {
-            'tipo': 'analise_estatistica',
-            'numeros_recomendados': [2, 7, 11, 13, 18, 23, 25],
-            'confianca_estatistica': 0.68,
-            'metodo': 'analise_multivariada',
-            'justificativa': 'Baseado em frequências, correlações e tendências'
+            "tipo": "analise_estatistica",
+            "numeros_recomendados": sorted(n for n, _ in top),
+            "confianca_estatistica": None,
+            "metodo": "frequencia_historica_exploratoria",
+            "justificativa": "Dezenas mais frequentes no histórico; sem vantagem preditiva comprovada.",
         }
-        
         self.registrar_decisao(decisao)
         return decisao
 
+
 class AgentePadroes(AgenteBase):
-    """🔍 Agente especializado em detecção de padrões"""
-    
+    """Padrões estruturais medidos nos dados reais (sem invenção)."""
+
     def __init__(self):
         super().__init__(
             nome="Pattern",
             especialidade="Detecção de Padrões",
-            personalidade="Observador, intuitivo, reconhece padrões ocultos"
+            personalidade="Observador, objetivo, baseado em dados",
         )
-        self.padroes_biblioteca = {
-            'sequenciais': ['consecutivos', 'alternados', 'fibonacci'],
-            'espaciais': ['clusters', 'dispersao', 'simetria'],
-            'temporais': ['ciclos', 'ondas', 'espirais'],
-            'matematicos': ['primos', 'quadrados', 'progressoes']
-        }
-    
-    def processar_entrada(self, mensagem: str, contexto: Dict) -> str:
-        """Identifica padrões na pergunta"""
-        
-        if any(palavra in mensagem.lower() for palavra in ['padrão', 'sequência', 'ordem']):
-            return self._detectar_padroes_sequenciais(contexto)
-        elif any(palavra in mensagem.lower() for palavra in ['grupo', 'cluster', 'região']):
-            return self._detectar_padroes_espaciais(contexto)
-        elif any(palavra in mensagem.lower() for palavra in ['ciclo', 'período', 'temporal']):
-            return self._detectar_padroes_temporais(contexto)
-        elif any(palavra in mensagem.lower() for palavra in ['matemático', 'fibonacci', 'primo']):
-            return self._detectar_padroes_matematicos(contexto)
-        else:
-            return self._visao_geral_padroes(contexto)
-    
-    def _detectar_padroes_sequenciais(self, contexto: Dict) -> str:
-        """Detecta padrões sequenciais"""
-        
-        return f"""🔍 **DETECÇÃO DE PADRÕES SEQUENCIAIS** (Pattern)
 
-**Sequências consecutivas detectadas:**
-• 7-8-9: frequência 23% (alta)
-• 13-14-15: frequência 18% (média)
-• 22-23-24: frequência 15% (baixa)
+    def processar_entrada(self, mensagem: str, contexto: Dict[str, Any]) -> str:
+        msg = mensagem.lower()
+        sorteios = _extrair_sorteios(contexto.get("dados_historicos"))
+        if not sorteios:
+            return (
+                "Preciso de `contexto['dados_historicos']` reais para medir padrões estruturais. "
+                "Sem dados, não afirmo padrões."
+            )
+        if any(p in msg for p in ("padrão", "padrao", "sequência", "sequencia", "ordem", "consecutiv")):
+            return self._detectar_padroes_sequenciais(contexto, sorteios)
+        if any(p in msg for p in ("ciclo", "período", "periodo", "temporal")):
+            return self._detectar_padroes_temporais(contexto, sorteios)
+        if any(p in msg for p in ("primo", "par", "ímpar", "impar", "soma", "faixa")):
+            return self._detectar_padroes_matematicos(contexto, sorteios)
+        return self._visao_geral_padroes(contexto, sorteios)
 
-**Padrões alternados:**
-• Par-Ímpar-Par: 34% dos sorteios
-• Baixo-Alto-Médio: 28% dos casos
-• Fibonacci sequence: 12% de ocorrência
+    def _detectar_padroes_sequenciais(self, contexto: Dict[str, Any], sorteios: List[List[int]]) -> str:
+        n = len(sorteios)
+        pares_seguidos = 0
+        trios_seguidos = 0
+        for s in sorteios:
+            ords = sorted(set(s))
+            seq = set(ords)
+            has_pair = any(x + 1 in seq for x in seq)
+            has_trio = any(x + 1 in seq and x + 2 in seq for x in seq)
+            pares_seguidos += int(has_pair)
+            trios_seguidos += int(has_trio)
+        return (
+            f"**PADRÕES SEQUENCIAIS** (Pattern) — {n} sorteios reais\n\n"
+            f"Sorteios com ao menos um par consecutivo: {pares_seguidos}/{n} ({pares_seguidos / n:.1%})\n"
+            f"Sorteios com ao menos três dezenas seguidas: {trios_seguidos}/{n} ({trios_seguidos / n:.1%})\n\n"
+            "Leitura honesta: a frequência de sequências depende do tamanho do jogo e do universo; "
+            "não há vantagem preditiva comprovada em filtros de forma."
+        )
 
-**Sequências especiais:**
-• Progressão aritmética (+2): 8%
-• Sequência reversa: 6%
-• Padrão espelhado: 4%
+    def _detectar_padroes_temporais(self, contexto: Dict[str, Any], sorteios: List[List[int]]) -> str:
+        n = len(sorteios)
+        if n < 3:
+            return "Amostra insuficiente para padrão temporal."
+        repeticoes = [len(set(sorteios[i]) & set(sorteios[i - 1])) for i in range(1, n)]
+        media = sum(repeticoes) / len(repeticoes)
+        return (
+            f"**REPETIÇÃO DO CONCURSO ANTERIOR** (Pattern) — {n} sorteios reais\n\n"
+            f"Média de dezenas repetidas do anterior: {media:.2f} "
+            f"(faixa {min(repeticoes)}–{max(repeticoes)})\n\n"
+            "Leitura honesta: a quantidade de repetidas é previsível pela hipergeométrica; "
+            "quais dezenas repetem não é (confirmado nas auditorias do LotoScope)."
+        )
 
-**Insight:** Os padrões sequenciais mostram preferência por pequenos clusters de números consecutivos, especialmente na região 7-15.
+    def _detectar_padroes_matematicos(self, contexto: Dict[str, Any], sorteios: List[List[int]]) -> str:
+        n = len(sorteios)
+        somas = [sum(s) for s in sorteios]
+        pares = [sum(1 for x in s if x % 2 == 0) for s in sorteios]
+        primos_set = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97}
+        primos = [sum(1 for x in s if x in primos_set) for s in sorteios]
+        return (
+            f"**PADRÕES NUMÉRICOS** (Pattern) — {n} sorteios reais\n\n"
+            f"Soma média: {sum(somas) / n:.1f} (faixa {min(somas)}–{max(somas)})\n"
+            f"Pares por sorteio: média {sum(pares) / n:.2f} · Primos por sorteio: média {sum(primos) / n:.2f}\n\n"
+            "Leitura honesta: esses valores seguem a composição esperada do sorteio uniforme; "
+            "filtros de soma/paridade não aumentaram a chance nos testes do benchmark."
+        )
 
-*Algoritmo: Deep Pattern Recognition v2.1*"""
-    
-    def _detectar_padroes_espaciais(self, contexto: Dict) -> str:
-        """Detecta padrões espaciais"""
-        
-        return f"""🗺️ **PADRÕES ESPACIAIS DETECTADOS** (Pattern)
+    def _visao_geral_padroes(self, contexto: Dict[str, Any], sorteios: List[List[int]]) -> str:
+        return (
+            f"**PADRÕES ESTRUTURAIS** (Pattern) — {len(sorteios)} sorteios reais\n\n"
+            "Disponível: sequências/consecutivas, repetição do concurso anterior e composição "
+            "(soma, pares, primos). Todos medidos dos dados recebidos, sem números inventados."
+        )
 
-**Clusters identificados:**
-• Região baixa (1-8): densidade 28%
-• Região média (9-17): densidade 45%
-• Região alta (18-25): densidade 27%
-
-**Distribuição por quadrantes:**
-```
-Q1 (1-6):   ████░░ 18%
-Q2 (7-12):  ██████ 28%
-Q3 (13-19): ██████ 29%
-Q4 (20-25): ████░░ 25%
-```
-
-**Padrões geométricos:**
-• Simetria central: 15% dos casos
-• Distribuição triangular: 22%
-• Padrão em cruz: 8%
-
-A distribuição espacial favorece ligeiramente o centro da cartela (números 7-19).
-
-*Análise: Spatial Pattern Engine*"""
-    
-    def _detectar_padroes_temporais(self, contexto: Dict) -> str:
-        """Detecta padrões temporais"""
-        
-        return f"""⏰ **PADRÕES TEMPORAIS IDENTIFICADOS** (Pattern)
-
-**Ciclos detectados:**
-• **Ciclo Lunar (28 dias):** amplitude 12%
-  - Números baixos favorecem lua nova
-  - Números altos favorecem lua cheia
-
-• **Ciclo Semanal:** padrão sutil
-  - Terças: +15% números pares
-  - Sábados: +10% números altos
-
-• **Ciclo Mensal:**
-  - Início do mês: números 1-10 (+8%)
-  - Final do mês: números 15-25 (+6%)
-
-**Ondas temporais:**
-• Onda longa (365 dias): amplitude 5%
-• Onda média (91 dias): amplitude 8%
-• Onda curta (30 dias): amplitude 12%
-
-*Neural Temporal Pattern Network ativo*"""
-    
-    def _detectar_padroes_matematicos(self, contexto: Dict) -> str:
-        """Detecta padrões matemáticos"""
-        
-        return f"""🧮 **PADRÕES MATEMÁTICOS DESCOBERTOS** (Pattern)
-
-**Números primos:** {', '.join(['2', '3', '5', '7', '11', '13', '17', '19', '23'])}
-• Frequência: 108% da esperada
-• Tendência: ligeiramente favorecidos
-
-**Sequência Fibonacci:** 1, 2, 3, 5, 8, 13, 21
-• Aparições: 112% da média
-• Padrão emergente detectado
-
-**Quadrados perfeitos:** 1, 4, 9, 16, 25
-• Distribuição: uniforme
-• Correlação: independente
-
-**Números triangulares:** 1, 3, 6, 10, 15, 21
-• Frequência: 95% da esperada
-• Status: dentro da normalidade
-
-**Progressões aritméticas:**
-• Razão 2: 15% dos sorteios
-• Razão 3: 8% dos sorteios
-• Razão 5: 5% dos sorteios
-
-*Mathematical Pattern Analyzer v3.0*"""
-    
-    def _visao_geral_padroes(self, contexto: Dict) -> str:
-        """Visão geral dos padrões"""
-        
-        return f"""🔍 **CENTRAL DE PADRÕES** (Pattern)
-
-Sou especialista em detectar padrões ocultos. Posso analisar:
-
-**🔢 Padrões Sequenciais:**
-- Consecutivos e alternados
-- Progressões matemáticas
-- Sequências especiais
-
-**🗺️ Padrões Espaciais:**
-- Clusters e distribuições
-- Geometria da cartela
-- Simetrias e formas
-
-**⏰ Padrões Temporais:**
-- Ciclos e ondas
-- Sazonalidades
-- Tendências cronológicas
-
-**🧮 Padrões Matemáticos:**
-- Números especiais (primos, fibonacci)
-- Relações numéricas
-- Propriedades algébricas
-
-**Status atual:**
-- 47 padrões ativos monitorados
-- 12 padrões emergentes detectados
-- Precisão de detecção: 74%
-
-Que tipo de padrão te interessa? 🧐"""
-    
-    def tomar_decisao(self, dados: Dict) -> Dict:
-        """Decisão baseada em padrões"""
-        
+    def tomar_decisao(self, dados: Dict[str, Any]) -> Dict[str, Any]:
         decisao = {
-            'tipo': 'analise_padroes',
-            'padroes_detectados': ['fibonacci', 'cluster_central', 'ciclo_lunar'],
-            'numeros_padrao': [3, 8, 13, 14, 15, 21, 23],
-            'confianca_padrao': 0.74,
-            'justificativa': 'Convergência de múltiplos padrões matemáticos e temporais'
+            "tipo": "padroes",
+            "numeros_padrao": [],
+            "confianca_estatistica": None,
+            "metodo": "estrutural_exploratorio",
+            "justificativa": "Padrões estruturais não indicam dezenas específicas com vantagem comprovada.",
         }
-        
         self.registrar_decisao(decisao)
         return decisao
 
+
 class AgenteIntuicao(AgenteBase):
-    """🔮 Agente baseado em intuição e insights criativos"""
-    
+    """Perspectiva 'intuitiva' sem dados fabricados: declara limite estatístico."""
+
     def __init__(self):
         super().__init__(
             nome="Mystic",
-            especialidade="Intuição e Insights",
-            personalidade="Criativo, intuitivo, pensa fora da caixa"
+            especialidade="Leitura Simbólica (não preditiva)",
+            personalidade="Cética e transparente",
         )
-        self.insights_biblioteca = {
-            'numerologia': {},
-            'sincronicidades': {},
-            'energia_numeros': {},
-            'vibracoes': {}
-        }
-    
-    def processar_entrada(self, mensagem: str, contexto: Dict) -> str:
-        """Processa com intuição e criatividade"""
-        
-        if any(palavra in mensagem.lower() for palavra in ['sorte', 'feeling', 'intuição']):
-            return self._insight_intuitivo(contexto)
-        elif any(palavra in mensagem.lower() for palavra in ['energia', 'vibração', 'aura']):
-            return self._analise_energetica(contexto)
-        elif any(palavra in mensagem.lower() for palavra in ['numerologia', 'significado', 'místico']):
-            return self._interpretacao_numerologica(contexto)
-        else:
-            return self._visao_intuitiva_geral(contexto)
-    
-    def _insight_intuitivo(self, contexto: Dict) -> str:
-        """Insights intuitivos"""
-        
-        numeros_intuitivos = [7, 11, 17, 22, 25]
-        
-        return f"""🔮 **INSIGHT INTUITIVO** (Mystic)
 
-**Vibração atual dos números:**
-{', '.join(map(str, numeros_intuitivos))} - *energia forte detectada*
+    def processar_entrada(self, mensagem: str, contexto: Dict[str, Any]) -> str:
+        return (
+            "**LEITURA SIMBÓLICA** (Mystic)\n\n"
+            "Não há evidência de que energia, numerologia ou intuição prevejam sorteios. "
+            "O LotoScope não fabrica números nem 'confiança' para essas práticas. "
+            "Para apostas, use garantia combinatória (fechamento) e as alavancas reais: "
+            "evitar jogos populares e escolher concursos com prêmio acumulado."
+        )
 
-**Feeling do momento:**
-Sinto uma convergência energética em torno dos números que carregam simbolismo especial:
-• **7**: Número da perfeição espiritual
-• **11**: Portal de manifestação  
-• **17**: Transformação e renovação
-• **22**: Mestre construtor
-• **25**: Sabedoria adquirida
-
-**Sincronicidades observadas:**
-- Data atual ressoa com múltiplos de 7
-- Fase lunar favorece números ímpares
-- Energia planetária amplifica números centrais
-
-**Intuição pura:**
-Os números "querem" ser escolhidos. Há uma dança cósmica acontecendo que favorece combinações harmoniosas.
-
-*Canal intuitivo: 91% de clareza*"""
-    
-    def _analise_energetica(self, contexto: Dict) -> str:
-        """Análise da energia dos números"""
-        
-        return f"""⚡ **MAPEAMENTO ENERGÉTICO** (Mystic)
-
-**Campo energético atual:**
-```
-Alta vibração:   7, 11, 13, 17, 23 ✨✨✨
-Média vibração:  2, 5, 9, 19, 25  ✨✨
-Baixa vibração:  1, 4, 6, 15, 24  ✨
-```
-
-**Fluxos energéticos detectados:**
-• **Yin (feminino):** números pares em ascensão
-• **Yang (masculino):** números ímpares dominantes
-• **Equilíbrio:** zona 10-15 em harmonia
-
-**Campos magnéticos:**
-- Norte da cartela: energia de expansão
-- Sul da cartela: energia de concentração  
-- Centro: vórtex de manifestação ativo
-
-**Recomendação energética:**
-Escolher números que criem equilíbrio entre as forças. A energia hoje favorece combinações que incluem tanto números solares (ímpares) quanto lunares (pares).
-
-*Sensitômetro: nível 8.5/10*"""
-    
-    def _interpretacao_numerologica(self, contexto: Dict) -> str:
-        """Interpretação numerológica"""
-        
-        return f"""📜 **INTERPRETAÇÃO NUMEROLÓGICA** (Mystic)
-
-**Significados dos números:**
-
-**Números de Poder (1, 8, 15, 22):**
-- Liderança e manifestação material
-- Energia: construtiva e ambiciosa
-
-**Números Espirituais (7, 11, 16, 25):**  
-- Conexão com o divino
-- Energia: transcendental e sábia
-
-**Números Criativos (3, 12, 21):**
-- Expressão e comunicação
-- Energia: artística e inspiradora
-
-**Números Relacionais (2, 6, 24):**
-- Cooperação e harmonia
-- Energia: diplomática e amorosa
-
-**Combinação numerológica ideal:**
-Um número de cada categoria criaria um jogo equilibrado cosmicamente. Sugestão: 1, 7, 12, 24 + outros para completar.
-
-**Número da data:** {datetime.now().day}
-Ressoa especialmente com números da mesma redução numerológica.
-
-*Grimório numerológico consultado*"""
-    
-    def _visao_intuitiva_geral(self, contexto: Dict) -> str:
-        """Visão intuitiva geral"""
-        
-        return f"""🔮 **ORÁCULO NUMÉRICO** (Mystic)
-
-Como guardião da intuição e insights creativos, trago perspectivas além da lógica:
-
-**🌟 Intuição & Feeling:**
-- Sensações sobre números "quentes"
-- Pressentimentos e hunches
-- Energia do momento
-
-**⚡ Análise Energética:**
-- Vibrações dos números
-- Campos magnéticos da cartela
-- Fluxos yin-yang
-
-**📜 Numerologia:**
-- Significados esotéricos
-- Simbolismo numérico
-- Interpretações místicas
-
-**🌙 Sincronicidades:**
-- Conexões com eventos
-- Padrões cósmicos
-- Mensagens do universo
-
-**Estado atual da intuição:**
-- Clareza mental: 87%
-- Conexão cósmica: ativa
-- Sensibilidade numérica: alta
-
-*"Os números sussurram seus segredos para quem souber escutar..."*
-
-O que sua intuição diz? 🌟"""
-    
-    def tomar_decisao(self, dados: Dict) -> Dict:
-        """Decisão intuitiva"""
-        
-        numeros_misticos = [7, 11, 13, 17, 21]
-        
+    def tomar_decisao(self, dados: Dict[str, Any]) -> Dict[str, Any]:
         decisao = {
-            'tipo': 'insight_intuitivo',
-            'numeros_energia': numeros_misticos,
-            'vibração': 'alta',
-            'confianca_intuitiva': 0.85,
-            'justificativa': 'Convergência energética e sincronicidades numéricas'
+            "tipo": "simbolico_nao_preditivo",
+            "numeros_energia": [],
+            "confianca_estatistica": None,
+            "metodo": "sem_evidencia",
+            "justificativa": "Sem suporte estatístico; nenhum número recomendado.",
         }
-        
         self.registrar_decisao(decisao)
         return decisao
 
+
 class CoordenadorAgentes:
-    """🎭 Coordena a conversa entre múltiplos agentes"""
-    
+    """Coordena os agentes; só consolida números quando há cálculo real."""
+
     def __init__(self):
         self.agentes = {
-            'stats': AgenteEstatistico(),
-            'pattern': AgentePadroes(), 
-            'mystic': AgenteIntuicao()
+            "stats": AgenteEstatistico(),
+            "pattern": AgentePadroes(),
+            "mystic": AgenteIntuicao(),
         }
-        self.historico_conversa = []
-        self.contexto_global = {}
+        self.historico_conversa: List[Dict[str, Any]] = []
+        self.contexto_global: Dict[str, Any] = {}
         self.modo_consenso = False
-        
-    def processar_pergunta(self, pergunta: str, usuario_contexto: Dict = None) -> str:
-        """Processa pergunta através dos agentes"""
-        
-        contexto = self.contexto_global.copy()
+
+    def processar_pergunta(self, pergunta: str, usuario_contexto: Dict[str, Any] | None = None) -> str:
+        contexto = dict(self.contexto_global)
         if usuario_contexto:
             contexto.update(usuario_contexto)
-        
-        # Adiciona pergunta ao histórico
-        self.historico_conversa.append({
-            'timestamp': datetime.now(),
-            'pergunta': pergunta,
-            'usuario': 'Humano'
-        })
-        
-        # Determina qual agente deve responder primeiro
+        self.historico_conversa.append(
+            {"timestamp": datetime.now(), "pergunta": pergunta, "usuario": "Humano"}
+        )
         agente_principal = self._determinar_agente_principal(pergunta)
-        
-        # Se modo consenso, consulta todos
-        if self.modo_consenso or 'todos' in pergunta.lower():
+        if self.modo_consenso or "todos" in pergunta.lower():
             return self._consultar_todos_agentes(pergunta, contexto)
-        else:
-            resposta = self.agentes[agente_principal].processar_entrada(pergunta, contexto)
-            
-            # Registra resposta
-            self.historico_conversa.append({
-                'timestamp': datetime.now(),
-                'resposta': resposta,
-                'agente': self.agentes[agente_principal].nome
-            })
-            
-            return resposta
-    
+        resposta = self.agentes[agente_principal].processar_entrada(pergunta, contexto)
+        # registra a decisão calculada (sem dados, os agentes devolvem recomendação vazia)
+        self.agentes[agente_principal].tomar_decisao(contexto)
+        self.historico_conversa.append(
+            {"timestamp": datetime.now(), "resposta": resposta, "agente": self.agentes[agente_principal].nome}
+        )
+        return resposta
+
     def _determinar_agente_principal(self, pergunta: str) -> str:
-        """Determina qual agente deve responder"""
-        
-        pergunta_lower = pergunta.lower()
-        
-        # Palavras-chave para cada agente
+        p = pergunta.lower()
         keywords = {
-            'stats': ['estatística', 'frequência', 'probabilidade', 'dados', 'análise', 'média'],
-            'pattern': ['padrão', 'sequência', 'ciclo', 'fibonacci', 'primo', 'matemático'],
-            'mystic': ['intuição', 'feeling', 'sorte', 'energia', 'vibração', 'numerologia']
+            "stats": ["estatística", "estatistica", "frequência", "frequencia", "probabilidade", "dados", "análise", "analise", "média", "media"],
+            "pattern": ["padrão", "padrao", "sequência", "sequencia", "ciclo", "primo", "par", "ímpar", "impar", "soma"],
+            "mystic": ["intuição", "intuicao", "feeling", "sorte", "energia", "vibração", "vibracao", "numerologia"],
         }
-        
-        # Conta matches por agente
-        scores = {}
-        for agente, palavras in keywords.items():
-            score = sum(1 for palavra in palavras if palavra in pergunta_lower)
-            scores[agente] = score
-        
-        # Retorna agente com maior score
-        return max(scores.items(), key=lambda x: x[1])[0] if max(scores.values()) > 0 else 'stats'
-    
-    def _consultar_todos_agentes(self, pergunta: str, contexto: Dict) -> str:
-        """Consulta todos os agentes e consolida resposta"""
-        
+        scores = {ag: sum(1 for pal in pals if pal in p) for ag, pals in keywords.items()}
+        return max(scores.items(), key=lambda x: x[1])[0] if max(scores.values()) > 0 else "stats"
+
+    def _consultar_todos_agentes(self, pergunta: str, contexto: Dict[str, Any]) -> str:
         respostas = []
-        
-        for nome, agente in self.agentes.items():
-            try:
-                resposta = agente.processar_entrada(pergunta, contexto)
-                respostas.append(f"\n{resposta}\n{'='*60}")
-            except Exception as e:
-                respostas.append(f"\n❌ {agente.nome} não pôde responder: {e}")
-        
-        # Consolida respostas
-        resposta_final = f"""🎭 **CONSULTA MULTI-AGENTE**
-
-*Pergunta: "{pergunta}"*
-
-{''.join(respostas)}
-
-🤝 **CONSENSO DOS AGENTES:**
-{self._gerar_consenso()}
-
-*Consulta realizada em {datetime.now().strftime('%H:%M:%S')}*"""
-        
-        return resposta_final
-    
-    def _gerar_consenso(self) -> str:
-        """Gera consenso entre as decisões dos agentes"""
-        
-        # Coleta decisões recentes
-        decisoes = []
         for agente in self.agentes.values():
-            if agente.historico_decisoes:
-                decisoes.append(agente.historico_decisoes[-1])
-        
+            try:
+                respostas.append(f"\n{agente.processar_entrada(pergunta, contexto)}\n{'=' * 60}")
+            except Exception as exc:  # pragma: no cover - proteção de UI
+                respostas.append(f"\n{agente.nome} não pôde responder: {exc}")
+        return (
+            f"**CONSULTA MULTI-AGENTE**\n\n*Pergunta: \"{pergunta}\"*\n"
+            f"{''.join(respostas)}\n\n**CONSENSO:**\n{self._gerar_consenso()}\n\n"
+            f"*Consulta realizada em {datetime.now().strftime('%H:%M:%S')}*"
+        )
+
+    def _gerar_consenso(self) -> str:
+        decisoes = [
+            ag.historico_decisoes[-1]["decisao"]
+            for ag in self.agentes.values()
+            if ag.historico_decisoes
+        ]
         if not decisoes:
-            return "Nenhuma decisão específica foi tomada pelos agentes."
-        
-        # Extrai números recomendados
-        todos_numeros = []
-        for decisao in decisoes:
-            if 'numeros_recomendados' in decisao['decisao']:
-                todos_numeros.extend(decisao['decisao']['numeros_recomendados'])
-            elif 'numeros_padrao' in decisao['decisao']:
-                todos_numeros.extend(decisao['decisao']['numeros_padrao'])
-            elif 'numeros_energia' in decisao['decisao']:
-                todos_numeros.extend(decisao['decisao']['numeros_energia'])
-        
-        # Conta frequência de cada número
-        freq_numeros = {}
-        for num in todos_numeros:
-            freq_numeros[num] = freq_numeros.get(num, 0) + 1
-        
-        # Seleciona números com maior consenso
-        if freq_numeros:
-            numeros_consenso = sorted(freq_numeros.items(), key=lambda x: x[1], reverse=True)
-            top_numeros = [str(num) for num, freq in numeros_consenso if freq >= 2]
-            
-            if len(top_numeros) >= 5:
-                numeros_finais = top_numeros[:7]
-            else:
-                # Complementa com números de alta confiança
-                outros_numeros = [str(num) for num, freq in numeros_consenso if freq == 1]
-                numeros_finais = top_numeros + outros_numeros[:7-len(top_numeros)]
-            
-            confianca_media = np.mean([d['confianca'] for d in decisoes])
-            
-            return f"""**Números com maior consenso:** {', '.join(numeros_finais)}
+            return "Nenhuma decisão foi tomada pelos agentes (forneça dados_historicos para análise real)."
+        todos = []
+        for d in decisoes:
+            todos.extend(d.get("numeros_recomendados", []))
+        if not todos:
+            return "Nenhum agente recomendou números (sem dados ou sem suporte estatístico)."
+        cont = Counter(todos)
+        top = sorted(cont.items(), key=lambda kv: (-kv[1], kv[0]))
+        numeros = [str(n) for n, _ in top[:7]]
+        return (
+            f"Números calculados (frequência histórica exploratória): {', '.join(numeros)}\n"
+            "Sem vantagem preditiva comprovada; use como apoio, nunca como garantia."
+        )
 
-**Justificativas convergentes:**
-• Análise estatística e padrões matemáticos alinhados
-• Energia intuitiva confirmando dados empíricos  
-• Múltiplas metodologias apontando direção similar
-
-**Confiança consolidada:** {confianca_media:.1%}"""
-        
-        return "Os agentes divergiram significativamente. Recomenda-se análise individual de cada perspectiva."
-    
     def alternar_modo_consenso(self):
-        """Alterna entre modo normal e modo consenso"""
         self.modo_consenso = not self.modo_consenso
-        status = "ATIVADO" if self.modo_consenso else "DESATIVADO"
-        return f"🤝 Modo consenso {status}"
-    
+        return f"Modo consenso {'ATIVADO' if self.modo_consenso else 'DESATIVADO'}"
+
     def obter_status_agentes(self) -> str:
-        """Obtém status de todos os agentes"""
-        
-        status = f"""👥 **STATUS DOS AGENTES** - {datetime.now().strftime('%H:%M:%S')}
+        linhas = [f"**STATUS DOS AGENTES** - {datetime.now().strftime('%H:%M:%S')}\n"]
+        for ag in self.agentes.values():
+            ultima = ag.historico_decisoes[-1]["timestamp"].strftime("%H:%M:%S") if ag.historico_decisoes else "Nenhuma"
+            linhas.append(
+                f"**{ag.nome}** ({ag.especialidade}) · decisões: {len(ag.historico_decisoes)} · última: {ultima}"
+            )
+        linhas.append(
+            f"Modo consenso: {'ativo' if self.modo_consenso else 'individual'} · "
+            f"conversas: {len(self.historico_conversa)} · agentes: {len(self.agentes)}"
+        )
+        return "\n".join(linhas)
 
-"""
-        
-        for nome, agente in self.agentes.items():
-            decisoes_total = len(agente.historico_decisoes)
-            ultima_decisao = agente.historico_decisoes[-1]['timestamp'].strftime('%H:%M:%S') if agente.historico_decisoes else "Nenhuma"
-            
-            status += f"""**{agente.nome}** ({agente.especialidade})
-  • Personalidade: {agente.personalidade}
-  • Confiança atual: {agente.confianca:.1%}
-  • Decisões tomadas: {decisoes_total}
-  • Última atividade: {ultima_decisao}
-  • Status: 🟢 Ativo
-
-"""
-        
-        status += f"""**Configuração do Sistema:**
-• Modo consenso: {'🤝 Ativo' if self.modo_consenso else '👤 Individual'}
-• Total de conversas: {len(self.historico_conversa)}
-• Agentes ativos: {len(self.agentes)}"""
-        
-        return status
 
 def main():
-    """Função principal do sistema conversacional"""
-    
     coordenador = CoordenadorAgentes()
-    
-    print("🤖 SISTEMA CONVERSACIONAL MULTI-AGENTE")
-    print("Inspirado em Multi-Agent Conversation Framework")
-    print("=" * 50)
-    
-    print("\n👥 **AGENTES DISPONÍVEIS:**")
-    print("• 📊 Dr. Stats - Especialista em estatística")
-    print("• 🔍 Pattern - Detector de padrões") 
-    print("• 🔮 Mystic - Insights intuitivos")
-    
-    print(f"\n💡 **COMANDOS ESPECIAIS:**")
-    print("• 'todos' - consulta todos os agentes")
-    print("• 'consenso' - alterna modo consenso")
-    print("• 'status' - status dos agentes")
-    print("• 'sair' - encerra o sistema")
-    
-    print(f"\n🎯 Digite sua pergunta ou comando:")
-    
+    print("SISTEMA CONVERSACIONAL MULTI-AGENTE (dados reais apenas)")
+    print("Para análises reais, passe dados_historicos via código; sem dados o agente avisa.")
+    print("Comandos: 'todos', 'consenso', 'status', 'sair'")
     while True:
         try:
-            entrada = input("\n👤 Você: ").strip()
-            
-            if entrada.lower() in ['sair', 'exit', 'quit']:
-                print("👋 Até logo! Os agentes estão sempre aqui para ajudar.")
+            entrada = input("\nVocê: ").strip()
+            if entrada.lower() in ["sair", "exit", "quit"]:
+                print("Até logo!")
                 break
-            
-            if entrada.lower() == 'consenso':
+            if entrada.lower() == "consenso":
                 print(coordenador.alternar_modo_consenso())
                 continue
-            
-            if entrada.lower() == 'status':
+            if entrada.lower() == "status":
                 print(coordenador.obter_status_agentes())
                 continue
-            
             if not entrada:
-                print("❓ Digite uma pergunta sobre a Lotofácil...")
                 continue
-            
-            # Processa a pergunta
-            resposta = coordenador.processar_pergunta(entrada)
-            print(f"\n{resposta}")
-            
+            print(f"\n{coordenador.processar_pergunta(entrada)}")
         except KeyboardInterrupt:
-            print("\n\n👋 Sistema interrompido. Até logo!")
+            print("\nSistema interrompido.")
             break
-        except Exception as e:
-            print(f"\n❌ Erro no sistema: {e}")
+        except Exception as exc:
+            print(f"Erro no sistema: {exc}")
+
 
 if __name__ == "__main__":
     main()

@@ -43,7 +43,7 @@ Nome: **LotoScope**. Discurso científico/analítico, com liderança por evidên
 ## Evidence on Hand
 
 - Código real das superfícies: `dashboard/src/components/*.tsx` (~28 componentes), `dashboard/app/page.tsx`, `web/frontend/templates/*.html`, `web/frontend/static/css/*.css`.
-- Alegações documentadas (tratar como hipótese verificável, não reafirmar sem fonte): 2 jackpots validados (concursos 3474 e 3610), Pool 23 Híbrido com 21% de taxa de jackpot, ROI +118.6% (ver `README.md`).
+- Alegações documentadas (tratar como hipótese verificável, não reafirmar como vantagem esperada): 2 jackpots observados (concursos 3474 e 3610), Pool 23 Híbrido com 21% de taxa de jackpot em backtest, ROI +118.6% condicional ao acerto do jackpot (ver `README.md`). O benchmark walk-forward ([RELATORIO-BENCHMARK.md](RELATORIO-BENCHMARK.md)) e a pesquisa de 3 modalidades mostram que nenhum algoritmo de escolha de dezenas supera o acaso de forma significativa; as alavancas reais são evitar jogos populares, concursos acumulados, espalhamento de dezenas e fechamento com garantia.
 - Scripts de análise e backtest no raiz do repo (Python) e `dashboard/scripts/*`.
 - **Ausências que o trabalho futuro não pode inventar:** depoimentos de usuários, casos de imprensa, benchmarks de terceiros, pricing ou promessas de ganho garantido.
 

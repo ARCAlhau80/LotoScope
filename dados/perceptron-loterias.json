@@ -1,0 +1,3950 @@
+{
+  "geradoEm": "2026-12-16T02:41:32.111Z",
+  "api": "http://localhost:3003",
+  "resultados": [
+    {
+      "ok": true,
+      "ms": 846,
+      "loteria": "lotofacil",
+      "nome": "Lotofácil",
+      "totalNumeros": 25,
+      "dezenasSorteadas": 15,
+      "dezenasAposta": 15,
+      "totalConcursos": 3854,
+      "concursosTreino": 3304,
+      "concursosTeste": 500,
+      "inicioUtil": 50,
+      "epocasTreino": 12,
+      "epocasFinais": 18,
+      "seed": 7,
+      "pesos": [
+        0.02843,
+        0.09096,
+        -0.00158,
+        0.22435,
+        0.03001,
+        0.34159,
+        -0.17825,
+        0.11605,
+        0.38307,
+        0.08708
+      ],
+      "bias": -0.02198,
+      "features": [
+        {
+          "nome": "freq5",
+          "descricao": "Frequência nos últimos 5 concursos",
+          "peso": 0.02843
+        },
+        {
+          "nome": "freq10",
+          "descricao": "Frequência nos últimos 10 concursos",
+          "peso": 0.09096
+        },
+        {
+          "nome": "freq30",
+          "descricao": "Frequência nos últimos 30 concursos",
+          "peso": -0.00158
+        },
+        {
+          "nome": "freq100",
+          "descricao": "Frequência nos últimos 100 concursos",
+          "peso": 0.22435
+        },
+        {
+          "nome": "tendencia",
+          "descricao": "Tendência (freq5 − freq30)",
+          "peso": 0.03001
+        },
+        {
+          "nome": "atraso",
+          "descricao": "Atraso normalizado (0 = saiu no último)",
+          "peso": 0.34159
+        },
+        {
+          "nome": "ultimo",
+          "descricao": "Saiu no último concurso (0/1)",
+          "peso": -0.17825
+        },
+        {
+          "nome": "recentes2",
+          "descricao": "Presença nos últimos 2 concursos",
+          "peso": 0.11605
+        },
+        {
+          "nome": "freqGeral",
+          "descricao": "Frequência histórica normalizada",
+          "peso": 0.38307
+        },
+        {
+          "nome": "posicao",
+          "descricao": "Posição da dezena no intervalo (0..1)",
+          "peso": 0.08708
+        }
+      ],
+      "avaliacao": {
+        "concursosTeste": 500,
+        "concursoInicioTeste": 3355,
+        "concursoFimTeste": 3854,
+        "topD": 15,
+        "exclusaoX": 5,
+        "perceptron": {
+          "mediaAcertosTopD": 9,
+          "esperadoTopD": 9,
+          "liftTopD": 1,
+          "mediaAcertosExcluidos": 3.022,
+          "esperadoExcluidos": 3,
+          "taxaExclusaoCorreta": 0.39560000000000006,
+          "auc": 0.49887999999999993,
+          "brier": 0.24027998406140139
+        },
+        "freq30": {
+          "mediaAcertosTopD": 9.006,
+          "esperadoTopD": 9,
+          "liftTopD": 1.0007,
+          "mediaAcertosExcluidos": 3.004,
+          "esperadoExcluidos": 3,
+          "taxaExclusaoCorreta": 0.3992,
+          "auc": 0.5021666666666665,
+          "brier": 0
+        },
+        "aleatorio": {
+          "mediaAcertosTopD": 9,
+          "mediaAcertosExcluidos": 3,
+          "taxaExclusaoCorreta": 0.4,
+          "auc": 0.5
+        },
+        "liftVsAleatorioTopD": 1,
+        "liftVsAleatorioExclusao": 1.0073,
+        "ganhoExclusaoPct": -0.44,
+        "ganhoAucVsFreq30": -0.0033
+      },
+      "proximoConcurso": 3855,
+      "ranking": [
+        {
+          "rank": 1,
+          "numero": 16,
+          "score": 0.5589,
+          "probabilidade": 0.636199
+        },
+        {
+          "rank": 2,
+          "numero": 20,
+          "score": 0.55588,
+          "probabilidade": 0.635498
+        },
+        {
+          "rank": 3,
+          "numero": 17,
+          "score": 0.53929,
+          "probabilidade": 0.631648
+        },
+        {
+          "rank": 4,
+          "numero": 5,
+          "score": 0.53653,
+          "probabilidade": 0.631006
+        },
+        {
+          "rank": 5,
+          "numero": 11,
+          "score": 0.53346,
+          "probabilidade": 0.63029
+        },
+        {
+          "rank": 6,
+          "numero": 23,
+          "score": 0.48046,
+          "probabilidade": 0.617856
+        },
+        {
+          "rank": 7,
+          "numero": 9,
+          "score": 0.47939,
+          "probabilidade": 0.617604
+        },
+        {
+          "rank": 8,
+          "numero": 15,
+          "score": 0.47243,
+          "probabilidade": 0.615959
+        },
+        {
+          "rank": 9,
+          "numero": 24,
+          "score": 0.46503,
+          "probabilidade": 0.614208
+        },
+        {
+          "rank": 10,
+          "numero": 7,
+          "score": 0.46146,
+          "probabilidade": 0.61336
+        },
+        {
+          "rank": 11,
+          "numero": 14,
+          "score": 0.44604,
+          "probabilidade": 0.609698
+        },
+        {
+          "rank": 12,
+          "numero": 12,
+          "score": 0.4343,
+          "probabilidade": 0.606899
+        },
+        {
+          "rank": 13,
+          "numero": 2,
+          "score": 0.41629,
+          "probabilidade": 0.602595
+        },
+        {
+          "rank": 14,
+          "numero": 21,
+          "score": 0.41585,
+          "probabilidade": 0.60249
+        },
+        {
+          "rank": 15,
+          "numero": 18,
+          "score": 0.40982,
+          "probabilidade": 0.601045
+        },
+        {
+          "rank": 16,
+          "numero": 13,
+          "score": 0.36938,
+          "probabilidade": 0.591309
+        },
+        {
+          "rank": 17,
+          "numero": 19,
+          "score": 0.36921,
+          "probabilidade": 0.591267
+        },
+        {
+          "rank": 18,
+          "numero": 1,
+          "score": 0.36701,
+          "probabilidade": 0.590737
+        },
+        {
+          "rank": 19,
+          "numero": 8,
+          "score": 0.35901,
+          "probabilidade": 0.588801
+        },
+        {
+          "rank": 20,
+          "numero": 4,
+          "score": 0.35558,
+          "probabilidade": 0.58797
+        },
+        {
+          "rank": 21,
+          "numero": 22,
+          "score": 0.3416,
+          "probabilidade": 0.584578
+        },
+        {
+          "rank": 22,
+          "numero": 25,
+          "score": 0.34008,
+          "probabilidade": 0.584209
+        },
+        {
+          "rank": 23,
+          "numero": 10,
+          "score": 0.32326,
+          "probabilidade": 0.58012
+        },
+        {
+          "rank": 24,
+          "numero": 6,
+          "score": 0.28774,
+          "probabilidade": 0.571442
+        },
+        {
+          "rank": 25,
+          "numero": 3,
+          "score": 0.26189,
+          "probabilidade": 0.5651
+        }
+      ],
+      "fixosSugeridos": [
+        5,
+        11,
+        16,
+        17,
+        20
+      ],
+      "excluidosSugeridos": [
+        3,
+        6,
+        10,
+        22,
+        25
+      ],
+      "conclusao": "Sem ganho preditivo relevante no teste temporal (AUC ≈ 0,5 e lift ≈ 1): o histórico se comporta como sorteio uniforme para estas features. Use como apoio exploratório, não como garantia."
+    },
+    {
+      "ok": true,
+      "ms": 620,
+      "loteria": "megasena",
+      "nome": "Mega-Sena",
+      "totalNumeros": 60,
+      "dezenasSorteadas": 6,
+      "dezenasAposta": 6,
+      "totalConcursos": 3098,
+      "concursosTreino": 2548,
+      "concursosTeste": 500,
+      "inicioUtil": 50,
+      "epocasTreino": 12,
+      "epocasFinais": 18,
+      "seed": 7,
+      "pesos": [
+        0.03142,
+        -0.10167,
+        -0.11872,
+        0.28217,
+        0.15013,
+        -0.1042,
+        -0.13903,
+        0.27182,
+        0.08335,
+        -0.18817
+      ],
+      "bias": -2.1956,
+      "features": [
+        {
+          "nome": "freq5",
+          "descricao": "Frequência nos últimos 5 concursos",
+          "peso": 0.03142
+        },
+        {
+          "nome": "freq10",
+          "descricao": "Frequência nos últimos 10 concursos",
+          "peso": -0.10167
+        },
+        {
+          "nome": "freq30",
+          "descricao": "Frequência nos últimos 30 concursos",
+          "peso": -0.11872
+        },
+        {
+          "nome": "freq100",
+          "descricao": "Frequência nos últimos 100 concursos",
+          "peso": 0.28217
+        },
+        {
+          "nome": "tendencia",
+          "descricao": "Tendência (freq5 − freq30)",
+          "peso": 0.15013
+        },
+        {
+          "nome": "atraso",
+          "descricao": "Atraso normalizado (0 = saiu no último)",
+          "peso": -0.1042
+        },
+        {
+          "nome": "ultimo",
+          "descricao": "Saiu no último concurso (0/1)",
+          "peso": -0.13903
+        },
+        {
+          "nome": "recentes2",
+          "descricao": "Presença nos últimos 2 concursos",
+          "peso": 0.27182
+        },
+        {
+          "nome": "freqGeral",
+          "descricao": "Frequência histórica normalizada",
+          "peso": 0.08335
+        },
+        {
+          "nome": "posicao",
+          "descricao": "Posição da dezena no intervalo (0..1)",
+          "peso": -0.18817
+        }
+      ],
+      "avaliacao": {
+        "concursosTeste": 500,
+        "concursoInicioTeste": 2599,
+        "concursoFimTeste": 3098,
+        "topD": 6,
+        "exclusaoX": 12,
+        "perceptron": {
+          "mediaAcertosTopD": 0.588,
+          "esperadoTopD": 0.6,
+          "liftTopD": 0.98,
+          "mediaAcertosExcluidos": 1.248,
+          "esperadoExcluidos": 1.2,
+          "taxaExclusaoCorreta": 0.896,
+          "auc": 0.4961944444444441,
+          "brier": 0.09003756963602294
+        },
+        "freq30": {
+          "mediaAcertosTopD": 0.596,
+          "esperadoTopD": 0.6,
+          "liftTopD": 0.9933,
+          "mediaAcertosExcluidos": 1.246,
+          "esperadoExcluidos": 1.2,
+          "taxaExclusaoCorreta": 0.8961666666666667,
+          "auc": 0.49850925925925915,
+          "brier": 0
+        },
+        "aleatorio": {
+          "mediaAcertosTopD": 0.6,
+          "mediaAcertosExcluidos": 1.2,
+          "taxaExclusaoCorreta": 0.9,
+          "auc": 0.5
+        },
+        "liftVsAleatorioTopD": 0.98,
+        "liftVsAleatorioExclusao": 1.04,
+        "ganhoExclusaoPct": -0.4,
+        "ganhoAucVsFreq30": -0.0023
+      },
+      "proximoConcurso": 3099,
+      "ranking": [
+        {
+          "rank": 1,
+          "numero": 8,
+          "score": -2.03617,
+          "probabilidade": 0.115458
+        },
+        {
+          "rank": 2,
+          "numero": 33,
+          "score": -2.07053,
+          "probabilidade": 0.111994
+        },
+        {
+          "rank": 3,
+          "numero": 12,
+          "score": -2.07297,
+          "probabilidade": 0.111751
+        },
+        {
+          "rank": 4,
+          "numero": 1,
+          "score": -2.15606,
+          "probabilidade": 0.103766
+        },
+        {
+          "rank": 5,
+          "numero": 39,
+          "score": -2.16707,
+          "probabilidade": 0.102746
+        },
+        {
+          "rank": 6,
+          "numero": 37,
+          "score": -2.16817,
+          "probabilidade": 0.102646
+        },
+        {
+          "rank": 7,
+          "numero": 60,
+          "score": -2.18261,
+          "probabilidade": 0.101323
+        },
+        {
+          "rank": 8,
+          "numero": 16,
+          "score": -2.2081,
+          "probabilidade": 0.099026
+        },
+        {
+          "rank": 9,
+          "numero": 11,
+          "score": -2.21159,
+          "probabilidade": 0.098714
+        },
+        {
+          "rank": 10,
+          "numero": 4,
+          "score": -2.21413,
+          "probabilidade": 0.098489
+        },
+        {
+          "rank": 11,
+          "numero": 9,
+          "score": -2.21591,
+          "probabilidade": 0.098331
+        },
+        {
+          "rank": 12,
+          "numero": 6,
+          "score": -2.22229,
+          "probabilidade": 0.097767
+        },
+        {
+          "rank": 13,
+          "numero": 17,
+          "score": -2.22361,
+          "probabilidade": 0.09765
+        },
+        {
+          "rank": 14,
+          "numero": 14,
+          "score": -2.22407,
+          "probabilidade": 0.097609
+        },
+        {
+          "rank": 15,
+          "numero": 3,
+          "score": -2.22694,
+          "probabilidade": 0.097357
+        },
+        {
+          "rank": 16,
+          "numero": 2,
+          "score": -2.22727,
+          "probabilidade": 0.097329
+        },
+        {
+          "rank": 17,
+          "numero": 5,
+          "score": -2.22909,
+          "probabilidade": 0.097168
+        },
+        {
+          "rank": 18,
+          "numero": 25,
+          "score": -2.24287,
+          "probabilidade": 0.095966
+        },
+        {
+          "rank": 19,
+          "numero": 7,
+          "score": -2.24399,
+          "probabilidade": 0.095869
+        },
+        {
+          "rank": 20,
+          "numero": 21,
+          "score": -2.2511,
+          "probabilidade": 0.095254
+        },
+        {
+          "rank": 21,
+          "numero": 30,
+          "score": -2.25808,
+          "probabilidade": 0.094655
+        },
+        {
+          "rank": 22,
+          "numero": 13,
+          "score": -2.26106,
+          "probabilidade": 0.0944
+        },
+        {
+          "rank": 23,
+          "numero": 10,
+          "score": -2.26124,
+          "probabilidade": 0.094385
+        },
+        {
+          "rank": 24,
+          "numero": 22,
+          "score": -2.26164,
+          "probabilidade": 0.09435
+        },
+        {
+          "rank": 25,
+          "numero": 35,
+          "score": -2.26524,
+          "probabilidade": 0.094043
+        },
+        {
+          "rank": 26,
+          "numero": 24,
+          "score": -2.26552,
+          "probabilidade": 0.094019
+        },
+        {
+          "rank": 27,
+          "numero": 18,
+          "score": -2.26616,
+          "probabilidade": 0.093965
+        },
+        {
+          "rank": 28,
+          "numero": 36,
+          "score": -2.26888,
+          "probabilidade": 0.093734
+        },
+        {
+          "rank": 29,
+          "numero": 28,
+          "score": -2.27414,
+          "probabilidade": 0.093288
+        },
+        {
+          "rank": 30,
+          "numero": 20,
+          "score": -2.27585,
+          "probabilidade": 0.093143
+        },
+        {
+          "rank": 31,
+          "numero": 19,
+          "score": -2.27688,
+          "probabilidade": 0.093056
+        },
+        {
+          "rank": 32,
+          "numero": 34,
+          "score": -2.28183,
+          "probabilidade": 0.092639
+        },
+        {
+          "rank": 33,
+          "numero": 23,
+          "score": -2.28374,
+          "probabilidade": 0.092479
+        },
+        {
+          "rank": 34,
+          "numero": 53,
+          "score": -2.29356,
+          "probabilidade": 0.091657
+        },
+        {
+          "rank": 35,
+          "numero": 15,
+          "score": -2.30073,
+          "probabilidade": 0.091063
+        },
+        {
+          "rank": 36,
+          "numero": 32,
+          "score": -2.30443,
+          "probabilidade": 0.090757
+        },
+        {
+          "rank": 37,
+          "numero": 44,
+          "score": -2.3059,
+          "probabilidade": 0.090635
+        },
+        {
+          "rank": 38,
+          "numero": 27,
+          "score": -2.30903,
+          "probabilidade": 0.090378
+        },
+        {
+          "rank": 39,
+          "numero": 31,
+          "score": -2.31705,
+          "probabilidade": 0.089721
+        },
+        {
+          "rank": 40,
+          "numero": 47,
+          "score": -2.32329,
+          "probabilidade": 0.089212
+        },
+        {
+          "rank": 41,
+          "numero": 46,
+          "score": -2.32334,
+          "probabilidade": 0.089208
+        },
+        {
+          "rank": 42,
+          "numero": 38,
+          "score": -2.32556,
+          "probabilidade": 0.089028
+        },
+        {
+          "rank": 43,
+          "numero": 29,
+          "score": -2.32772,
+          "probabilidade": 0.088853
+        },
+        {
+          "rank": 44,
+          "numero": 40,
+          "score": -2.33177,
+          "probabilidade": 0.088525
+        },
+        {
+          "rank": 45,
+          "numero": 48,
+          "score": -2.3329,
+          "probabilidade": 0.088434
+        },
+        {
+          "rank": 46,
+          "numero": 43,
+          "score": -2.33312,
+          "probabilidade": 0.088417
+        },
+        {
+          "rank": 47,
+          "numero": 42,
+          "score": -2.33656,
+          "probabilidade": 0.08814
+        },
+        {
+          "rank": 48,
+          "numero": 50,
+          "score": -2.35309,
+          "probabilidade": 0.08682
+        },
+        {
+          "rank": 49,
+          "numero": 49,
+          "score": -2.35903,
+          "probabilidade": 0.086351
+        },
+        {
+          "rank": 50,
+          "numero": 26,
+          "score": -2.36152,
+          "probabilidade": 0.086155
+        },
+        {
+          "rank": 51,
+          "numero": 41,
+          "score": -2.36422,
+          "probabilidade": 0.085942
+        },
+        {
+          "rank": 52,
+          "numero": 51,
+          "score": -2.36472,
+          "probabilidade": 0.085903
+        },
+        {
+          "rank": 53,
+          "numero": 45,
+          "score": -2.37052,
+          "probabilidade": 0.085449
+        },
+        {
+          "rank": 54,
+          "numero": 54,
+          "score": -2.37984,
+          "probabilidade": 0.084723
+        },
+        {
+          "rank": 55,
+          "numero": 58,
+          "score": -2.3799,
+          "probabilidade": 0.084718
+        },
+        {
+          "rank": 56,
+          "numero": 59,
+          "score": -2.38302,
+          "probabilidade": 0.084477
+        },
+        {
+          "rank": 57,
+          "numero": 55,
+          "score": -2.39501,
+          "probabilidade": 0.083554
+        },
+        {
+          "rank": 58,
+          "numero": 52,
+          "score": -2.39824,
+          "probabilidade": 0.083307
+        },
+        {
+          "rank": 59,
+          "numero": 57,
+          "score": -2.41252,
+          "probabilidade": 0.082223
+        },
+        {
+          "rank": 60,
+          "numero": 56,
+          "score": -2.43165,
+          "probabilidade": 0.080791
+        }
+      ],
+      "fixosSugeridos": [
+        1,
+        8,
+        12,
+        33,
+        39
+      ],
+      "excluidosSugeridos": [
+        52,
+        55,
+        56,
+        57,
+        59
+      ],
+      "conclusao": "Sem ganho preditivo relevante no teste temporal (AUC ≈ 0,5 e lift ≈ 1): o histórico se comporta como sorteio uniforme para estas features. Use como apoio exploratório, não como garantia."
+    },
+    {
+      "ok": true,
+      "ms": 1836,
+      "loteria": "quina",
+      "nome": "Quina",
+      "totalNumeros": 80,
+      "dezenasSorteadas": 5,
+      "dezenasAposta": 5,
+      "totalConcursos": 7186,
+      "concursosTreino": 6636,
+      "concursosTeste": 500,
+      "inicioUtil": 50,
+      "epocasTreino": 12,
+      "epocasFinais": 18,
+      "seed": 7,
+      "pesos": [
+        0.0171,
+        0.09107,
+        0.06101,
+        0.05189,
+        -0.04391,
+        0.11443,
+        -0.17297,
+        0.15039,
+        0.00047,
+        0.01323
+      ],
+      "bias": -2.75864,
+      "features": [
+        {
+          "nome": "freq5",
+          "descricao": "Frequência nos últimos 5 concursos",
+          "peso": 0.0171
+        },
+        {
+          "nome": "freq10",
+          "descricao": "Frequência nos últimos 10 concursos",
+          "peso": 0.09107
+        },
+        {
+          "nome": "freq30",
+          "descricao": "Frequência nos últimos 30 concursos",
+          "peso": 0.06101
+        },
+        {
+          "nome": "freq100",
+          "descricao": "Frequência nos últimos 100 concursos",
+          "peso": 0.05189
+        },
+        {
+          "nome": "tendencia",
+          "descricao": "Tendência (freq5 − freq30)",
+          "peso": -0.04391
+        },
+        {
+          "nome": "atraso",
+          "descricao": "Atraso normalizado (0 = saiu no último)",
+          "peso": 0.11443
+        },
+        {
+          "nome": "ultimo",
+          "descricao": "Saiu no último concurso (0/1)",
+          "peso": -0.17297
+        },
+        {
+          "nome": "recentes2",
+          "descricao": "Presença nos últimos 2 concursos",
+          "peso": 0.15039
+        },
+        {
+          "nome": "freqGeral",
+          "descricao": "Frequência histórica normalizada",
+          "peso": 0.00047
+        },
+        {
+          "nome": "posicao",
+          "descricao": "Posição da dezena no intervalo (0..1)",
+          "peso": 0.01323
+        }
+      ],
+      "avaliacao": {
+        "concursosTeste": 500,
+        "concursoInicioTeste": 6687,
+        "concursoFimTeste": 7186,
+        "topD": 5,
+        "exclusaoX": 16,
+        "perceptron": {
+          "mediaAcertosTopD": 0.276,
+          "esperadoTopD": 0.3125,
+          "liftTopD": 0.8832,
+          "mediaAcertosExcluidos": 0.98,
+          "esperadoExcluidos": 1,
+          "taxaExclusaoCorreta": 0.93875,
+          "auc": 0.49701866666666683,
+          "brier": 0.05860296878870559
+        },
+        "freq30": {
+          "mediaAcertosTopD": 0.296,
+          "esperadoTopD": 0.3125,
+          "liftTopD": 0.9472,
+          "mediaAcertosExcluidos": 0.972,
+          "esperadoExcluidos": 1,
+          "taxaExclusaoCorreta": 0.93925,
+          "auc": 0.4999440000000004,
+          "brier": 0
+        },
+        "aleatorio": {
+          "mediaAcertosTopD": 0.3125,
+          "mediaAcertosExcluidos": 1,
+          "taxaExclusaoCorreta": 0.9375,
+          "auc": 0.5
+        },
+        "liftVsAleatorioTopD": 0.8832,
+        "liftVsAleatorioExclusao": 0.98,
+        "ganhoExclusaoPct": 0.12,
+        "ganhoAucVsFreq30": -0.0029
+      },
+      "proximoConcurso": 7187,
+      "ranking": [
+        {
+          "rank": 1,
+          "numero": 73,
+          "score": -2.6316,
+          "probabilidade": 0.067132
+        },
+        {
+          "rank": 2,
+          "numero": 38,
+          "score": -2.63643,
+          "probabilidade": 0.066831
+        },
+        {
+          "rank": 3,
+          "numero": 76,
+          "score": -2.6416,
+          "probabilidade": 0.066509
+        },
+        {
+          "rank": 4,
+          "numero": 56,
+          "score": -2.64589,
+          "probabilidade": 0.066243
+        },
+        {
+          "rank": 5,
+          "numero": 70,
+          "score": -2.64678,
+          "probabilidade": 0.066188
+        },
+        {
+          "rank": 6,
+          "numero": 78,
+          "score": -2.65438,
+          "probabilidade": 0.065719
+        },
+        {
+          "rank": 7,
+          "numero": 66,
+          "score": -2.65535,
+          "probabilidade": 0.06566
+        },
+        {
+          "rank": 8,
+          "numero": 32,
+          "score": -2.65574,
+          "probabilidade": 0.065636
+        },
+        {
+          "rank": 9,
+          "numero": 18,
+          "score": -2.65615,
+          "probabilidade": 0.065611
+        },
+        {
+          "rank": 10,
+          "numero": 10,
+          "score": -2.65662,
+          "probabilidade": 0.065582
+        },
+        {
+          "rank": 11,
+          "numero": 75,
+          "score": -2.65998,
+          "probabilidade": 0.065376
+        },
+        {
+          "rank": 12,
+          "numero": 21,
+          "score": -2.66341,
+          "probabilidade": 0.065167
+        },
+        {
+          "rank": 13,
+          "numero": 13,
+          "score": -2.66527,
+          "probabilidade": 0.065054
+        },
+        {
+          "rank": 14,
+          "numero": 52,
+          "score": -2.67018,
+          "probabilidade": 0.064756
+        },
+        {
+          "rank": 15,
+          "numero": 64,
+          "score": -2.67046,
+          "probabilidade": 0.064739
+        },
+        {
+          "rank": 16,
+          "numero": 60,
+          "score": -2.67644,
+          "probabilidade": 0.064378
+        },
+        {
+          "rank": 17,
+          "numero": 51,
+          "score": -2.67678,
+          "probabilidade": 0.064357
+        },
+        {
+          "rank": 18,
+          "numero": 43,
+          "score": -2.68162,
+          "probabilidade": 0.064067
+        },
+        {
+          "rank": 19,
+          "numero": 8,
+          "score": -2.68265,
+          "probabilidade": 0.064005
+        },
+        {
+          "rank": 20,
+          "numero": 12,
+          "score": -2.68552,
+          "probabilidade": 0.063834
+        },
+        {
+          "rank": 21,
+          "numero": 62,
+          "score": -2.68742,
+          "probabilidade": 0.06372
+        },
+        {
+          "rank": 22,
+          "numero": 46,
+          "score": -2.69058,
+          "probabilidade": 0.063532
+        },
+        {
+          "rank": 23,
+          "numero": 58,
+          "score": -2.6909,
+          "probabilidade": 0.063513
+        },
+        {
+          "rank": 24,
+          "numero": 55,
+          "score": -2.69136,
+          "probabilidade": 0.063485
+        },
+        {
+          "rank": 25,
+          "numero": 47,
+          "score": -2.6917,
+          "probabilidade": 0.063465
+        },
+        {
+          "rank": 26,
+          "numero": 65,
+          "score": -2.69249,
+          "probabilidade": 0.063418
+        },
+        {
+          "rank": 27,
+          "numero": 77,
+          "score": -2.69277,
+          "probabilidade": 0.063401
+        },
+        {
+          "rank": 28,
+          "numero": 67,
+          "score": -2.69466,
+          "probabilidade": 0.063289
+        },
+        {
+          "rank": 29,
+          "numero": 57,
+          "score": -2.69819,
+          "probabilidade": 0.063081
+        },
+        {
+          "rank": 30,
+          "numero": 80,
+          "score": -2.69883,
+          "probabilidade": 0.063043
+        },
+        {
+          "rank": 31,
+          "numero": 61,
+          "score": -2.69976,
+          "probabilidade": 0.062987
+        },
+        {
+          "rank": 32,
+          "numero": 20,
+          "score": -2.70008,
+          "probabilidade": 0.062969
+        },
+        {
+          "rank": 33,
+          "numero": 9,
+          "score": -2.7007,
+          "probabilidade": 0.062932
+        },
+        {
+          "rank": 34,
+          "numero": 53,
+          "score": -2.70162,
+          "probabilidade": 0.062878
+        },
+        {
+          "rank": 35,
+          "numero": 44,
+          "score": -2.70187,
+          "probabilidade": 0.062863
+        },
+        {
+          "rank": 36,
+          "numero": 69,
+          "score": -2.70339,
+          "probabilidade": 0.062774
+        },
+        {
+          "rank": 37,
+          "numero": 59,
+          "score": -2.70455,
+          "probabilidade": 0.062705
+        },
+        {
+          "rank": 38,
+          "numero": 48,
+          "score": -2.70519,
+          "probabilidade": 0.062668
+        },
+        {
+          "rank": 39,
+          "numero": 25,
+          "score": -2.70666,
+          "probabilidade": 0.062582
+        },
+        {
+          "rank": 40,
+          "numero": 19,
+          "score": -2.70676,
+          "probabilidade": 0.062576
+        },
+        {
+          "rank": 41,
+          "numero": 17,
+          "score": -2.70865,
+          "probabilidade": 0.062465
+        },
+        {
+          "rank": 42,
+          "numero": 68,
+          "score": -2.70866,
+          "probabilidade": 0.062464
+        },
+        {
+          "rank": 43,
+          "numero": 49,
+          "score": -2.71132,
+          "probabilidade": 0.062308
+        },
+        {
+          "rank": 44,
+          "numero": 30,
+          "score": -2.71278,
+          "probabilidade": 0.062224
+        },
+        {
+          "rank": 45,
+          "numero": 26,
+          "score": -2.71288,
+          "probabilidade": 0.062218
+        },
+        {
+          "rank": 46,
+          "numero": 54,
+          "score": -2.7129,
+          "probabilidade": 0.062217
+        },
+        {
+          "rank": 47,
+          "numero": 71,
+          "score": -2.71357,
+          "probabilidade": 0.062178
+        },
+        {
+          "rank": 48,
+          "numero": 50,
+          "score": -2.71359,
+          "probabilidade": 0.062176
+        },
+        {
+          "rank": 49,
+          "numero": 33,
+          "score": -2.7136,
+          "probabilidade": 0.062175
+        },
+        {
+          "rank": 50,
+          "numero": 74,
+          "score": -2.71396,
+          "probabilidade": 0.062155
+        },
+        {
+          "rank": 51,
+          "numero": 63,
+          "score": -2.71407,
+          "probabilidade": 0.062148
+        },
+        {
+          "rank": 52,
+          "numero": 45,
+          "score": -2.71415,
+          "probabilidade": 0.062144
+        },
+        {
+          "rank": 53,
+          "numero": 29,
+          "score": -2.71429,
+          "probabilidade": 0.062135
+        },
+        {
+          "rank": 54,
+          "numero": 79,
+          "score": -2.71503,
+          "probabilidade": 0.062092
+        },
+        {
+          "rank": 55,
+          "numero": 11,
+          "score": -2.71531,
+          "probabilidade": 0.062076
+        },
+        {
+          "rank": 56,
+          "numero": 28,
+          "score": -2.71531,
+          "probabilidade": 0.062076
+        },
+        {
+          "rank": 57,
+          "numero": 7,
+          "score": -2.71542,
+          "probabilidade": 0.06207
+        },
+        {
+          "rank": 58,
+          "numero": 35,
+          "score": -2.71558,
+          "probabilidade": 0.06206
+        },
+        {
+          "rank": 59,
+          "numero": 34,
+          "score": -2.71625,
+          "probabilidade": 0.062021
+        },
+        {
+          "rank": 60,
+          "numero": 31,
+          "score": -2.71705,
+          "probabilidade": 0.061975
+        },
+        {
+          "rank": 61,
+          "numero": 16,
+          "score": -2.71841,
+          "probabilidade": 0.061896
+        },
+        {
+          "rank": 62,
+          "numero": 5,
+          "score": -2.71989,
+          "probabilidade": 0.06181
+        },
+        {
+          "rank": 63,
+          "numero": 4,
+          "score": -2.72049,
+          "probabilidade": 0.061775
+        },
+        {
+          "rank": 64,
+          "numero": 1,
+          "score": -2.72173,
+          "probabilidade": 0.061703
+        },
+        {
+          "rank": 65,
+          "numero": 37,
+          "score": -2.72464,
+          "probabilidade": 0.061535
+        },
+        {
+          "rank": 66,
+          "numero": 14,
+          "score": -2.72486,
+          "probabilidade": 0.061522
+        },
+        {
+          "rank": 67,
+          "numero": 15,
+          "score": -2.72837,
+          "probabilidade": 0.06132
+        },
+        {
+          "rank": 68,
+          "numero": 40,
+          "score": -2.73084,
+          "probabilidade": 0.061178
+        },
+        {
+          "rank": 69,
+          "numero": 27,
+          "score": -2.73427,
+          "probabilidade": 0.060981
+        },
+        {
+          "rank": 70,
+          "numero": 36,
+          "score": -2.73432,
+          "probabilidade": 0.060978
+        },
+        {
+          "rank": 71,
+          "numero": 2,
+          "score": -2.73596,
+          "probabilidade": 0.060885
+        },
+        {
+          "rank": 72,
+          "numero": 42,
+          "score": -2.73629,
+          "probabilidade": 0.060865
+        },
+        {
+          "rank": 73,
+          "numero": 24,
+          "score": -2.73806,
+          "probabilidade": 0.060765
+        },
+        {
+          "rank": 74,
+          "numero": 6,
+          "score": -2.73878,
+          "probabilidade": 0.060723
+        },
+        {
+          "rank": 75,
+          "numero": 3,
+          "score": -2.74141,
+          "probabilidade": 0.060574
+        },
+        {
+          "rank": 76,
+          "numero": 23,
+          "score": -2.81156,
+          "probabilidade": 0.056702
+        },
+        {
+          "rank": 77,
+          "numero": 72,
+          "score": -2.83259,
+          "probabilidade": 0.055589
+        },
+        {
+          "rank": 78,
+          "numero": 41,
+          "score": -2.83532,
+          "probabilidade": 0.055445
+        },
+        {
+          "rank": 79,
+          "numero": 39,
+          "score": -2.83721,
+          "probabilidade": 0.055346
+        },
+        {
+          "rank": 80,
+          "numero": 22,
+          "score": -2.842,
+          "probabilidade": 0.055096
+        }
+      ],
+      "fixosSugeridos": [
+        38,
+        56,
+        70,
+        73,
+        76
+      ],
+      "excluidosSugeridos": [
+        22,
+        23,
+        39,
+        41,
+        72
+      ],
+      "conclusao": "Ganho pequeno ou misto no teste temporal; o modelo é exploratório e não substitui a garantia matemática do fechamento."
+    },
+    {
+      "ok": true,
+      "ms": 512,
+      "loteria": "duplasena",
+      "nome": "Dupla Sena",
+      "totalNumeros": 50,
+      "dezenasSorteadas": 6,
+      "dezenasAposta": 6,
+      "totalConcursos": 3053,
+      "concursosTreino": 2503,
+      "concursosTeste": 500,
+      "inicioUtil": 50,
+      "epocasTreino": 12,
+      "epocasFinais": 18,
+      "seed": 7,
+      "pesos": [
+        0.00615,
+        -0.28762,
+        -0.06218,
+        0.05698,
+        0.06833,
+        0.00104,
+        0.04343,
+        0.01006,
+        0.01856,
+        0.12454
+      ],
+      "bias": -1.99651,
+      "features": [
+        {
+          "nome": "freq5",
+          "descricao": "Frequência nos últimos 5 concursos",
+          "peso": 0.00615
+        },
+        {
+          "nome": "freq10",
+          "descricao": "Frequência nos últimos 10 concursos",
+          "peso": -0.28762
+        },
+        {
+          "nome": "freq30",
+          "descricao": "Frequência nos últimos 30 concursos",
+          "peso": -0.06218
+        },
+        {
+          "nome": "freq100",
+          "descricao": "Frequência nos últimos 100 concursos",
+          "peso": 0.05698
+        },
+        {
+          "nome": "tendencia",
+          "descricao": "Tendência (freq5 − freq30)",
+          "peso": 0.06833
+        },
+        {
+          "nome": "atraso",
+          "descricao": "Atraso normalizado (0 = saiu no último)",
+          "peso": 0.00104
+        },
+        {
+          "nome": "ultimo",
+          "descricao": "Saiu no último concurso (0/1)",
+          "peso": 0.04343
+        },
+        {
+          "nome": "recentes2",
+          "descricao": "Presença nos últimos 2 concursos",
+          "peso": 0.01006
+        },
+        {
+          "nome": "freqGeral",
+          "descricao": "Frequência histórica normalizada",
+          "peso": 0.01856
+        },
+        {
+          "nome": "posicao",
+          "descricao": "Posição da dezena no intervalo (0..1)",
+          "peso": 0.12454
+        }
+      ],
+      "avaliacao": {
+        "concursosTeste": 500,
+        "concursoInicioTeste": 2545,
+        "concursoFimTeste": 3044,
+        "topD": 6,
+        "exclusaoX": 10,
+        "perceptron": {
+          "mediaAcertosTopD": 0.7,
+          "esperadoTopD": 0.72,
+          "liftTopD": 0.9722,
+          "mediaAcertosExcluidos": 1.208,
+          "esperadoExcluidos": 1.2,
+          "taxaExclusaoCorreta": 0.8792,
+          "auc": 0.4964469696969703,
+          "brier": 0.10563643641441699
+        },
+        "freq30": {
+          "mediaAcertosTopD": 0.752,
+          "esperadoTopD": 0.72,
+          "liftTopD": 1.0444,
+          "mediaAcertosExcluidos": 1.192,
+          "esperadoExcluidos": 1.2,
+          "taxaExclusaoCorreta": 0.8808,
+          "auc": 0.5013295454545454,
+          "brier": 0
+        },
+        "aleatorio": {
+          "mediaAcertosTopD": 0.72,
+          "mediaAcertosExcluidos": 1.2,
+          "taxaExclusaoCorreta": 0.88,
+          "auc": 0.5
+        },
+        "liftVsAleatorioTopD": 0.9722,
+        "liftVsAleatorioExclusao": 1.0067,
+        "ganhoExclusaoPct": -0.08,
+        "ganhoAucVsFreq30": -0.0049
+      },
+      "proximoConcurso": 3045,
+      "ranking": [
+        {
+          "rank": 1,
+          "numero": 48,
+          "score": -1.85942,
+          "probabilidade": 0.134771
+        },
+        {
+          "rank": 2,
+          "numero": 50,
+          "score": -1.87778,
+          "probabilidade": 0.132644
+        },
+        {
+          "rank": 3,
+          "numero": 47,
+          "score": -1.88298,
+          "probabilidade": 0.132047
+        },
+        {
+          "rank": 4,
+          "numero": 35,
+          "score": -1.88446,
+          "probabilidade": 0.131877
+        },
+        {
+          "rank": 5,
+          "numero": 49,
+          "score": -1.8954,
+          "probabilidade": 0.13063
+        },
+        {
+          "rank": 6,
+          "numero": 46,
+          "score": -1.89749,
+          "probabilidade": 0.130393
+        },
+        {
+          "rank": 7,
+          "numero": 41,
+          "score": -1.8979,
+          "probabilidade": 0.130347
+        },
+        {
+          "rank": 8,
+          "numero": 38,
+          "score": -1.90173,
+          "probabilidade": 0.129912
+        },
+        {
+          "rank": 9,
+          "numero": 39,
+          "score": -1.90862,
+          "probabilidade": 0.129136
+        },
+        {
+          "rank": 10,
+          "numero": 37,
+          "score": -1.91389,
+          "probabilidade": 0.128544
+        },
+        {
+          "rank": 11,
+          "numero": 36,
+          "score": -1.92082,
+          "probabilidade": 0.127771
+        },
+        {
+          "rank": 12,
+          "numero": 30,
+          "score": -1.92307,
+          "probabilidade": 0.127519
+        },
+        {
+          "rank": 13,
+          "numero": 44,
+          "score": -1.9244,
+          "probabilidade": 0.127372
+        },
+        {
+          "rank": 14,
+          "numero": 45,
+          "score": -1.92796,
+          "probabilidade": 0.126977
+        },
+        {
+          "rank": 15,
+          "numero": 31,
+          "score": -1.93033,
+          "probabilidade": 0.126714
+        },
+        {
+          "rank": 16,
+          "numero": 19,
+          "score": -1.93445,
+          "probabilidade": 0.126259
+        },
+        {
+          "rank": 17,
+          "numero": 32,
+          "score": -1.93668,
+          "probabilidade": 0.126013
+        },
+        {
+          "rank": 18,
+          "numero": 34,
+          "score": -1.93826,
+          "probabilidade": 0.12584
+        },
+        {
+          "rank": 19,
+          "numero": 42,
+          "score": -1.94732,
+          "probabilidade": 0.124845
+        },
+        {
+          "rank": 20,
+          "numero": 33,
+          "score": -1.94999,
+          "probabilidade": 0.124554
+        },
+        {
+          "rank": 21,
+          "numero": 24,
+          "score": -1.95098,
+          "probabilidade": 0.124446
+        },
+        {
+          "rank": 22,
+          "numero": 17,
+          "score": -1.95308,
+          "probabilidade": 0.124218
+        },
+        {
+          "rank": 23,
+          "numero": 22,
+          "score": -1.95403,
+          "probabilidade": 0.124114
+        },
+        {
+          "rank": 24,
+          "numero": 14,
+          "score": -1.95932,
+          "probabilidade": 0.123541
+        },
+        {
+          "rank": 25,
+          "numero": 25,
+          "score": -1.96103,
+          "probabilidade": 0.123356
+        },
+        {
+          "rank": 26,
+          "numero": 27,
+          "score": -1.96325,
+          "probabilidade": 0.123115
+        },
+        {
+          "rank": 27,
+          "numero": 29,
+          "score": -1.96516,
+          "probabilidade": 0.12291
+        },
+        {
+          "rank": 28,
+          "numero": 26,
+          "score": -1.9656,
+          "probabilidade": 0.122862
+        },
+        {
+          "rank": 29,
+          "numero": 21,
+          "score": -1.96724,
+          "probabilidade": 0.122685
+        },
+        {
+          "rank": 30,
+          "numero": 9,
+          "score": -1.97462,
+          "probabilidade": 0.121893
+        },
+        {
+          "rank": 31,
+          "numero": 11,
+          "score": -1.9756,
+          "probabilidade": 0.121789
+        },
+        {
+          "rank": 32,
+          "numero": 23,
+          "score": -1.97569,
+          "probabilidade": 0.121779
+        },
+        {
+          "rank": 33,
+          "numero": 12,
+          "score": -1.97647,
+          "probabilidade": 0.121695
+        },
+        {
+          "rank": 34,
+          "numero": 6,
+          "score": -1.97796,
+          "probabilidade": 0.121536
+        },
+        {
+          "rank": 35,
+          "numero": 2,
+          "score": -1.97904,
+          "probabilidade": 0.121422
+        },
+        {
+          "rank": 36,
+          "numero": 43,
+          "score": -1.97939,
+          "probabilidade": 0.121384
+        },
+        {
+          "rank": 37,
+          "numero": 20,
+          "score": -1.98192,
+          "probabilidade": 0.121114
+        },
+        {
+          "rank": 38,
+          "numero": 40,
+          "score": -1.98266,
+          "probabilidade": 0.121036
+        },
+        {
+          "rank": 39,
+          "numero": 13,
+          "score": -1.99558,
+          "probabilidade": 0.119668
+        },
+        {
+          "rank": 40,
+          "numero": 18,
+          "score": -1.99658,
+          "probabilidade": 0.119562
+        },
+        {
+          "rank": 41,
+          "numero": 7,
+          "score": -1.99757,
+          "probabilidade": 0.119459
+        },
+        {
+          "rank": 42,
+          "numero": 16,
+          "score": -2.00123,
+          "probabilidade": 0.119073
+        },
+        {
+          "rank": 43,
+          "numero": 15,
+          "score": -2.0028,
+          "probabilidade": 0.118909
+        },
+        {
+          "rank": 44,
+          "numero": 8,
+          "score": -2.01441,
+          "probabilidade": 0.117699
+        },
+        {
+          "rank": 45,
+          "numero": 28,
+          "score": -2.02384,
+          "probabilidade": 0.116723
+        },
+        {
+          "rank": 46,
+          "numero": 1,
+          "score": -2.04002,
+          "probabilidade": 0.115065
+        },
+        {
+          "rank": 47,
+          "numero": 4,
+          "score": -2.04025,
+          "probabilidade": 0.115042
+        },
+        {
+          "rank": 48,
+          "numero": 3,
+          "score": -2.04835,
+          "probabilidade": 0.11422
+        },
+        {
+          "rank": 49,
+          "numero": 10,
+          "score": -2.06547,
+          "probabilidade": 0.112499
+        },
+        {
+          "rank": 50,
+          "numero": 5,
+          "score": -2.07068,
+          "probabilidade": 0.111979
+        }
+      ],
+      "fixosSugeridos": [
+        35,
+        47,
+        48,
+        49,
+        50
+      ],
+      "excluidosSugeridos": [
+        1,
+        3,
+        4,
+        5,
+        10
+      ],
+      "conclusao": "Sem ganho preditivo relevante no teste temporal (AUC ≈ 0,5 e lift ≈ 1): o histórico se comporta como sorteio uniforme para estas features. Use como apoio exploratório, não como garantia."
+    },
+    {
+      "ok": true,
+      "ms": 986,
+      "loteria": "lotomania",
+      "nome": "Lotomania",
+      "totalNumeros": 100,
+      "dezenasSorteadas": 20,
+      "dezenasAposta": 50,
+      "totalConcursos": 3011,
+      "concursosTreino": 2461,
+      "concursosTeste": 500,
+      "inicioUtil": 50,
+      "epocasTreino": 12,
+      "epocasFinais": 18,
+      "seed": 7,
+      "pesos": [
+        -0.10004,
+        -0.00316,
+        0.0069,
+        0.38304,
+        -0.10694,
+        -1.09306,
+        -0.14469,
+        0.01253,
+        1.09718,
+        -0.08969
+      ],
+      "bias": -1.491,
+      "features": [
+        {
+          "nome": "freq5",
+          "descricao": "Frequência nos últimos 5 concursos",
+          "peso": -0.10004
+        },
+        {
+          "nome": "freq10",
+          "descricao": "Frequência nos últimos 10 concursos",
+          "peso": -0.00316
+        },
+        {
+          "nome": "freq30",
+          "descricao": "Frequência nos últimos 30 concursos",
+          "peso": 0.0069
+        },
+        {
+          "nome": "freq100",
+          "descricao": "Frequência nos últimos 100 concursos",
+          "peso": 0.38304
+        },
+        {
+          "nome": "tendencia",
+          "descricao": "Tendência (freq5 − freq30)",
+          "peso": -0.10694
+        },
+        {
+          "nome": "atraso",
+          "descricao": "Atraso normalizado (0 = saiu no último)",
+          "peso": -1.09306
+        },
+        {
+          "nome": "ultimo",
+          "descricao": "Saiu no último concurso (0/1)",
+          "peso": -0.14469
+        },
+        {
+          "nome": "recentes2",
+          "descricao": "Presença nos últimos 2 concursos",
+          "peso": 0.01253
+        },
+        {
+          "nome": "freqGeral",
+          "descricao": "Frequência histórica normalizada",
+          "peso": 1.09718
+        },
+        {
+          "nome": "posicao",
+          "descricao": "Posição da dezena no intervalo (0..1)",
+          "peso": -0.08969
+        }
+      ],
+      "avaliacao": {
+        "concursosTeste": 500,
+        "concursoInicioTeste": 2512,
+        "concursoFimTeste": 3011,
+        "topD": 50,
+        "exclusaoX": 20,
+        "perceptron": {
+          "mediaAcertosTopD": 10.05,
+          "esperadoTopD": 10,
+          "liftTopD": 1.005,
+          "mediaAcertosExcluidos": 3.746,
+          "esperadoExcluidos": 4,
+          "taxaExclusaoCorreta": 0.8127,
+          "auc": 0.5066136602501623,
+          "brier": 0.15865182449582302
+        },
+        "freq30": {
+          "mediaAcertosTopD": 10.112,
+          "esperadoTopD": 10,
+          "liftTopD": 1.0112,
+          "mediaAcertosExcluidos": 3.636,
+          "esperadoExcluidos": 4,
+          "taxaExclusaoCorreta": 0.8182,
+          "auc": 0.5126366288986353,
+          "brier": 0
+        },
+        "aleatorio": {
+          "mediaAcertosTopD": 10,
+          "mediaAcertosExcluidos": 4,
+          "taxaExclusaoCorreta": 0.8,
+          "auc": 0.5
+        },
+        "liftVsAleatorioTopD": 1.005,
+        "liftVsAleatorioExclusao": 0.9365,
+        "ganhoExclusaoPct": 1.27,
+        "ganhoAucVsFreq30": -0.006
+      },
+      "proximoConcurso": 3012,
+      "ranking": [
+        {
+          "rank": 1,
+          "numero": 26,
+          "score": -1.226,
+          "probabilidade": 0.226883
+        },
+        {
+          "rank": 2,
+          "numero": 6,
+          "score": -1.23592,
+          "probabilidade": 0.225146
+        },
+        {
+          "rank": 3,
+          "numero": 85,
+          "score": -1.24794,
+          "probabilidade": 0.223058
+        },
+        {
+          "rank": 4,
+          "numero": 4,
+          "score": -1.25061,
+          "probabilidade": 0.222594
+        },
+        {
+          "rank": 5,
+          "numero": 11,
+          "score": -1.25229,
+          "probabilidade": 0.222303
+        },
+        {
+          "rank": 6,
+          "numero": 8,
+          "score": -1.25905,
+          "probabilidade": 0.221137
+        },
+        {
+          "rank": 7,
+          "numero": 74,
+          "score": -1.26179,
+          "probabilidade": 0.220666
+        },
+        {
+          "rank": 8,
+          "numero": 91,
+          "score": -1.2638,
+          "probabilidade": 0.22032
+        },
+        {
+          "rank": 9,
+          "numero": 12,
+          "score": -1.26453,
+          "probabilidade": 0.220195
+        },
+        {
+          "rank": 10,
+          "numero": 10,
+          "score": -1.26694,
+          "probabilidade": 0.219782
+        },
+        {
+          "rank": 11,
+          "numero": 20,
+          "score": -1.26858,
+          "probabilidade": 0.2195
+        },
+        {
+          "rank": 12,
+          "numero": 28,
+          "score": -1.2694,
+          "probabilidade": 0.219359
+        },
+        {
+          "rank": 13,
+          "numero": 51,
+          "score": -1.28097,
+          "probabilidade": 0.217385
+        },
+        {
+          "rank": 14,
+          "numero": 19,
+          "score": -1.28362,
+          "probabilidade": 0.216935
+        },
+        {
+          "rank": 15,
+          "numero": 9,
+          "score": -1.28888,
+          "probabilidade": 0.216043
+        },
+        {
+          "rank": 16,
+          "numero": 37,
+          "score": -1.28932,
+          "probabilidade": 0.215968
+        },
+        {
+          "rank": 17,
+          "numero": 29,
+          "score": -1.29034,
+          "probabilidade": 0.215795
+        },
+        {
+          "rank": 18,
+          "numero": 21,
+          "score": -1.29395,
+          "probabilidade": 0.215184
+        },
+        {
+          "rank": 19,
+          "numero": 5,
+          "score": -1.29409,
+          "probabilidade": 0.215162
+        },
+        {
+          "rank": 20,
+          "numero": 84,
+          "score": -1.29495,
+          "probabilidade": 0.215016
+        },
+        {
+          "rank": 21,
+          "numero": 50,
+          "score": -1.2974,
+          "probabilidade": 0.214603
+        },
+        {
+          "rank": 22,
+          "numero": 30,
+          "score": -1.29752,
+          "probabilidade": 0.214582
+        },
+        {
+          "rank": 23,
+          "numero": 32,
+          "score": -1.30838,
+          "probabilidade": 0.212758
+        },
+        {
+          "rank": 24,
+          "numero": 16,
+          "score": -1.30874,
+          "probabilidade": 0.212698
+        },
+        {
+          "rank": 25,
+          "numero": 2,
+          "score": -1.30974,
+          "probabilidade": 0.21253
+        },
+        {
+          "rank": 26,
+          "numero": 1,
+          "score": -1.31004,
+          "probabilidade": 0.21248
+        },
+        {
+          "rank": 27,
+          "numero": 72,
+          "score": -1.31944,
+          "probabilidade": 0.210911
+        },
+        {
+          "rank": 28,
+          "numero": 38,
+          "score": -1.32045,
+          "probabilidade": 0.210744
+        },
+        {
+          "rank": 29,
+          "numero": 79,
+          "score": -1.32196,
+          "probabilidade": 0.210493
+        },
+        {
+          "rank": 30,
+          "numero": 65,
+          "score": -1.32243,
+          "probabilidade": 0.210414
+        },
+        {
+          "rank": 31,
+          "numero": 66,
+          "score": -1.32371,
+          "probabilidade": 0.210201
+        },
+        {
+          "rank": 32,
+          "numero": 15,
+          "score": -1.32378,
+          "probabilidade": 0.21019
+        },
+        {
+          "rank": 33,
+          "numero": 39,
+          "score": -1.33279,
+          "probabilidade": 0.208698
+        },
+        {
+          "rank": 34,
+          "numero": 22,
+          "score": -1.33297,
+          "probabilidade": 0.208669
+        },
+        {
+          "rank": 35,
+          "numero": 17,
+          "score": -1.33492,
+          "probabilidade": 0.208346
+        },
+        {
+          "rank": 36,
+          "numero": 13,
+          "score": -1.33998,
+          "probabilidade": 0.207513
+        },
+        {
+          "rank": 37,
+          "numero": 35,
+          "score": -1.34212,
+          "probabilidade": 0.207162
+        },
+        {
+          "rank": 38,
+          "numero": 70,
+          "score": -1.34266,
+          "probabilidade": 0.207073
+        },
+        {
+          "rank": 39,
+          "numero": 89,
+          "score": -1.34533,
+          "probabilidade": 0.206636
+        },
+        {
+          "rank": 40,
+          "numero": 69,
+          "score": -1.34586,
+          "probabilidade": 0.206548
+        },
+        {
+          "rank": 41,
+          "numero": 40,
+          "score": -1.34714,
+          "probabilidade": 0.206339
+        },
+        {
+          "rank": 42,
+          "numero": 3,
+          "score": -1.35022,
+          "probabilidade": 0.205835
+        },
+        {
+          "rank": 43,
+          "numero": 56,
+          "score": -1.35252,
+          "probabilidade": 0.205458
+        },
+        {
+          "rank": 44,
+          "numero": 68,
+          "score": -1.35613,
+          "probabilidade": 0.20487
+        },
+        {
+          "rank": 45,
+          "numero": 46,
+          "score": -1.35755,
+          "probabilidade": 0.204638
+        },
+        {
+          "rank": 46,
+          "numero": 45,
+          "score": -1.36163,
+          "probabilidade": 0.203976
+        },
+        {
+          "rank": 47,
+          "numero": 61,
+          "score": -1.36172,
+          "probabilidade": 0.203961
+        },
+        {
+          "rank": 48,
+          "numero": 49,
+          "score": -1.36181,
+          "probabilidade": 0.203947
+        },
+        {
+          "rank": 49,
+          "numero": 78,
+          "score": -1.36202,
+          "probabilidade": 0.203912
+        },
+        {
+          "rank": 50,
+          "numero": 90,
+          "score": -1.3635,
+          "probabilidade": 0.203672
+        },
+        {
+          "rank": 51,
+          "numero": 58,
+          "score": -1.365,
+          "probabilidade": 0.203429
+        },
+        {
+          "rank": 52,
+          "numero": 99,
+          "score": -1.3665,
+          "probabilidade": 0.203186
+        },
+        {
+          "rank": 53,
+          "numero": 43,
+          "score": -1.36995,
+          "probabilidade": 0.202628
+        },
+        {
+          "rank": 54,
+          "numero": 81,
+          "score": -1.37114,
+          "probabilidade": 0.202436
+        },
+        {
+          "rank": 55,
+          "numero": 59,
+          "score": -1.37158,
+          "probabilidade": 0.202364
+        },
+        {
+          "rank": 56,
+          "numero": 80,
+          "score": -1.37392,
+          "probabilidade": 0.201988
+        },
+        {
+          "rank": 57,
+          "numero": 62,
+          "score": -1.37846,
+          "probabilidade": 0.201257
+        },
+        {
+          "rank": 58,
+          "numero": 83,
+          "score": -1.38144,
+          "probabilidade": 0.200778
+        },
+        {
+          "rank": 59,
+          "numero": 75,
+          "score": -1.38387,
+          "probabilidade": 0.200388
+        },
+        {
+          "rank": 60,
+          "numero": 7,
+          "score": -1.38739,
+          "probabilidade": 0.199825
+        },
+        {
+          "rank": 61,
+          "numero": 86,
+          "score": -1.38745,
+          "probabilidade": 0.199816
+        },
+        {
+          "rank": 62,
+          "numero": 67,
+          "score": -1.38772,
+          "probabilidade": 0.199772
+        },
+        {
+          "rank": 63,
+          "numero": 48,
+          "score": -1.38806,
+          "probabilidade": 0.199718
+        },
+        {
+          "rank": 64,
+          "numero": 92,
+          "score": -1.38999,
+          "probabilidade": 0.199409
+        },
+        {
+          "rank": 65,
+          "numero": 82,
+          "score": -1.39101,
+          "probabilidade": 0.199247
+        },
+        {
+          "rank": 66,
+          "numero": 36,
+          "score": -1.39339,
+          "probabilidade": 0.198867
+        },
+        {
+          "rank": 67,
+          "numero": 18,
+          "score": -1.39413,
+          "probabilidade": 0.198749
+        },
+        {
+          "rank": 68,
+          "numero": 52,
+          "score": -1.39516,
+          "probabilidade": 0.198586
+        },
+        {
+          "rank": 69,
+          "numero": 25,
+          "score": -1.39554,
+          "probabilidade": 0.198525
+        },
+        {
+          "rank": 70,
+          "numero": 23,
+          "score": -1.3998,
+          "probabilidade": 0.197849
+        },
+        {
+          "rank": 71,
+          "numero": 77,
+          "score": -1.40713,
+          "probabilidade": 0.196686
+        },
+        {
+          "rank": 72,
+          "numero": 41,
+          "score": -1.40879,
+          "probabilidade": 0.196425
+        },
+        {
+          "rank": 73,
+          "numero": 44,
+          "score": -1.41066,
+          "probabilidade": 0.19613
+        },
+        {
+          "rank": 74,
+          "numero": 42,
+          "score": -1.41315,
+          "probabilidade": 0.195738
+        },
+        {
+          "rank": 75,
+          "numero": 14,
+          "score": -1.41417,
+          "probabilidade": 0.195578
+        },
+        {
+          "rank": 76,
+          "numero": 88,
+          "score": -1.41999,
+          "probabilidade": 0.194663
+        },
+        {
+          "rank": 77,
+          "numero": 97,
+          "score": -1.42035,
+          "probabilidade": 0.194606
+        },
+        {
+          "rank": 78,
+          "numero": 98,
+          "score": -1.43517,
+          "probabilidade": 0.192294
+        },
+        {
+          "rank": 79,
+          "numero": 71,
+          "score": -1.43813,
+          "probabilidade": 0.191835
+        },
+        {
+          "rank": 80,
+          "numero": 64,
+          "score": -1.44103,
+          "probabilidade": 0.191386
+        },
+        {
+          "rank": 81,
+          "numero": 53,
+          "score": -1.4434,
+          "probabilidade": 0.191019
+        },
+        {
+          "rank": 82,
+          "numero": 73,
+          "score": -1.44386,
+          "probabilidade": 0.190948
+        },
+        {
+          "rank": 83,
+          "numero": 87,
+          "score": -1.44788,
+          "probabilidade": 0.190329
+        },
+        {
+          "rank": 84,
+          "numero": 24,
+          "score": -1.44865,
+          "probabilidade": 0.19021
+        },
+        {
+          "rank": 85,
+          "numero": 60,
+          "score": -1.45165,
+          "probabilidade": 0.189747
+        },
+        {
+          "rank": 86,
+          "numero": 34,
+          "score": -1.45221,
+          "probabilidade": 0.189662
+        },
+        {
+          "rank": 87,
+          "numero": 54,
+          "score": -1.45841,
+          "probabilidade": 0.18871
+        },
+        {
+          "rank": 88,
+          "numero": 93,
+          "score": -1.4628,
+          "probabilidade": 0.188039
+        },
+        {
+          "rank": 89,
+          "numero": 94,
+          "score": -1.47394,
+          "probabilidade": 0.186344
+        },
+        {
+          "rank": 90,
+          "numero": 57,
+          "score": -1.48166,
+          "probabilidade": 0.185177
+        },
+        {
+          "rank": 91,
+          "numero": 95,
+          "score": -1.48566,
+          "probabilidade": 0.184574
+        },
+        {
+          "rank": 92,
+          "numero": 76,
+          "score": -1.48923,
+          "probabilidade": 0.184037
+        },
+        {
+          "rank": 93,
+          "numero": 96,
+          "score": -1.52841,
+          "probabilidade": 0.178227
+        },
+        {
+          "rank": 94,
+          "numero": 55,
+          "score": -1.52951,
+          "probabilidade": 0.178065
+        },
+        {
+          "rank": 95,
+          "numero": 31,
+          "score": -1.55846,
+          "probabilidade": 0.173868
+        },
+        {
+          "rank": 96,
+          "numero": 63,
+          "score": -1.5601,
+          "probabilidade": 0.173633
+        },
+        {
+          "rank": 97,
+          "numero": 33,
+          "score": -1.57991,
+          "probabilidade": 0.170808
+        },
+        {
+          "rank": 98,
+          "numero": 47,
+          "score": -1.62206,
+          "probabilidade": 0.164921
+        },
+        {
+          "rank": 99,
+          "numero": 27,
+          "score": -1.6832,
+          "probabilidade": 0.156672
+        },
+        {
+          "rank": 100,
+          "numero": 100,
+          "score": -2.67374,
+          "probabilidade": 0.064541
+        }
+      ],
+      "fixosSugeridos": [
+        4,
+        6,
+        11,
+        26,
+        85
+      ],
+      "excluidosSugeridos": [
+        27,
+        33,
+        47,
+        63,
+        100
+      ],
+      "conclusao": "Sem ganho preditivo relevante no teste temporal (AUC ≈ 0,5 e lift ≈ 1): o histórico se comporta como sorteio uniforme para estas features. Use como apoio exploratório, não como garantia."
+    },
+    {
+      "ok": true,
+      "ms": 171,
+      "loteria": "diadesorte",
+      "nome": "Dia de Sorte",
+      "totalNumeros": 31,
+      "dezenasSorteadas": 7,
+      "dezenasAposta": 7,
+      "totalConcursos": 1372,
+      "concursosTreino": 979,
+      "concursosTeste": 343,
+      "inicioUtil": 50,
+      "epocasTreino": 12,
+      "epocasFinais": 18,
+      "seed": 7,
+      "pesos": [
+        0.13732,
+        0.15596,
+        0.08805,
+        0.04163,
+        0.04926,
+        -0.10203,
+        0.01744,
+        0.06345,
+        0.10158,
+        -0.02807
+      ],
+      "bias": -1.33292,
+      "features": [
+        {
+          "nome": "freq5",
+          "descricao": "Frequência nos últimos 5 concursos",
+          "peso": 0.13732
+        },
+        {
+          "nome": "freq10",
+          "descricao": "Frequência nos últimos 10 concursos",
+          "peso": 0.15596
+        },
+        {
+          "nome": "freq30",
+          "descricao": "Frequência nos últimos 30 concursos",
+          "peso": 0.08805
+        },
+        {
+          "nome": "freq100",
+          "descricao": "Frequência nos últimos 100 concursos",
+          "peso": 0.04163
+        },
+        {
+          "nome": "tendencia",
+          "descricao": "Tendência (freq5 − freq30)",
+          "peso": 0.04926
+        },
+        {
+          "nome": "atraso",
+          "descricao": "Atraso normalizado (0 = saiu no último)",
+          "peso": -0.10203
+        },
+        {
+          "nome": "ultimo",
+          "descricao": "Saiu no último concurso (0/1)",
+          "peso": 0.01744
+        },
+        {
+          "nome": "recentes2",
+          "descricao": "Presença nos últimos 2 concursos",
+          "peso": 0.06345
+        },
+        {
+          "nome": "freqGeral",
+          "descricao": "Frequência histórica normalizada",
+          "peso": 0.10158
+        },
+        {
+          "nome": "posicao",
+          "descricao": "Posição da dezena no intervalo (0..1)",
+          "peso": -0.02807
+        }
+      ],
+      "avaliacao": {
+        "concursosTeste": 343,
+        "concursoInicioTeste": 1030,
+        "concursoFimTeste": 1372,
+        "topD": 7,
+        "exclusaoX": 6,
+        "perceptron": {
+          "mediaAcertosTopD": 1.5743440233236152,
+          "esperadoTopD": 1.5806451612903225,
+          "liftTopD": 0.996,
+          "mediaAcertosExcluidos": 1.2215743440233235,
+          "esperadoExcluidos": 1.3548387096774193,
+          "taxaExclusaoCorreta": 0.7964042759961127,
+          "auc": 0.5112279605719843,
+          "brier": 0.17483568148535172
+        },
+        "freq30": {
+          "mediaAcertosTopD": 1.5364431486880465,
+          "esperadoTopD": 1.5806451612903225,
+          "liftTopD": 0.972,
+          "mediaAcertosExcluidos": 1.4256559766763848,
+          "esperadoExcluidos": 1.3548387096774193,
+          "taxaExclusaoCorreta": 0.7623906705539358,
+          "auc": 0.48819068443704006,
+          "brier": 0
+        },
+        "aleatorio": {
+          "mediaAcertosTopD": 1.5806451612903225,
+          "mediaAcertosExcluidos": 1.3548387096774193,
+          "taxaExclusaoCorreta": 0.7741935483870968,
+          "auc": 0.5
+        },
+        "liftVsAleatorioTopD": 0.996,
+        "liftVsAleatorioExclusao": 0.9016,
+        "ganhoExclusaoPct": 2.22,
+        "ganhoAucVsFreq30": 0.023
+      },
+      "proximoConcurso": 1373,
+      "ranking": [
+        {
+          "rank": 1,
+          "numero": 4,
+          "score": -1.01034,
+          "probabilidade": 0.266913
+        },
+        {
+          "rank": 2,
+          "numero": 6,
+          "score": -1.10379,
+          "probabilidade": 0.24903
+        },
+        {
+          "rank": 3,
+          "numero": 16,
+          "score": -1.12109,
+          "probabilidade": 0.24581
+        },
+        {
+          "rank": 4,
+          "numero": 5,
+          "score": -1.12558,
+          "probabilidade": 0.244977
+        },
+        {
+          "rank": 5,
+          "numero": 11,
+          "score": -1.13953,
+          "probabilidade": 0.242407
+        },
+        {
+          "rank": 6,
+          "numero": 1,
+          "score": -1.14178,
+          "probabilidade": 0.241993
+        },
+        {
+          "rank": 7,
+          "numero": 10,
+          "score": -1.14743,
+          "probabilidade": 0.240959
+        },
+        {
+          "rank": 8,
+          "numero": 29,
+          "score": -1.14909,
+          "probabilidade": 0.240655
+        },
+        {
+          "rank": 9,
+          "numero": 23,
+          "score": -1.15493,
+          "probabilidade": 0.23959
+        },
+        {
+          "rank": 10,
+          "numero": 9,
+          "score": -1.18618,
+          "probabilidade": 0.233944
+        },
+        {
+          "rank": 11,
+          "numero": 13,
+          "score": -1.20556,
+          "probabilidade": 0.230488
+        },
+        {
+          "rank": 12,
+          "numero": 30,
+          "score": -1.20684,
+          "probabilidade": 0.230261
+        },
+        {
+          "rank": 13,
+          "numero": 25,
+          "score": -1.20764,
+          "probabilidade": 0.230119
+        },
+        {
+          "rank": 14,
+          "numero": 15,
+          "score": -1.20855,
+          "probabilidade": 0.229957
+        },
+        {
+          "rank": 15,
+          "numero": 2,
+          "score": -1.21115,
+          "probabilidade": 0.229497
+        },
+        {
+          "rank": 16,
+          "numero": 24,
+          "score": -1.21428,
+          "probabilidade": 0.228944
+        },
+        {
+          "rank": 17,
+          "numero": 7,
+          "score": -1.24383,
+          "probabilidade": 0.22377
+        },
+        {
+          "rank": 18,
+          "numero": 14,
+          "score": -1.24475,
+          "probabilidade": 0.22361
+        },
+        {
+          "rank": 19,
+          "numero": 17,
+          "score": -1.24931,
+          "probabilidade": 0.22282
+        },
+        {
+          "rank": 20,
+          "numero": 27,
+          "score": -1.25287,
+          "probabilidade": 0.222204
+        },
+        {
+          "rank": 21,
+          "numero": 18,
+          "score": -1.26718,
+          "probabilidade": 0.21974
+        },
+        {
+          "rank": 22,
+          "numero": 19,
+          "score": -1.27021,
+          "probabilidade": 0.219221
+        },
+        {
+          "rank": 23,
+          "numero": 26,
+          "score": -1.27518,
+          "probabilidade": 0.218371
+        },
+        {
+          "rank": 24,
+          "numero": 21,
+          "score": -1.27968,
+          "probabilidade": 0.217604
+        },
+        {
+          "rank": 25,
+          "numero": 31,
+          "score": -1.27976,
+          "probabilidade": 0.217592
+        },
+        {
+          "rank": 26,
+          "numero": 3,
+          "score": -1.28311,
+          "probabilidade": 0.217021
+        },
+        {
+          "rank": 27,
+          "numero": 20,
+          "score": -1.29588,
+          "probabilidade": 0.214859
+        },
+        {
+          "rank": 28,
+          "numero": 8,
+          "score": -1.2983,
+          "probabilidade": 0.214452
+        },
+        {
+          "rank": 29,
+          "numero": 12,
+          "score": -1.30384,
+          "probabilidade": 0.213519
+        },
+        {
+          "rank": 30,
+          "numero": 22,
+          "score": -1.30697,
+          "probabilidade": 0.212995
+        },
+        {
+          "rank": 31,
+          "numero": 28,
+          "score": -1.31439,
+          "probabilidade": 0.211753
+        }
+      ],
+      "fixosSugeridos": [
+        4,
+        5,
+        6,
+        11,
+        16
+      ],
+      "excluidosSugeridos": [
+        8,
+        12,
+        20,
+        22,
+        28
+      ],
+      "conclusao": "Sem ganho preditivo relevante no teste temporal (AUC ≈ 0,5 e lift ≈ 1): o histórico se comporta como sorteio uniforme para estas features. Use como apoio exploratório, não como garantia."
+    },
+    {
+      "ok": true,
+      "ms": 169,
+      "loteria": "timemania",
+      "nome": "Timemania",
+      "totalNumeros": 80,
+      "dezenasSorteadas": 7,
+      "dezenasAposta": 10,
+      "totalConcursos": 645,
+      "concursosTreino": 434,
+      "concursosTeste": 161,
+      "inicioUtil": 50,
+      "epocasTreino": 12,
+      "epocasFinais": 18,
+      "seed": 7,
+      "pesos": [
+        0.10124,
+        -0.01342,
+        0.00497,
+        0.31292,
+        0.09627,
+        -0.24005,
+        0.39501,
+        0.03677,
+        0.13728,
+        -0.26819
+      ],
+      "bias": -2.25388,
+      "features": [
+        {
+          "nome": "freq5",
+          "descricao": "Frequência nos últimos 5 concursos",
+          "peso": 0.10124
+        },
+        {
+          "nome": "freq10",
+          "descricao": "Frequência nos últimos 10 concursos",
+          "peso": -0.01342
+        },
+        {
+          "nome": "freq30",
+          "descricao": "Frequência nos últimos 30 concursos",
+          "peso": 0.00497
+        },
+        {
+          "nome": "freq100",
+          "descricao": "Frequência nos últimos 100 concursos",
+          "peso": 0.31292
+        },
+        {
+          "nome": "tendencia",
+          "descricao": "Tendência (freq5 − freq30)",
+          "peso": 0.09627
+        },
+        {
+          "nome": "atraso",
+          "descricao": "Atraso normalizado (0 = saiu no último)",
+          "peso": -0.24005
+        },
+        {
+          "nome": "ultimo",
+          "descricao": "Saiu no último concurso (0/1)",
+          "peso": 0.39501
+        },
+        {
+          "nome": "recentes2",
+          "descricao": "Presença nos últimos 2 concursos",
+          "peso": 0.03677
+        },
+        {
+          "nome": "freqGeral",
+          "descricao": "Frequência histórica normalizada",
+          "peso": 0.13728
+        },
+        {
+          "nome": "posicao",
+          "descricao": "Posição da dezena no intervalo (0..1)",
+          "peso": -0.26819
+        }
+      ],
+      "avaliacao": {
+        "concursosTeste": 161,
+        "concursoInicioTeste": 2320,
+        "concursoFimTeste": 2480,
+        "topD": 10,
+        "exclusaoX": 16,
+        "perceptron": {
+          "mediaAcertosTopD": 0.9627329192546584,
+          "esperadoTopD": 0.875,
+          "liftTopD": 1.1003,
+          "mediaAcertosExcluidos": 1.5341614906832297,
+          "esperadoExcluidos": 1.4,
+          "taxaExclusaoCorreta": 0.9041149068322981,
+          "auc": 0.48655054636506184,
+          "brier": 0.07987612647852894
+        },
+        "freq30": {
+          "mediaAcertosTopD": 0.8819875776397516,
+          "esperadoTopD": 0.875,
+          "liftTopD": 1.008,
+          "mediaAcertosExcluidos": 1.2111801242236024,
+          "esperadoExcluidos": 1.4,
+          "taxaExclusaoCorreta": 0.9243012422360248,
+          "auc": 0.5130848050953558,
+          "brier": 0
+        },
+        "aleatorio": {
+          "mediaAcertosTopD": 0.875,
+          "mediaAcertosExcluidos": 1.4,
+          "taxaExclusaoCorreta": 0.9125,
+          "auc": 0.5
+        },
+        "liftVsAleatorioTopD": 1.1003,
+        "liftVsAleatorioExclusao": 1.0958,
+        "ganhoExclusaoPct": -0.84,
+        "ganhoAucVsFreq30": -0.0265
+      },
+      "proximoConcurso": 2481,
+      "ranking": [
+        {
+          "rank": 1,
+          "numero": 3,
+          "score": -1.78525,
+          "probabilidade": 0.143656
+        },
+        {
+          "rank": 2,
+          "numero": 49,
+          "score": -1.84051,
+          "probabilidade": 0.136991
+        },
+        {
+          "rank": 3,
+          "numero": 24,
+          "score": -1.8572,
+          "probabilidade": 0.135029
+        },
+        {
+          "rank": 4,
+          "numero": 30,
+          "score": -1.86301,
+          "probabilidade": 0.134352
+        },
+        {
+          "rank": 5,
+          "numero": 59,
+          "score": -1.89201,
+          "probabilidade": 0.131015
+        },
+        {
+          "rank": 6,
+          "numero": 67,
+          "score": -1.99624,
+          "probabilidade": 0.119598
+        },
+        {
+          "rank": 7,
+          "numero": 75,
+          "score": -2.02317,
+          "probabilidade": 0.116792
+        },
+        {
+          "rank": 8,
+          "numero": 1,
+          "score": -2.16395,
+          "probabilidade": 0.103035
+        },
+        {
+          "rank": 9,
+          "numero": 8,
+          "score": -2.18652,
+          "probabilidade": 0.100967
+        },
+        {
+          "rank": 10,
+          "numero": 9,
+          "score": -2.19501,
+          "probabilidade": 0.1002
+        },
+        {
+          "rank": 11,
+          "numero": 5,
+          "score": -2.2044,
+          "probabilidade": 0.099356
+        },
+        {
+          "rank": 12,
+          "numero": 14,
+          "score": -2.20962,
+          "probabilidade": 0.09889
+        },
+        {
+          "rank": 13,
+          "numero": 6,
+          "score": -2.22661,
+          "probabilidade": 0.097386
+        },
+        {
+          "rank": 14,
+          "numero": 16,
+          "score": -2.24925,
+          "probabilidade": 0.095415
+        },
+        {
+          "rank": 15,
+          "numero": 20,
+          "score": -2.25725,
+          "probabilidade": 0.094726
+        },
+        {
+          "rank": 16,
+          "numero": 29,
+          "score": -2.26446,
+          "probabilidade": 0.09411
+        },
+        {
+          "rank": 17,
+          "numero": 23,
+          "score": -2.26489,
+          "probabilidade": 0.094073
+        },
+        {
+          "rank": 18,
+          "numero": 7,
+          "score": -2.2706,
+          "probabilidade": 0.093587
+        },
+        {
+          "rank": 19,
+          "numero": 4,
+          "score": -2.27266,
+          "probabilidade": 0.093413
+        },
+        {
+          "rank": 20,
+          "numero": 25,
+          "score": -2.28566,
+          "probabilidade": 0.092317
+        },
+        {
+          "rank": 21,
+          "numero": 2,
+          "score": -2.29221,
+          "probabilidade": 0.09177
+        },
+        {
+          "rank": 22,
+          "numero": 11,
+          "score": -2.29332,
+          "probabilidade": 0.091678
+        },
+        {
+          "rank": 23,
+          "numero": 35,
+          "score": -2.29411,
+          "probabilidade": 0.091612
+        },
+        {
+          "rank": 24,
+          "numero": 13,
+          "score": -2.29558,
+          "probabilidade": 0.09149
+        },
+        {
+          "rank": 25,
+          "numero": 28,
+          "score": -2.29916,
+          "probabilidade": 0.091193
+        },
+        {
+          "rank": 26,
+          "numero": 17,
+          "score": -2.30731,
+          "probabilidade": 0.090519
+        },
+        {
+          "rank": 27,
+          "numero": 21,
+          "score": -2.30796,
+          "probabilidade": 0.090466
+        },
+        {
+          "rank": 28,
+          "numero": 18,
+          "score": -2.31054,
+          "probabilidade": 0.090254
+        },
+        {
+          "rank": 29,
+          "numero": 12,
+          "score": -2.31688,
+          "probabilidade": 0.089735
+        },
+        {
+          "rank": 30,
+          "numero": 15,
+          "score": -2.31753,
+          "probabilidade": 0.089682
+        },
+        {
+          "rank": 31,
+          "numero": 34,
+          "score": -2.31962,
+          "probabilidade": 0.089511
+        },
+        {
+          "rank": 32,
+          "numero": 42,
+          "score": -2.32883,
+          "probabilidade": 0.088764
+        },
+        {
+          "rank": 33,
+          "numero": 19,
+          "score": -2.33054,
+          "probabilidade": 0.088625
+        },
+        {
+          "rank": 34,
+          "numero": 22,
+          "score": -2.33653,
+          "probabilidade": 0.088142
+        },
+        {
+          "rank": 35,
+          "numero": 27,
+          "score": -2.3386,
+          "probabilidade": 0.087976
+        },
+        {
+          "rank": 36,
+          "numero": 39,
+          "score": -2.3424,
+          "probabilidade": 0.087672
+        },
+        {
+          "rank": 37,
+          "numero": 46,
+          "score": -2.35726,
+          "probabilidade": 0.08649
+        },
+        {
+          "rank": 38,
+          "numero": 32,
+          "score": -2.37913,
+          "probabilidade": 0.084778
+        },
+        {
+          "rank": 39,
+          "numero": 31,
+          "score": -2.38222,
+          "probabilidade": 0.084539
+        },
+        {
+          "rank": 40,
+          "numero": 53,
+          "score": -2.38425,
+          "probabilidade": 0.084382
+        },
+        {
+          "rank": 41,
+          "numero": 65,
+          "score": -2.39001,
+          "probabilidade": 0.083938
+        },
+        {
+          "rank": 42,
+          "numero": 33,
+          "score": -2.39564,
+          "probabilidade": 0.083506
+        },
+        {
+          "rank": 43,
+          "numero": 64,
+          "score": -2.39584,
+          "probabilidade": 0.083491
+        },
+        {
+          "rank": 44,
+          "numero": 10,
+          "score": -2.39902,
+          "probabilidade": 0.083247
+        },
+        {
+          "rank": 45,
+          "numero": 62,
+          "score": -2.40218,
+          "probabilidade": 0.083007
+        },
+        {
+          "rank": 46,
+          "numero": 38,
+          "score": -2.40333,
+          "probabilidade": 0.082919
+        },
+        {
+          "rank": 47,
+          "numero": 41,
+          "score": -2.40717,
+          "probabilidade": 0.082628
+        },
+        {
+          "rank": 48,
+          "numero": 44,
+          "score": -2.41038,
+          "probabilidade": 0.082384
+        },
+        {
+          "rank": 49,
+          "numero": 50,
+          "score": -2.41604,
+          "probabilidade": 0.081958
+        },
+        {
+          "rank": 50,
+          "numero": 43,
+          "score": -2.41677,
+          "probabilidade": 0.081903
+        },
+        {
+          "rank": 51,
+          "numero": 47,
+          "score": -2.42783,
+          "probabilidade": 0.081075
+        },
+        {
+          "rank": 52,
+          "numero": 71,
+          "score": -2.42873,
+          "probabilidade": 0.081008
+        },
+        {
+          "rank": 53,
+          "numero": 37,
+          "score": -2.42985,
+          "probabilidade": 0.080925
+        },
+        {
+          "rank": 54,
+          "numero": 51,
+          "score": -2.43357,
+          "probabilidade": 0.080648
+        },
+        {
+          "rank": 55,
+          "numero": 69,
+          "score": -2.44598,
+          "probabilidade": 0.079733
+        },
+        {
+          "rank": 56,
+          "numero": 48,
+          "score": -2.46118,
+          "probabilidade": 0.078625
+        },
+        {
+          "rank": 57,
+          "numero": 45,
+          "score": -2.46295,
+          "probabilidade": 0.078497
+        },
+        {
+          "rank": 58,
+          "numero": 55,
+          "score": -2.46344,
+          "probabilidade": 0.078461
+        },
+        {
+          "rank": 59,
+          "numero": 56,
+          "score": -2.46543,
+          "probabilidade": 0.078317
+        },
+        {
+          "rank": 60,
+          "numero": 57,
+          "score": -2.46619,
+          "probabilidade": 0.078262
+        },
+        {
+          "rank": 61,
+          "numero": 61,
+          "score": -2.4701,
+          "probabilidade": 0.077981
+        },
+        {
+          "rank": 62,
+          "numero": 26,
+          "score": -2.4713,
+          "probabilidade": 0.077895
+        },
+        {
+          "rank": 63,
+          "numero": 68,
+          "score": -2.48044,
+          "probabilidade": 0.077241
+        },
+        {
+          "rank": 64,
+          "numero": 52,
+          "score": -2.48238,
+          "probabilidade": 0.077102
+        },
+        {
+          "rank": 65,
+          "numero": 40,
+          "score": -2.49412,
+          "probabilidade": 0.076271
+        },
+        {
+          "rank": 66,
+          "numero": 70,
+          "score": -2.49808,
+          "probabilidade": 0.075993
+        },
+        {
+          "rank": 67,
+          "numero": 54,
+          "score": -2.51202,
+          "probabilidade": 0.07502
+        },
+        {
+          "rank": 68,
+          "numero": 79,
+          "score": -2.5232,
+          "probabilidade": 0.074248
+        },
+        {
+          "rank": 69,
+          "numero": 36,
+          "score": -2.52965,
+          "probabilidade": 0.073806
+        },
+        {
+          "rank": 70,
+          "numero": 60,
+          "score": -2.54057,
+          "probabilidade": 0.073063
+        },
+        {
+          "rank": 71,
+          "numero": 73,
+          "score": -2.54298,
+          "probabilidade": 0.072899
+        },
+        {
+          "rank": 72,
+          "numero": 80,
+          "score": -2.5442,
+          "probabilidade": 0.072817
+        },
+        {
+          "rank": 73,
+          "numero": 58,
+          "score": -2.56024,
+          "probabilidade": 0.071741
+        },
+        {
+          "rank": 74,
+          "numero": 77,
+          "score": -2.56191,
+          "probabilidade": 0.071631
+        },
+        {
+          "rank": 75,
+          "numero": 76,
+          "score": -2.59276,
+          "probabilidade": 0.069606
+        },
+        {
+          "rank": 76,
+          "numero": 72,
+          "score": -2.60084,
+          "probabilidade": 0.069084
+        },
+        {
+          "rank": 77,
+          "numero": 66,
+          "score": -2.64862,
+          "probabilidade": 0.066074
+        },
+        {
+          "rank": 78,
+          "numero": 74,
+          "score": -2.65053,
+          "probabilidade": 0.065956
+        },
+        {
+          "rank": 79,
+          "numero": 63,
+          "score": -2.66934,
+          "probabilidade": 0.064807
+        },
+        {
+          "rank": 80,
+          "numero": 78,
+          "score": -2.69793,
+          "probabilidade": 0.063095
+        }
+      ],
+      "fixosSugeridos": [
+        3,
+        24,
+        30,
+        49,
+        59
+      ],
+      "excluidosSugeridos": [
+        63,
+        66,
+        72,
+        74,
+        78
+      ],
+      "conclusao": "Ganho pequeno ou misto no teste temporal; o modelo é exploratório e não substitui a garantia matemática do fechamento."
+    },
+    {
+      "ok": true,
+      "ms": 83,
+      "loteria": "maismilionaria",
+      "nome": "Mais Milionária",
+      "totalNumeros": 50,
+      "dezenasSorteadas": 6,
+      "dezenasAposta": 6,
+      "totalConcursos": 415,
+      "concursosTreino": 271,
+      "concursosTeste": 103,
+      "inicioUtil": 41,
+      "epocasTreino": 12,
+      "epocasFinais": 18,
+      "seed": 7,
+      "pesos": [
+        0.01737,
+        0.3012,
+        0.06802,
+        0.76187,
+        -0.05065,
+        0.20609,
+        0.18864,
+        -0.28632,
+        0.14802,
+        -0.05083
+      ],
+      "bias": -2.13436,
+      "features": [
+        {
+          "nome": "freq5",
+          "descricao": "Frequência nos últimos 5 concursos",
+          "peso": 0.01737
+        },
+        {
+          "nome": "freq10",
+          "descricao": "Frequência nos últimos 10 concursos",
+          "peso": 0.3012
+        },
+        {
+          "nome": "freq30",
+          "descricao": "Frequência nos últimos 30 concursos",
+          "peso": 0.06802
+        },
+        {
+          "nome": "freq100",
+          "descricao": "Frequência nos últimos 100 concursos",
+          "peso": 0.76187
+        },
+        {
+          "nome": "tendencia",
+          "descricao": "Tendência (freq5 − freq30)",
+          "peso": -0.05065
+        },
+        {
+          "nome": "atraso",
+          "descricao": "Atraso normalizado (0 = saiu no último)",
+          "peso": 0.20609
+        },
+        {
+          "nome": "ultimo",
+          "descricao": "Saiu no último concurso (0/1)",
+          "peso": 0.18864
+        },
+        {
+          "nome": "recentes2",
+          "descricao": "Presença nos últimos 2 concursos",
+          "peso": -0.28632
+        },
+        {
+          "nome": "freqGeral",
+          "descricao": "Frequência histórica normalizada",
+          "peso": 0.14802
+        },
+        {
+          "nome": "posicao",
+          "descricao": "Posição da dezena no intervalo (0..1)",
+          "peso": -0.05083
+        }
+      ],
+      "avaliacao": {
+        "concursosTeste": 103,
+        "concursoInicioTeste": 313,
+        "concursoFimTeste": 415,
+        "topD": 6,
+        "exclusaoX": 10,
+        "perceptron": {
+          "mediaAcertosTopD": 0.6407766990291263,
+          "esperadoTopD": 0.72,
+          "liftTopD": 0.89,
+          "mediaAcertosExcluidos": 1.2524271844660195,
+          "esperadoExcluidos": 1.2,
+          "taxaExclusaoCorreta": 0.874757281553398,
+          "auc": 0.5015445719329217,
+          "brier": 0.10566142727254133
+        },
+        "freq30": {
+          "mediaAcertosTopD": 0.8155339805825242,
+          "esperadoTopD": 0.72,
+          "liftTopD": 1.1327,
+          "mediaAcertosExcluidos": 1.2233009708737863,
+          "esperadoExcluidos": 1.2,
+          "taxaExclusaoCorreta": 0.8776699029126214,
+          "auc": 0.5096719623418652,
+          "brier": 0
+        },
+        "aleatorio": {
+          "mediaAcertosTopD": 0.72,
+          "mediaAcertosExcluidos": 1.2,
+          "taxaExclusaoCorreta": 0.88,
+          "auc": 0.5
+        },
+        "liftVsAleatorioTopD": 0.89,
+        "liftVsAleatorioExclusao": 1.0437,
+        "ganhoExclusaoPct": -0.52,
+        "ganhoAucVsFreq30": -0.0081
+      },
+      "proximoConcurso": 416,
+      "ranking": [
+        {
+          "rank": 1,
+          "numero": 20,
+          "score": -1.89437,
+          "probabilidade": 0.130747
+        },
+        {
+          "rank": 2,
+          "numero": 14,
+          "score": -1.91681,
+          "probabilidade": 0.128218
+        },
+        {
+          "rank": 3,
+          "numero": 6,
+          "score": -1.91821,
+          "probabilidade": 0.128061
+        },
+        {
+          "rank": 4,
+          "numero": 22,
+          "score": -1.92584,
+          "probabilidade": 0.127212
+        },
+        {
+          "rank": 5,
+          "numero": 28,
+          "score": -1.92602,
+          "probabilidade": 0.127192
+        },
+        {
+          "rank": 6,
+          "numero": 17,
+          "score": -1.92973,
+          "probabilidade": 0.126781
+        },
+        {
+          "rank": 7,
+          "numero": 9,
+          "score": -1.93405,
+          "probabilidade": 0.126303
+        },
+        {
+          "rank": 8,
+          "numero": 3,
+          "score": -1.93831,
+          "probabilidade": 0.125834
+        },
+        {
+          "rank": 9,
+          "numero": 1,
+          "score": -1.94006,
+          "probabilidade": 0.125642
+        },
+        {
+          "rank": 10,
+          "numero": 4,
+          "score": -1.94029,
+          "probabilidade": 0.125616
+        },
+        {
+          "rank": 11,
+          "numero": 42,
+          "score": -1.94148,
+          "probabilidade": 0.125486
+        },
+        {
+          "rank": 12,
+          "numero": 41,
+          "score": -1.94781,
+          "probabilidade": 0.124792
+        },
+        {
+          "rank": 13,
+          "numero": 19,
+          "score": -1.95058,
+          "probabilidade": 0.124491
+        },
+        {
+          "rank": 14,
+          "numero": 26,
+          "score": -1.95273,
+          "probabilidade": 0.124256
+        },
+        {
+          "rank": 15,
+          "numero": 12,
+          "score": -1.95388,
+          "probabilidade": 0.124131
+        },
+        {
+          "rank": 16,
+          "numero": 10,
+          "score": -1.95411,
+          "probabilidade": 0.124106
+        },
+        {
+          "rank": 17,
+          "numero": 29,
+          "score": -1.95524,
+          "probabilidade": 0.123983
+        },
+        {
+          "rank": 18,
+          "numero": 35,
+          "score": -1.95782,
+          "probabilidade": 0.123704
+        },
+        {
+          "rank": 19,
+          "numero": 21,
+          "score": -1.96103,
+          "probabilidade": 0.123356
+        },
+        {
+          "rank": 20,
+          "numero": 25,
+          "score": -1.96226,
+          "probabilidade": 0.123223
+        },
+        {
+          "rank": 21,
+          "numero": 18,
+          "score": -1.96588,
+          "probabilidade": 0.122832
+        },
+        {
+          "rank": 22,
+          "numero": 23,
+          "score": -1.97072,
+          "probabilidade": 0.122311
+        },
+        {
+          "rank": 23,
+          "numero": 15,
+          "score": -1.97105,
+          "probabilidade": 0.122277
+        },
+        {
+          "rank": 24,
+          "numero": 8,
+          "score": -1.97311,
+          "probabilidade": 0.122055
+        },
+        {
+          "rank": 25,
+          "numero": 40,
+          "score": -1.97478,
+          "probabilidade": 0.121877
+        },
+        {
+          "rank": 26,
+          "numero": 49,
+          "score": -1.9775,
+          "probabilidade": 0.121586
+        },
+        {
+          "rank": 27,
+          "numero": 24,
+          "score": -1.98115,
+          "probabilidade": 0.121197
+        },
+        {
+          "rank": 28,
+          "numero": 27,
+          "score": -1.98348,
+          "probabilidade": 0.120948
+        },
+        {
+          "rank": 29,
+          "numero": 16,
+          "score": -1.98553,
+          "probabilidade": 0.120731
+        },
+        {
+          "rank": 30,
+          "numero": 50,
+          "score": -1.98881,
+          "probabilidade": 0.120383
+        },
+        {
+          "rank": 31,
+          "numero": 36,
+          "score": -1.99416,
+          "probabilidade": 0.119817
+        },
+        {
+          "rank": 32,
+          "numero": 5,
+          "score": -1.99687,
+          "probabilidade": 0.119532
+        },
+        {
+          "rank": 33,
+          "numero": 45,
+          "score": -1.99734,
+          "probabilidade": 0.119482
+        },
+        {
+          "rank": 34,
+          "numero": 13,
+          "score": -1.99846,
+          "probabilidade": 0.119364
+        },
+        {
+          "rank": 35,
+          "numero": 32,
+          "score": -1.99896,
+          "probabilidade": 0.119312
+        },
+        {
+          "rank": 36,
+          "numero": 2,
+          "score": -2.00909,
+          "probabilidade": 0.118252
+        },
+        {
+          "rank": 37,
+          "numero": 37,
+          "score": -2.00945,
+          "probabilidade": 0.118215
+        },
+        {
+          "rank": 38,
+          "numero": 47,
+          "score": -2.00982,
+          "probabilidade": 0.118176
+        },
+        {
+          "rank": 39,
+          "numero": 44,
+          "score": -2.01502,
+          "probabilidade": 0.117635
+        },
+        {
+          "rank": 40,
+          "numero": 33,
+          "score": -2.01865,
+          "probabilidade": 0.117259
+        },
+        {
+          "rank": 41,
+          "numero": 11,
+          "score": -2.02186,
+          "probabilidade": 0.116927
+        },
+        {
+          "rank": 42,
+          "numero": 48,
+          "score": -2.03379,
+          "probabilidade": 0.115701
+        },
+        {
+          "rank": 43,
+          "numero": 43,
+          "score": -2.04012,
+          "probabilidade": 0.115055
+        },
+        {
+          "rank": 44,
+          "numero": 34,
+          "score": -2.04136,
+          "probabilidade": 0.114928
+        },
+        {
+          "rank": 45,
+          "numero": 39,
+          "score": -2.04452,
+          "probabilidade": 0.114608
+        },
+        {
+          "rank": 46,
+          "numero": 38,
+          "score": -2.06475,
+          "probabilidade": 0.112571
+        },
+        {
+          "rank": 47,
+          "numero": 7,
+          "score": -2.10274,
+          "probabilidade": 0.108831
+        },
+        {
+          "rank": 48,
+          "numero": 46,
+          "score": -2.12086,
+          "probabilidade": 0.107086
+        },
+        {
+          "rank": 49,
+          "numero": 30,
+          "score": -2.14625,
+          "probabilidade": 0.104682
+        },
+        {
+          "rank": 50,
+          "numero": 31,
+          "score": -2.19507,
+          "probabilidade": 0.100194
+        }
+      ],
+      "fixosSugeridos": [
+        6,
+        14,
+        20,
+        22,
+        28
+      ],
+      "excluidosSugeridos": [
+        7,
+        30,
+        31,
+        38,
+        46
+      ],
+      "conclusao": "Ganho pequeno ou misto no teste temporal; o modelo é exploratório e não substitui a garantia matemática do fechamento."
+    }
+  ]
+}

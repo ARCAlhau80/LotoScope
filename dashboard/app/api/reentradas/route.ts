@@ -15,13 +15,24 @@ export async function GET(request: Request) {
 
     if (tipo === 'combinacoes') {
       const janelaRaw = Number(searchParams.get('janela') ?? 30);
-      const janela = Number.isFinite(janelaRaw) ? Math.max(2, Math.min(500, Math.floor(janelaRaw))) : 30;
+      // 0 = janela total (todos os concursos anteriores ao alvo), sem teto.
+      // Valores positivos não têm mais o limite de 500.
+      const janela = Number.isFinite(janelaRaw)
+        ? (janelaRaw <= 0 ? 0 : Math.max(2, Math.floor(janelaRaw)))
+        : 30;
       const alvoRaw = Number(searchParams.get('alvo') ?? '');
       const alvo = Number.isInteger(alvoRaw) && alvoRaw > 0 ? alvoRaw : undefined;
       const usarJanela = searchParams.get('geral') !== '1';
       const cfg = getLotteryConfig(loteria || 'lotofacil');
       const resultados = await carregarResultadosPorConfig(cfg);
-      const data = analisarCombinacoes(resultados, cfg.total_numeros, janela, 20, alvo, usarJanela);
+      // Sem alvo explícito, o alvo é o PRÓXIMO concurso (último sorteado + 1):
+      // a janela são os concursos anteriores a ele, incluindo o último sorteio.
+      const alvoEfetivo = alvo ?? (
+        usarJanela && resultados.length > 0
+          ? resultados[resultados.length - 1].concurso + 1
+          : undefined
+      );
+      const data = analisarCombinacoes(resultados, cfg.total_numeros, janela, 20, alvoEfetivo, usarJanela);
       return NextResponse.json(data);
     }
 

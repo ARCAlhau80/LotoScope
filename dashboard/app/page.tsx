@@ -13,6 +13,7 @@ import TopBar from '@/components/TopBar';
 import HeroSection from '@/components/HeroSection';
 import PalpiteSection from '@/components/PalpiteSection';
 import JogosDiversosSection from '@/components/JogosDiversosSection';
+import PerceptronSection from '@/components/PerceptronSection';
 import QmfSection from '@/components/QmfSection';
 import TransicaoSection from '@/components/TransicaoSection';
 import CiclosSection from '@/components/CiclosSection';
@@ -34,6 +35,8 @@ import RankingCombinacoesSection from '@/components/RankingCombinacoesSection';
 import ApostadorSection from '@/components/ApostadorSection';
 import JanelaAlvoSection from '@/components/JanelaAlvoSection';
 import ValidadorEstatisticoSection from '@/components/ValidadorEstatisticoSection';
+import BenchmarkSection from '@/components/BenchmarkSection';
+import { LOTERIAS_BENCHMARK } from '@/lib/benchmark';
 import LotecaSection from '@/components/LotecaSection';
 
 function LoadingSkeleton() {
@@ -238,6 +241,11 @@ function HomePage() {
                         <ValidadorEstatisticoSection loteria={loteria} concursoBase={concurso} />
                       </div>
                     )}
+                    {(LOTERIAS_BENCHMARK as readonly string[]).includes(loteria) && (
+                      <div className="animate-slide-up stagger-1 mb-6">
+                        <BenchmarkSection loteria={loteria} />
+                      </div>
+                    )}
                     {data.supersete && (
                       <div className="animate-slide-up stagger-1 mt-6">
                         <SuperSeteSection data={data.supersete} />
@@ -294,6 +302,8 @@ function HomePage() {
                         loteria={loteria}
                         onJanelaChange={handleJanelaChange}
                         quarentenaPosicoes={data.quarentena_posicoes}
+                        estados={estadosSelecao}
+                        setEstados={setEstadosSelecao}
                       />
                     </div>
                     <div className="animate-slide-up stagger-3">
@@ -347,6 +357,15 @@ function HomePage() {
                         loteria={loteria}
                       />
                     </div>
+                    {loteria !== 'loteca' && loteria !== 'supersete' && (
+                      <div className="animate-slide-up stagger-2">
+                        <PerceptronSection
+                          loteria={loteria}
+                          estados={estadosSelecao}
+                          setEstados={setEstadosSelecao}
+                        />
+                      </div>
+                    )}
                     <div className="animate-slide-up stagger-2">
                       <JogosDiversosSection
                         loteria={loteria}
@@ -365,6 +384,7 @@ function HomePage() {
                         transicaoQmf={data.transicao_qmf}
                         repeticao3={data.repeticao_3sorteios}
                         onFiltrosAplicados={setFiltrosGeracao}
+                        janelaAnalise={data.janela_usada}
                         concursosDisponiveis={concursosDisponiveis}
                         onConcursoChange={setConcurso}
                         estados={estadosSelecao}

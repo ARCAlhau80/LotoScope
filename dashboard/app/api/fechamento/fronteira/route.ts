@@ -37,12 +37,21 @@ export async function GET(request: NextRequest) {
     }
     const cfg = getFechamentoConfig(loteria);
     const { k, t } = normalizarKt(cfg, inteiro(sp.get('k'), cfg.kPadrao), inteiro(sp.get('t'), cfg.tPadrao));
-    const maxFixos = Math.max(0, Math.min(10, inteiro(sp.get('maxFixos'), 6)));
+    // Fixos até k−1 (Lotofácil k=15 → até 14 fixos); antes era limitado a 10
+    // e a UI nem pedia além de 6, escondendo os designs com muitos fixos.
+    const maxFixos = Math.max(0, Math.min(Math.max(0, k - 1), inteiro(sp.get('maxFixos'), 6)));
     // Até 45 exclusões: acima disso o universo fica menor que o sorteio.
     const maxExcluidos = Math.max(0, Math.min(45, inteiro(sp.get('maxExcluidos'), 6)));
     // 'condicional' default true: a fronteira descreve "acertando os fixos".
     const condicional = sp.get('condicional') !== 'false' && sp.get('condicional') !== '0';
-    const resultado = montarFronteira(loteria, k, t, maxFixos, maxExcluidos, condicional);
+    const trevosAlvoRaw = sp.get('trevosAlvo');
+    const trevosAlvo = trevosAlvoRaw !== null && trevosAlvoRaw !== ''
+      ? Math.max(0, Math.min(
+          cfg.trevosAlvoMax ?? cfg.trevosPorAposta ?? 0,
+          inteiro(trevosAlvoRaw, cfg.trevosAlvoPadrao ?? 0),
+        ))
+      : undefined;
+    const resultado = montarFronteira(loteria, k, t, maxFixos, maxExcluidos, condicional, trevosAlvo);
     return NextResponse.json({ sucesso: true, ...resultado });
   } catch (error: any) {
     return NextResponse.json(

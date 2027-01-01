@@ -4,6 +4,18 @@ import { montarFronteira, probabilidadeGarantia } from './fronteira';
 
 const LF = { v: 25, m: 15 };
 
+test('maismilionaria: produto de trevos multiplica apostas, LB e custo', () => {
+  const sem = montarFronteira('maismilionaria', 6, 3, 0, 0, true, 0);
+  const com = montarFronteira('maismilionaria', 6, 3, 0, 0, true, 1);
+  const lSem = sem.linhas.find(l => l.fixos === 0 && l.excluidos === 0)!;
+  const lCom = com.linhas.find(l => l.fixos === 0 && l.excluidos === 0)!;
+  assert.equal(lSem.apostas! * 3, lCom.apostas!);
+  assert.equal(lSem.limiteInferior * 3, lCom.limiteInferior);
+  assert.equal(lSem.custo! * 3, lCom.custo!);
+  assert.equal(com.fatorTrevos, 3);
+  assert.equal(com.trevosAlvo, 1);
+});
+
 test('p = 1 sem fixos nem excluídos', () => {
   const { p, condicional } = probabilidadeGarantia(LF.v, LF.m, 15, 11, 0, 0, true);
   assert.equal(p, 1);

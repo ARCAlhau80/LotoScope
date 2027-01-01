@@ -1,13 +1,12 @@
 'use client';
 
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo, useEffect, type Dispatch, type SetStateAction } from 'react';
 import NumBadge, { type NumState } from './NumBadge';
 import { LOTERIAS } from '@/lib/lottery-config';
+import type { EstadosSelecao, NumeroEstado } from '@/lib/selecao-numeros';
 import type { QuarentenaPosicaoLF } from '@/types';
 
-const stateCycle: NumState[] = ['neutral', 'fixed', 'excluded'];
-
-export default function QmfSection({ quentes, mornos, frios, janela, totalSorteios, numerosPorJogo, totalNumeros, loteria, onJanelaChange, quarentenaPosicoes }: {
+export default function QmfSection({ quentes, mornos, frios, janela, totalSorteios, numerosPorJogo, totalNumeros, loteria, onJanelaChange, quarentenaPosicoes, estados, setEstados }: {
   quentes: [number, number][];
   mornos: [number, number][];
   frios: [number, number][];
@@ -18,10 +17,12 @@ export default function QmfSection({ quentes, mornos, frios, janela, totalSortei
   loteria?: string;
   onJanelaChange: (valor: number) => void;
   quarentenaPosicoes?: Record<string, QuarentenaPosicaoLF>;
+  /** Seleção compartilhada com a grade de fixar/excluir. */
+  estados: EstadosSelecao;
+  setEstados: Dispatch<SetStateAction<EstadosSelecao>>;
 }) {
   const [inputValue, setInputValue] = useState(String(janela));
   const [erro, setErro] = useState<string | null>(null);
-  const [numStates, setNumStates] = useState<Record<number, NumState>>({});
   const [combinacoes, setCombinacoes] = useState<number[][] | null>(null);
   const [gerando, setGerando] = useState(false);
   const [qtdGeracao, setQtdGeracao] = useState(10);
@@ -70,9 +71,9 @@ export default function QmfSection({ quentes, mornos, frios, janela, totalSortei
     setDezenas(novo);
     setCombinacoes(null);
     setErroGeracao(null);
-    setNumStates(prev => {
+    setEstados(prev => {
       const fixed = Object.keys(prev)
-        .filter(k => prev[Number(k)] === 'fixed')
+        .filter(k => prev[Number(k)] === 'fixo')
         .map(Number)
         .sort((a, b) => a - b);
       if (fixed.length <= novo - 1) return prev;
@@ -81,27 +82,24 @@ export default function QmfSection({ quentes, mornos, frios, janela, totalSortei
       fixed.forEach(n => { if (!manter.has(n)) delete next[n]; });
       return next;
     });
-  }, []);
+  }, [setEstados]);
 
   const handleNumClick = useCallback((n: number) => {
-    setNumStates(prev => {
-      const current = prev[n] || 'neutral';
-      const currentIdx = stateCycle.indexOf(current);
-      const next = stateCycle[(currentIdx + 1) % stateCycle.length];
+    setEstados(prev => {
+      const current: NumeroEstado = prev[n] ?? 'normal';
+      const next: NumeroEstado = current === 'normal' ? 'fixo' : current === 'fixo' ? 'excluido' : 'normal';
 
-      if (next === 'fixed') {
-        const fixedCount = Object.values(prev).filter(v => v === 'fixed').length +
-          (current !== 'fixed' ? 0 : 0);
+      if (next === 'fixo') {
+        const fixedCount = Object.values(prev).filter(v => v === 'fixo').length;
         if (fixedCount >= maxFixar) {
           setErroGeracao(`Máximo de ${maxFixar} números fixos para esta loteria`);
           return prev;
         }
       }
 
-      if (next === 'excluded') {
-        const excludedCount = Object.values(prev).filter(v => v === 'excluded').length +
-          (current !== 'excluded' ? 0 : 0);
-        const currentFixed = Object.values(prev).filter(v => v === 'fixed').length;
+      if (next === 'excluido') {
+        const excludedCount = Object.values(prev).filter(v => v === 'excluido').length;
+        const currentFixed = Object.values(prev).filter(v => v === 'fixo').length;
         const remainingAvailable = totalNums - currentFixed - excludedCount - 1;
         const needed = gameSize - currentFixed;
         if (remainingAvailable < needed) {
@@ -111,36 +109,36 @@ export default function QmfSection({ quentes, mornos, frios, janela, totalSortei
       }
 
       setErroGeracao(null);
-      if (next === 'neutral') {
-        const { [n]: _, ...rest } = prev;
-        return rest;
-      }
-      return { ...prev, [n]: next };
+      const copy = { ...prev };
+      if (next === 'normal') delete copy[n];
+      else copy[n] = next;
+      return copy;
     });
     setCombinacoes(null);
-  }, [maxFixar, totalNums, gameSize]);
-
-  const allNumbers = useMemo(() => {
-    const set = new Set<number>();
-    quentes.forEach(n => set.add(n[0]));
-    mornos.forEach(n => set.add(n[0]));
-    frios.forEach(n => set.add(n[0]));
-    return [...set].sort((a, b) => a - b);
-  }, [quentes, mornos, frios]);
+  }, [setEstados, maxFixar, totalNums, gameSize]);
 
   const fixedNumbers = useMemo(() =>
-    allNumbers.filter(n => numStates[n] === 'fixed'),
-    [allNumbers, numStates]
+    Object.entries(estados)
+      .filter(([, e]) => e === 'fixo')
+      .map(([n]) => Number(n))
+      .sort((a, b) => a - b),
+    [estados]
   );
 
   const excludedNumbers = useMemo(() =>
-    allNumbers.filter(n => numStates[n] === 'excluded'),
-    [allNumbers, numStates]
+    Object.entries(estados)
+      .filter(([, e]) => e === 'excluido')
+      .map(([n]) => Number(n))
+      .sort((a, b) => a - b),
+    [estados]
   );
 
   const hasSelection = fixedNumbers.length > 0 || excludedNumbers.length > 0;
 
-  const getNumState = useCallback((n: number) => numStates[n] || 'neutral', [numStates]);
+  const getNumState = useCallback((n: number): NumState => {
+    const e = estados[n];
+    return e === 'fixo' ? 'fixed' : e === 'excluido' ? 'excluded' : 'neutral';
+  }, [estados]);
 
   const gerarCombinacoes = useCallback(async () => {
     setGerando(true);
@@ -269,11 +267,11 @@ export default function QmfSection({ quentes, mornos, frios, janela, totalSortei
                     Object.values(quarentenaPosicoes).forEach(pos => {
                       pos.em_quarentena.forEach(num => emQuarentena.add(num));
                     });
-                    setNumStates(prev => {
+                    setEstados(prev => {
                       const next = { ...prev };
                       emQuarentena.forEach(num => {
-                        if (!next[num] || next[num] === 'neutral') {
-                          next[num] = 'excluded';
+                        if (!next[num] || next[num] === 'normal') {
+                          next[num] = 'excluido';
                         }
                       });
                       return next;
@@ -290,11 +288,11 @@ export default function QmfSection({ quentes, mornos, frios, janela, totalSortei
                     Object.values(quarentenaPosicoes).forEach(pos => {
                       pos.muito_atrasados.forEach(num => muitoAtrasados.add(num));
                     });
-                    setNumStates(prev => {
+                    setEstados(prev => {
                       const next = { ...prev };
                       muitoAtrasados.forEach(num => {
-                        if (!next[num] || next[num] === 'neutral') {
-                          next[num] = 'fixed';
+                        if (!next[num] || next[num] === 'normal') {
+                          next[num] = 'fixo';
                         }
                       });
                       return next;
@@ -313,16 +311,16 @@ export default function QmfSection({ quentes, mornos, frios, janela, totalSortei
                       pos.em_quarentena.forEach(num => emQuarentena.add(num));
                       pos.muito_atrasados.forEach(num => muitoAtrasados.add(num));
                     });
-                    setNumStates(prev => {
+                    setEstados(prev => {
                       const next = { ...prev };
                       emQuarentena.forEach(num => {
-                        if (!next[num] || next[num] === 'neutral') {
-                          next[num] = 'excluded';
+                        if (!next[num] || next[num] === 'normal') {
+                          next[num] = 'excluido';
                         }
                       });
                       muitoAtrasados.forEach(num => {
-                        if (!next[num] || next[num] === 'neutral') {
-                          next[num] = 'fixed';
+                        if (!next[num] || next[num] === 'normal') {
+                          next[num] = 'fixo';
                         }
                       });
                       return next;

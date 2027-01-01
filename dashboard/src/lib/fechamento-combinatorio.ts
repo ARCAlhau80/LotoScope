@@ -1963,6 +1963,8 @@ export function analisarSobreposicaoDezenas(
 export interface ResultadoHistorico {
   concurso: number;
   numeros: number[];
+  /** Trevos sorteados (ex.: 2 trevos da +Milionária). */
+  trevos?: number[];
 }
 
 export interface BacktestFechamentoOptions {
@@ -1973,6 +1975,10 @@ export interface BacktestFechamentoOptions {
   faixasPremio?: number[];
   dezenasBase?: number;
   precoBase?: number;
+  /** Trevos de cada aposta, alinhados com `apostas` (ex.: +Milionária). */
+  trevos?: number[][];
+  /** Premiação 2D por "dezenas+trevos" (ex.: { '3+1': 24 }). */
+  premiosTrevos?: Record<string, number>;
 }
 
 export interface BacktestFechamentoResult {
@@ -2015,13 +2021,18 @@ export function backtestFechamento(opts: BacktestFechamentoOptions): BacktestFec
   let anterior: Set<number> | null = null;
   let concursosComRepetidas = 0;
 
+  const usarPremiosTrevos = Boolean(opts.premiosTrevos && opts.trevos && opts.trevos.length > 0);
+
   for (const resultado of resultados) {
     const draw = new Set(resultado.numeros);
+    const drawTrevos = new Set(resultado.trevos ?? []);
+    const temTrevosSorteados = Boolean(opts.trevos && (resultado.trevos?.length ?? 0) > 0);
     let melhor = 0;
     let melhorAposta: number[] = [];
     let premioTotal = 0;
 
-    for (const aposta of apostas) {
+    for (let bi = 0; bi < apostas.length; bi++) {
+      const aposta = apostas[bi];
       let acertos = 0;
       for (const numero of aposta) {
         if (draw.has(numero)) acertos++;
@@ -2030,7 +2041,15 @@ export function backtestFechamento(opts: BacktestFechamentoOptions): BacktestFec
         melhor = acertos;
         melhorAposta = aposta;
       }
-      premioTotal += premios[acertos] ?? 0;
+      if (usarPremiosTrevos && temTrevosSorteados) {
+        let acertosTrevos = 0;
+        for (const t of opts.trevos![bi] ?? []) {
+          if (drawTrevos.has(t)) acertosTrevos++;
+        }
+        premioTotal += opts.premiosTrevos![`${acertos}+${acertosTrevos}`] ?? 0;
+      } else {
+        premioTotal += premios[acertos] ?? 0;
+      }
     }
 
     let repetidas = 0;
@@ -2819,60 +2838,97 @@ function compararApostasLex(a: number[], b: number[]): number {
  *
  * Não altera a cobertura nem o custo.
  */
-export function ordenarApostas(
+function ordemDasApostas(
   apostas: number[][],
-  criterio: OrdenacaoApostas = 'geracao',
-  seed = 7,
-): number[][] {
-  if (criterio === 'geracao' || apostas.length <= 1) return apostas;
+  criterio: OrdenacaoApostas,
+  seed: number,
+): number[] {
+  const n = apostas.length;
   const copia = apostas.map(a => [...a].sort((x, y) => x - y));
+  const indices = Array.from({ length: n }, (_, i) => i);
+  if (criterio === 'geracao' || n <= 1) return indices;
 
   if (criterio === 'aleatoria') {
     const rng = new LCG(seed);
-    for (let i = copia.length - 1; i > 0; i--) {
+    for (let i = n - 1; i > 0; i--) {
       const j = Math.floor(rng.next() * (i + 1));
-      const tmp = copia[i];
-      copia[i] = copia[j];
-      copia[j] = tmp;
+      const tmp = indices[i];
+      indices[i] = indices[j];
+      indices[j] = tmp;
     }
-    return copia;
+    return indices;
   }
 
   if (criterio === 'soma') {
-    const soma = (a: number[]) => a.reduce((s, n) => s + n, 0);
-    return copia.sort((a, b) => soma(a) - soma(b) || compararApostasLex(a, b));
+    const soma = (a: number[]) => a.reduce((s, x) => s + x, 0);
+    return indices.sort((i, j) => soma(copia[i]) - soma(copia[j]) || compararApostasLex(copia[i], copia[j]));
   }
   if (criterio === 'menor') {
-    return copia.sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0) || compararApostasLex(a, b));
+    return indices.sort((i, j) => (copia[i][0] ?? 0) - (copia[j][0] ?? 0) || compararApostasLex(copia[i], copia[j]));
   }
   if (criterio === 'maior') {
-    return copia.sort(
-      (a, b) => (b[b.length - 1] ?? 0) - (a[a.length - 1] ?? 0) || compararApostasLex(a, b),
+    return indices.sort((i, j) =>
+      (copia[j][copia[j].length - 1] ?? 0) - (copia[i][copia[i].length - 1] ?? 0)
+      || compararApostasLex(copia[i], copia[j]),
     );
   }
   if (criterio === 'lexicografica') {
-    return copia.sort(compararApostasLex);
+    return indices.sort((i, j) => compararApostasLex(copia[i], copia[j]));
   }
 
   // sobreposicao: amostra de referência (até 32 apostas) e média de interseção.
-  const refSize = Math.min(32, copia.length);
+  const refSize = Math.min(32, n);
   const refIdx: number[] = [];
-  for (let i = 0; i < refSize; i++) refIdx.push(Math.floor((i * copia.length) / refSize));
+  for (let i = 0; i < refSize; i++) refIdx.push(Math.floor((i * n) / refSize));
   const ref = [...new Set(refIdx)].map(i => ({ i, set: new Set(copia[i]) }));
-  const scores = copia.map((a, i) => {
+  const scores = indices.map(i => {
     let soma = 0;
     let count = 0;
     for (const r of ref) {
       if (r.i === i) continue;
       let inter = 0;
-      for (const n of a) if (r.set.has(n)) inter++;
+      for (const x of copia[i]) if (r.set.has(x)) inter++;
       soma += inter;
       count++;
     }
     return { i, media: count > 0 ? soma / count : 0 };
   });
   scores.sort((x, y) => x.media - y.media || compararApostasLex(copia[x.i], copia[y.i]));
-  return scores.map(s => copia[s.i]);
+  return scores.map(s => s.i);
+}
+
+export function ordenarApostas(
+  apostas: number[][],
+  criterio: OrdenacaoApostas = 'geracao',
+  seed = 7,
+): number[][] {
+  if (criterio === 'geracao' || apostas.length <= 1) return apostas;
+  const ordem = ordemDasApostas(apostas, criterio, seed);
+  return ordem.map(i => [...apostas[i]].sort((x, y) => x - y));
+}
+
+/**
+ * Reordena apostas e uma camada paralela (ex.: trevos da +Milionária) com a
+ * MESMA permutação, mantendo o alinhamento `apostas[i] ↔ trevos[i]`.
+ */
+export function ordenarApostasComTrevos(
+  apostas: number[][],
+  trevos: number[][] | null | undefined,
+  criterio: OrdenacaoApostas = 'geracao',
+  seed = 7,
+): { apostas: number[][]; trevos: number[][] | null } {
+  if (!trevos) return { apostas: ordenarApostas(apostas, criterio, seed), trevos: null };
+  if (criterio === 'geracao' || apostas.length <= 1) {
+    return {
+      apostas: apostas.map(a => [...a]),
+      trevos: trevos.map(t => [...t]),
+    };
+  }
+  const ordem = ordemDasApostas(apostas, criterio, seed);
+  return {
+    apostas: ordem.map(i => [...apostas[i]].sort((x, y) => x - y)),
+    trevos: ordem.map(i => [...(trevos[i] ?? [])]),
+  };
 }
 
 export interface ExportacaoFechamentoCSV {

@@ -1,6 +1,7 @@
 'use client';
 
 import type { AtrasadoItem } from '@/types';
+import AvisoExploratorio from './AvisoExploratorio';
 
 export default function AtrasadosSection({ atrasados }: { atrasados: Record<string, AtrasadoItem[]> }) {
   const keys = Object.keys(atrasados);
@@ -12,6 +13,7 @@ export default function AtrasadosSection({ atrasados }: { atrasados: Record<stri
         Números Atrasados por Posição
         <span className="text-[11px] bg-accent/15 text-accent-2 px-2 py-0.5 rounded font-normal">P(gap) &lt; 5%</span>
       </h3>
+      <AvisoExploratorio texto="atraso não indica a próxima dezena (processo sem memória); o benchmark não achou vantagem em atrasadas." />
       <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         {keys.map((pos, idx) => (
           <div

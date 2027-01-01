@@ -4,10 +4,11 @@ Sistema científico em Python para análise e geração de combinações otimiza
 
 ## 🚀 Destaques
 
-- **2 Jackpots validados** (15 acertos): Concursos 3474 e 3610
-- **Pool 23 Híbrido**: Estratégia com 21% de taxa de jackpot (vs 15% métodos tradicionais)
-- **ROI +118.6%** quando acerta jackpot com estratégia validada
-- **15 algoritmos de Machine Learning** integrados
+- **2 Jackpots validados** (15 acertos): Concursos 3474 e 3610 — casos pontuais observados no histórico, não uma vantagem estatística esperada
+- **Pool 23 Híbrido**: estratégia de exclusão com 21% de taxa de jackpot em backtest próprio (vs 15% dos métodos tradicionais); trate como hipótese/estudo de caso, não como garantia
+- **ROI +118.6% APENAS quando acerta o jackpot**: resultado condicional a um evento raro; a expectativa de longo prazo é negativa (retorno por real abaixo de 1, como em qualquer loteria)
+- **Benchmark walk-forward honesto** ([RELATORIO-BENCHMARK.md](RELATORIO-BENCHMARK.md)): 10 algoritmos em Mega-Sena, Lotofácil, Dia de Sorte, Quina, Lotomania, Dupla Sena, Timemania, +Milionária e Super Sete (posicional), com z contra o acaso, metades, correção de Holm e simulação de nulo — nenhum supera o acaso após correção; o documento de pesquisa confirma que o ganho real vem de evitar jogos populares, escolher concursos acumulados, espalhar dezenas e usar fechamento com garantia
+- **15 algoritmos de Machine Learning** integrados (avaliados em walk-forward: AUC ≈ 0,5, sem ganho preditivo relevante)
 
 ## 📋 Funcionalidades Principais
 

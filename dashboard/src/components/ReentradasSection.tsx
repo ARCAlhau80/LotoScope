@@ -65,7 +65,13 @@ export default function ReentradasSection({
   const [estadosLocal, setEstadosLocal] = useState<EstadosSelecao>({});
 
   const controlado = onConcursoChange !== undefined;
-  const concursoAlvo = controlado ? concurso : concursoLocal;
+  // `concurso` é o CONCURSO BASE (último sorteio incluído na análise), igual ao
+  // seletor global do topo. O alvo da janela é o PRÓXIMO concurso (base + 1):
+  // com base 3854 e janela 3, a janela é 3852–3854 e o alvo é 3855.
+  const concursoBase = controlado ? concurso : concursoLocal;
+  const ultimoConcursoLista = concursos.length > 0 ? concursos[concursos.length - 1] : undefined;
+  const concursoBaseEfetivo = concursoBase ?? ultimoConcursoLista;
+  const concursoAlvo = concursoBaseEfetivo !== undefined ? concursoBaseEfetivo + 1 : undefined;
   const alterarConcurso = useCallback(
     (c: number | undefined) => {
       if (controlado) onConcursoChange?.(c);
@@ -124,6 +130,7 @@ export default function ReentradasSection({
       .catch(() => setLoading(false));
   }, [aba, janelaComb, usarJanela, concursoAlvo, loteria]);
 
+
   const maxDist = data ? Math.max(...Object.values(data.distribuicao)) : 0;
   const dataOk = data && loadedAba === aba;
 
@@ -138,9 +145,13 @@ export default function ReentradasSection({
       ? {
           titulo: ABA_LABELS.combinacoes.titulo,
           desc: usarJanela
-            ? `Top duplas, ternos e quadras nos ${janelaComb} concursos anteriores ao alvo ${
-                concursoAlvo ?? 'último concurso'
-              }.`
+            ? janelaComb === 0
+              ? `Top duplas, ternos e quadras em todos os concursos anteriores ao alvo ${
+                  concursoAlvo ?? 'último concurso'
+                } (janela total).`
+              : `Top duplas, ternos e quadras nos ${janelaComb} concursos anteriores ao alvo ${
+                  concursoAlvo ?? 'último concurso'
+                }.`
             : 'Top duplas, ternos e quadras em todo o histórico (Geral).',
         }
       : ABA_LABELS[aba];
@@ -215,7 +226,7 @@ export default function ReentradasSection({
                 <span className="text-[11px] text-muted">Concurso base:</span>
                 <SeletorConcursoComb
                   concursos={concursos}
-                  value={concursoAlvo}
+                  value={concursoBase}
                   onChange={alterarConcurso}
                   contexto="combinações"
                 />
@@ -237,20 +248,20 @@ export default function ReentradasSection({
                 <>
                   <input
                     type="number"
-                    min={1}
-                    max={500}
+                    min={0}
                     value={janelaComb}
                     onChange={(e) => {
                       const valor = parseInt(e.target.value, 10);
-                      setJanelaComb(Number.isFinite(valor) ? Math.max(1, Math.min(500, valor)) : 30);
+                      setJanelaComb(Number.isFinite(valor) ? Math.max(0, valor) : 30);
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                     }}
-                    className="w-14 px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-fg text-center focus:outline-none focus:border-[#818cf8]"
-                    title="Quantidade de concursos na janela"
-                    aria-label="Tamanho da janela em concursos"
+                    className="w-16 px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-fg text-center focus:outline-none focus:border-[#818cf8]"
+                    title="Quantidade de concursos na janela (0 = janela total: todos os concursos anteriores ao alvo)"
+                    aria-label="Tamanho da janela em concursos (0 = janela total)"
                   />
+                  <span className="text-[11px] text-muted">0 = total</span>
                   <span className="text-[11px] text-muted">{resumoJanela}</span>
                 </>
               ) : (
