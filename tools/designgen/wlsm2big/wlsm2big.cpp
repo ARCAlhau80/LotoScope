@@ -318,6 +318,8 @@ int main(int argc, char** argv) {
     int maxU = getenv("MAXU") ? atoi(getenv("MAXU")) : 5000;
     bool noReset = getenv("NORESET") != nullptr;  // keep breakout weights between shrink levels
     double saveSecs = getenv("SAVE_SECS") ? atof(getenv("SAVE_SECS")) : 0, lastSave = -1e9, lastStatus = 0; int lastFullB = -1, lastSavedB = INT32_MAX;
+    const char* dumpDir = getenv("DUMP_DIR");
+    int dumpMax = getenv("DUMP_MAX") ? atoi(getenv("DUMP_MAX")) : 0;  // 0 = desligado
     long best = unc.size();
     fprintf(stderr, "init: loaded %d blocks, C(v,m)=%llu, uncovered %ld\n", loaded, (unsigned long long)NM, best);
     auto start = chrono::steady_clock::now();
@@ -450,6 +452,27 @@ int main(int argc, char** argv) {
             bool stalled = (revertSecs > 0 && el - lastFullTime > revertSecs) || (levelBudget > 0 && step - levelStart > levelBudget)
                         || (growth > 0 && (double)unc.size() > max(1000.0, growth * (double)postDelUnc));
             if (stalled && !fullCover.empty()) {
+                if (dumpDir && dumpMax > 0 && !unc.empty() && (int)unc.size() <= dumpMax) {
+                    char fn[512];
+                    snprintf(fn, sizeof(fn), "%s/nearmiss_b%d_step%ld_u%zu.txt", dumpDir, b, step, unc.size());
+                    FILE* fd = fopen(fn, "w");
+                    if (fd) {
+                        int pts[128];
+                        fprintf(fd, "%d\n", b);
+                        for (int i = 0; i < b; ++i) {
+                            int n = pts_of(bm[i], pts);
+                            sort(pts, pts + n);
+                            for (int q = 0; q < n; ++q) fprintf(fd, "%d%c", pts[q] + 1, q + 1 == n ? '\n' : ' ');
+                        }
+                        fprintf(fd, "%zu\n", unc.size());
+                        for (size_t q = 0; q < unc.size(); ++q) {
+                            int n = pts_of(uncM[q], pts);
+                            sort(pts, pts + n);
+                            for (int w = 0; w < n; ++w) fprintf(fd, "%d%c", pts[w] + 1, w + 1 == n ? '\n' : ' ');
+                        }
+                        fclose(fd);
+                    }
+                }
                 // stalled: go back to the last full cover (apply the difference block by block), reset the weights,
                 // and delete a different low-score block instead
                 for (size_t q = undo.size(); q-- > 0;) {   // undo every move since the last full cover

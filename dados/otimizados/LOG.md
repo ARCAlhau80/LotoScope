@@ -1,0 +1,19 @@
+# Log de otimização — L(60,6,6,4)
+
+Base: 60 dezenas, blocos de 6, garantia ≥4 em todos os C(60,6) = 50.063.860 sorteios.
+Aceite: `verificar_lotto_m6(60, 6, blocos, 4) == (4, 0, 50063860)`.
+Custo: R$ 6,00 por bloco (Mega-Sena).
+
+| Data | Fase | Origem/config | Blocos | Custo | Verificação | Observação |
+|---|---|---|---:|---:|---|---|
+| — | original | LDDr 2017 (`lotto-megasena.json`) | 8.327 | R$ 49.962 | (4, 0, 50063860) | base importada |
+| 01/01/2027 | otimização inicial | WLS `wlsm2big`, seeds 1/12, ~2 min | 8.324 | R$ 49.944 | (4, 0, 50063860) | 3 blocos a menos |
+| 01/01/2027 | Fase 0 | `diagnostico_v60_t4.py` no 8324 | 8.324 | — | counts: 0 zeros, 19.468.164 ones, max 44; únicos/bloco min 3 / mediana 2406 / max 3556 | baseline instrumentado |
+| 01/01/2027 | Fase 1 rodada 1 | A seed 21 (`POOL=2000 NORESET=1 BUMP_GROWTH=30 LEVEL_BUDGET=3000 GROWTH=50 REVERT_SECS=120 STALL=180`, 600 s) | 8.324 | — | — | não melhorou; best 1 uncovered |
+| 01/01/2027 | Fase 1 rodada 1 | B seed 31 (`LEVEL_BUDGET=8000 GROWTH=80 REVERT_SECS=300`, 600 s) | 8.324 | — | — | não melhorou; best 1 uncovered |
+| 01/01/2027 | Fase 1 rodada 1 | C seed 41 (`BUMP_GROWTH=10 cands=2000 tenure=10`, ~382 s) | **8.322** | R$ 49.932 | (4, 0, 50063860) | **novo melhor**; best 3 uncovered |
+| 01/01/2027 | Fase 1 rodada 1 | D seed 51 (`LAZY=1`, ~338 s) | 8.323 | — | — | melhorou 1 |
+| 01/01/2027 | Fase 2 | dumps de near-miss (`wlsm2big_dump.exe`) + `fechar_nearmiss_v60.py` | em andamento | — | — | buscar troca 1→1 nos estados quase fechados |
+
+Recorde público conhecido: **8.305** blocos. Limite inferior provado: **3.427**.
+Melhor local atual: **8.322** blocos (`dados/otimizados/60-6-6-4_8322.txt`).
