@@ -47,7 +47,7 @@ test('fronteira k=15,t=11 bate os valores publicados', () => {
   assert.equal(linha(1, 0).apostas, 24);
   assert.equal(linha(1, 0).p, 0.6);
 
-  assert.equal(linha(5, 0).apostas, 10);
+  assert.equal(linha(5, 0).apostas, 6);
   assert.equal(linha(5, 0).p, 0.0565);
 
   // 6 exclusões: pigeonhole reduz para 1 aposta, provadamente ótima.

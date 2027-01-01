@@ -12,6 +12,10 @@ Custo: R$ 3,50 por aposta de 15 dezenas.
 | 01/01/2027 | Tentativa cíclica: famílias de 2 órbitas com núcleo c=5 (b=20, 40 blocos) e c=6 (b=19, 38 blocos), busca local/SA (8 seeds × 180 s cada) | 42 | — | — | melhor: 9 e 13 órbitas-alvo descobertas; não encontrou cobertura 100% |
 | 01/01/2027 | 1 fixo (linha 1/0 da fronteira): L(24,14,14,10) importado do LDDr (QLatino 21-dez-2023, Invers(24,10,06,10)) e verificado | **24** | **R$ 84,00** | (10, 0, 1961256) | substitui o design próprio de 51 blocos; recorde/registro LDDr |
 | 01/01/2027 | 1 fixo, t=12 (L(24,14,14,11)): importado do LDDr (Rosario Marino 01-jan-2021) e verificado | **185** | **R$ 647,50** | (11, 0, 1961256) | substitui 275 blocos derivados; LB 41 |
+| 01/01/2027 | 2 fixos (L(23,13,13,9)): LDDr QLatino 21-dez-2023 | **23** | **R$ 80,50** | (9, 0, 1144066) | substitui 33 blocos; LB 7 |
+| 01/01/2027 | 3 fixos (L(22,12,12,8)): LDDr Alessandro Jurcovich 23-mag-2018 | **15** | **R$ 52,50** | (8, 0, 646646) | substitui 26 blocos; LB 5 |
+| 01/01/2027 | 5 fixos (L(20,10,10,6)): LDDr known design rebuilt 16-mag-2018 | **6** | **R$ 21,00** | (6, 0, 184756) | substitui 10 blocos; LB 4 |
+| 01/01/2027 | 4 fixos (L(21,11,11,7)): WLS wlsm2big16 (F4G seed 23, 336 s) | **14** | **R$ 49,00** | (7, 0, 352716) | substitui 20 blocos; recorde LDDr 11 (WeEf sem arquivo livre) |
 
 - `C(15,11)=1365` excedia o witness byte de 8 bits do `wlsm2big`; compilei `wlsm2big16.cpp` com witness `uint16`.
 - Rodada de 300 s (4 processos × 4 threads) chegou a 52 blocos parciais com **1 único sorteio descoberto** em 3 seeds.
