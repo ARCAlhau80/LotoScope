@@ -1,0 +1,1 @@
+{"v":16,"k":15,"m":15,"t":11,"blocos":[[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]],"fonte":"LotoScope (trivial: 1 bloco cobre todos os sorteios por pigeonhole)","limiteInferior":1,"verificado":true,"metodo":"trivial; verificacao exaustiva propria"}

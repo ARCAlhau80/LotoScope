@@ -16,6 +16,10 @@ Custo: R$ 3,50 por aposta de 15 dezenas.
 | 01/01/2027 | 3 fixos (L(22,12,12,8)): LDDr Alessandro Jurcovich 23-mag-2018 | **15** | **R$ 52,50** | (8, 0, 646646) | substitui 26 blocos; LB 5 |
 | 01/01/2027 | 5 fixos (L(20,10,10,6)): LDDr known design rebuilt 16-mag-2018 | **6** | **R$ 21,00** | (6, 0, 184756) | substitui 10 blocos; LB 4 |
 | 01/01/2027 | 4 fixos (L(21,11,11,7)): WLS wlsm2big16 (20→16→15→14→13→12→**11**; F4Q seed 51, 377 s) | **11** | **R$ 38,50** | (7, 0, 352716) | substitui 20 blocos; **iguala o recorde LDDr/WeEf** |
+| 01/01/2027 | Excluídos x=1 (L(24,15,15,11)): LDDr 24 blocos | **24** | **R$ 84,00** | (11, 0, 1307504) | substitui 34 blocos; p=40% |
+| 01/01/2027 | Excluídos x=2 (L(23,15,15,11)): LDDr 10 blocos (Jurcovich) | **10** | **R$ 35,00** | (11, 0, 490314) | substitui 21 blocos; p=15% |
+| 01/01/2027 | Excluídos x=3..6 (L(22,15,15,11)=6, 21=4, 20=4, 19=1): LDDr | **6/4/4/1** | — | verificados | x=3 e x=4 ótimos (LB=blocos) |
+| 01/01/2027 | Excluídos x=7..9 (v=18,17,16): 1 bloco trivial | **1/1/1** | R$ 3,50 | verificados | pigeonhole |
 
 - `C(15,11)=1365` excedia o witness byte de 8 bits do `wlsm2big`; compilei `wlsm2big16.cpp` com witness `uint16`.
 - Rodada de 300 s (4 processos × 4 threads) chegou a 52 blocos parciais com **1 único sorteio descoberto** em 3 seeds.
