@@ -26,6 +26,8 @@ Custo: R$ 6,00 por bloco (Mega-Sena).
 | 01/01/2027 | Fase 5 | U/V/W/X seeds 221/231/241/251 (600 s, 4 configs) | 8.314 | — | — | sem melhora; dump U=1 (best 1 uncovered), 1→1 exaustivo nos 45 blocos de baixa cobertura: inviável |
 | 01/01/2027 | Fase 6 | Y seed 261 (config A/R, 600 s) | **8.312** | R$ 49.872 | (4, 0, 50063860) | **novo melhor**; best 4 uncovered |
 | 01/01/2027 | Fase 6 | Z/AA/AB seeds 271/281/291 | 8.314 | — | — | sem melhora (AB chegou a best 1 uncovered) |
+| 01/01/2027 | Fase 7 | AC/AD/AE/AF seeds 301/311/321/331 (600 s) | 8.312 | — | — | sem melhora (best 4–6 uncovered) |
+| 01/01/2027 | Fase 8 | R0..R3/C0..C3, 8 processos × 2 threads, seeds 341..411 (300 s) | 8.312 | — | — | sem melhora (best 4–8 uncovered); critério de parada atingido |
 
 Recorde público conhecido: **8.305** blocos. Limite inferior provado: **3.427**.
 Melhor local atual: **8.322** blocos (`dados/otimizados/60-6-6-4_8322.txt`).
