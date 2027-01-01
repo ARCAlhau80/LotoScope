@@ -32,7 +32,7 @@ Custo: R$ 6,00 por bloco (Mega-Sena).
 | 01/01/2027 | Fase 10 | AK seed 461 | 8.312 | — | — | best 3 uncovered |
 | 01/01/2027 | Fase 10 | AL seed 471 (BUMP_GROWTH=50, LEVEL_BUDGET=4000, GROWTH=70, tenure=8, 900 s) | **8.311** | R$ 49.866 | (4, 0, 50063860) | **novo melhor**; best 6 uncovered |
 | 01/01/2027 | Fase 10 | AM/AN seeds 481/491 | 8.312 | — | — | sem melhora |
-| 01/01/2027 | Fase 11 | AO/AP/AQ/AR seeds 501/511/521/531 (900 s) | 8.311 | 8.311 | — | sem melhora (best 3–5 uncovered) |
+| 01/01/2027 | Fase 11 | AO/AP/AQ/AR seeds 501/511/521/531 (900 s) | 8.311 | — | — | sem melhora (best 3–5 uncovered) |
 | 01/01/2027 | Fase 12 | AS/AT/AU/AV seeds 541/551/561/571 (900 s) | em andamento | — | — | continuação |
 
 Recorde público conhecido: **8.305** blocos. Limite inferior provado: **3.427**.
