@@ -28,3 +28,15 @@ Custo: R$ 3,50 por aposta de 15 dezenas.
 - Registro atualizado: `dashboard/src/data/lotto-lotofacil.json` chave `25,15,15,11` (52 blocos).
 - Teste da fronteira atualizado: `dashboard/src/lib/fechamento/fronteira.test.ts` (53 → 52).
 - Cópia do design: `dados/otimizados/25-15-15-11_52.txt` / `.json`.
+
+
+## Garantias 12, 13, 14 e 15 (todos fixos/exclusões)
+
+- Importação em lote do LDDr para garantia 12, 13 e 14, todos os f=0..T-1 e x=0..9 (com verificação exaustiva própria por complemento via erificar_kigualm.cpp):
+  - T=12: 72 chaves atualizadas
+  - T=13: 70 chaves atualizadas
+  - T=14: 80 chaves atualizadas
+  - Total: 208 chaves novas + 14 melhoradas; 143.599 blocos adicionados; 1 ajuste manual (20,11,11,9, arquivo 265 blocos, verificado; tabela diz 264) → 223 chaves atualizadas.
+  - 61 chaves sem URL livre no LDDr (apontam para WeEf/sem arquivo) seguem sem design importado; 24 sem dado na tabela.
+- T=15: cobertura completa por enumeração C(v',k') (t'=m'=k'); é o ótimo matemático e a fronteira já calcula por fórmula, sem armazenar no registro.
+- Script: 	ools/designgen/importar_lotofacil_t12_15.py; verificador C++: 	ools/designgen/verificar_kigualm.cpp.
