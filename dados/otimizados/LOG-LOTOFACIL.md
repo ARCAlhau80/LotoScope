@@ -8,6 +8,8 @@ Custo: R$ 3,50 por aposta de 15 dezenas.
 | — | registro anterior (guloso + bloco da cauda) | 53 | R$ 185,50 | (11, 0, 3268760) | design original no registry |
 | 01/01/2027 | WLS `wlsm2big16` (witness uint16) + fechamento CP-SAT de near-miss U=1 (remove 1 bloco, adiciona 1 novo) | **52** | **R$ 182,00** | (11, 0, 3268760) | superou o 53 do registro |
 | 01/01/2027 | Reconstrução da construção cíclica de 42 cartelas (BigMax & Sphgf, 21/11/2026): núcleo {1,2,3,4} + 21 deslocamentos de Base A e 21 de Base B em Z_21 sobre 5..25 | **42** | **R$ 147,00** | (11, 0, 3268760) | **iguala o recorde público de 42** |
+| 01/01/2027 | Tentativa de bater o recorde: WLS `wlsm2big16` 42→41 (4 configs × 300 s) | 42 | — | — | melhor parcial: 381 sorteios descobertos (não fecha 41) |
+| 01/01/2027 | Tentativa cíclica: famílias de 2 órbitas com núcleo c=5 (b=20, 40 blocos) e c=6 (b=19, 38 blocos), busca local/SA (8 seeds × 180 s cada) | 42 | — | — | melhor: 9 e 13 órbitas-alvo descobertas; não encontrou cobertura 100% |
 
 - `C(15,11)=1365` excedia o witness byte de 8 bits do `wlsm2big`; compilei `wlsm2big16.cpp` com witness `uint16`.
 - Rodada de 300 s (4 processos × 4 threads) chegou a 52 blocos parciais com **1 único sorteio descoberto** em 3 seeds.
